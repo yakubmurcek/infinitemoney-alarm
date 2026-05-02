@@ -116,11 +116,11 @@ private struct Hero: View {
                 Aurora(accent: accent)
                     .frame(width: 320, height: 320)
                     .scaleEffect(1.05)
-                    .opacity(0.65)
+                    .opacity(0.40)
 
-                ParticleDrift(count: 10, seed: heroSeed)
+                ParticleDrift(count: 6, seed: heroSeed)
                     .frame(width: 320, height: 320)
-                    .opacity(0.32)
+                    .opacity(0.20)
 
                 SleepClockFace(person: person, accent: accent, trim: ringTrim)
                     .frame(width: 260, height: 260)

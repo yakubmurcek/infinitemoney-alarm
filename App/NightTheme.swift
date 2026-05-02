@@ -94,7 +94,17 @@ struct NebulaBackground: View {
             .ignoresSafeArea()
 
             RadialGradient(
-                colors: [.clear, Color.nebulaCoal.opacity(0.6)],
+                colors: [Color.nebulaMagenta.opacity(0.28), .clear],
+                center: UnitPoint(x: 0.82, y: 0.14),
+                startRadius: 10,
+                endRadius: 320
+            )
+            .ignoresSafeArea()
+            .blendMode(.screen)
+            .allowsHitTesting(false)
+
+            RadialGradient(
+                colors: [.clear, Color.nebulaCoal.opacity(0.55)],
                 center: .center,
                 startRadius: 200,
                 endRadius: 700
@@ -102,10 +112,10 @@ struct NebulaBackground: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            StarField(count: 90)
+            StarField(count: 80)
 
-            ParticleDrift(count: 14, seed: 7)
-                .opacity(0.40)
+            ParticleDrift(count: 16, seed: 7)
+                .opacity(0.55)
         }
     }
 }
@@ -131,10 +141,10 @@ struct DetailNebulaBackground: View {
             .ignoresSafeArea()
 
             RadialGradient(
-                colors: [accent.primary.opacity(0.32), .clear],
+                colors: [accent.primary.opacity(0.20), .clear],
                 center: UnitPoint(x: 0.5, y: 1.04),
                 startRadius: 24,
-                endRadius: 420
+                endRadius: 380
             )
             .ignoresSafeArea()
             .blendMode(.screen)
@@ -143,13 +153,15 @@ struct DetailNebulaBackground: View {
             RadialGradient(
                 colors: [.clear, Color.nebulaCoal.opacity(0.55)],
                 center: .center,
-                startRadius: 220,
-                endRadius: 680
+                startRadius: 200,
+                endRadius: 700
             )
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            StarField(count: 70)
+            StarField(count: 80)
+
+            ParticleDrift(count: 16, seed: 7)
                 .opacity(0.55)
         }
     }
@@ -242,7 +254,7 @@ struct ParticleDrift: View {
                 x: Double.random(in: 0...1, using: &rng),
                 yOffset: Double.random(in: 0...1, using: &rng),
                 size: Double.random(in: 0.8...2.2, using: &rng),
-                opacityBase: Double.random(in: 0.06...0.15, using: &rng),
+                opacityBase: Double.random(in: 0.10...0.22, using: &rng),
                 speed: Double.random(in: 45...75, using: &rng)
             )
         }
