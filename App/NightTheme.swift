@@ -104,8 +104,8 @@ struct NebulaBackground: View {
 
             StarField(count: 90)
 
-            ParticleDrift(count: 18, seed: 7)
-                .opacity(0.6)
+            ParticleDrift(count: 14, seed: 7)
+                .opacity(0.40)
         }
     }
 }
@@ -131,10 +131,10 @@ struct DetailNebulaBackground: View {
             .ignoresSafeArea()
 
             RadialGradient(
-                colors: [accent.glow, .clear],
+                colors: [accent.primary.opacity(0.32), .clear],
                 center: UnitPoint(x: 0.5, y: 1.04),
                 startRadius: 24,
-                endRadius: 520
+                endRadius: 420
             )
             .ignoresSafeArea()
             .blendMode(.screen)
@@ -156,16 +156,16 @@ struct DetailNebulaBackground: View {
 }
 
 private func meshPoints(t: TimeInterval) -> [SIMD2<Float>] {
-    let drift1 = Float(sin(t / 14.0) * 0.04)
-    let drift2 = Float(cos(t / 17.0) * 0.025)
-    let drift3 = Float(cos(t / 18.0) * 0.025)
-    let drift4 = Float(sin(t / 13.0) * 0.04)
-    let drift5 = Float(cos(t / 16.0) * 0.025)
-    let drift6 = Float(sin(t / 19.0) * 0.04)
-    let drift7 = Float(sin(t / 15.0) * 0.04)
-    let drift8 = Float(cos(t / 20.0) * 0.025)
-    let driftCx = Float(sin(t / 21.0) * 0.03)
-    let driftCy = Float(cos(t / 23.0) * 0.03)
+    let drift1 = Float(sin(t / 14.0) * 0.025)
+    let drift2 = Float(cos(t / 17.0) * 0.015)
+    let drift3 = Float(cos(t / 18.0) * 0.015)
+    let drift4 = Float(sin(t / 13.0) * 0.025)
+    let drift5 = Float(cos(t / 16.0) * 0.015)
+    let drift6 = Float(sin(t / 19.0) * 0.025)
+    let drift7 = Float(sin(t / 15.0) * 0.025)
+    let drift8 = Float(cos(t / 20.0) * 0.015)
+    let driftCx = Float(sin(t / 21.0) * 0.018)
+    let driftCy = Float(cos(t / 23.0) * 0.018)
 
     return [
         .init(0, 0),
@@ -242,7 +242,7 @@ struct ParticleDrift: View {
                 x: Double.random(in: 0...1, using: &rng),
                 yOffset: Double.random(in: 0...1, using: &rng),
                 size: Double.random(in: 0.8...2.2, using: &rng),
-                opacityBase: Double.random(in: 0.10...0.25, using: &rng),
+                opacityBase: Double.random(in: 0.06...0.15, using: &rng),
                 speed: Double.random(in: 45...75, using: &rng)
             )
         }
@@ -288,14 +288,14 @@ struct Aurora: View {
             let t = context.date.timeIntervalSinceReferenceDate
             let angle = (t / 32.0) * 360.0
             ZStack {
-                AuroraBlob(color: accent.primary.opacity(0.35), offset: CGSize(width: -40, height: -30))
+                AuroraBlob(color: accent.primary.opacity(0.22), offset: CGSize(width: -40, height: -30))
                     .rotationEffect(.degrees(angle))
-                AuroraBlob(color: accent.secondary.opacity(0.22), offset: CGSize(width: 50, height: 20))
+                AuroraBlob(color: accent.secondary.opacity(0.14), offset: CGSize(width: 50, height: 20))
                     .rotationEffect(.degrees(-angle * 0.7))
-                AuroraBlob(color: accent.glow.opacity(0.35), offset: CGSize(width: 0, height: 40))
+                AuroraBlob(color: accent.glow.opacity(0.22), offset: CGSize(width: 0, height: 40))
                     .rotationEffect(.degrees(angle * 0.45))
             }
-            .blur(radius: 22)
+            .blur(radius: 26)
             .blendMode(.screen)
         }
     }

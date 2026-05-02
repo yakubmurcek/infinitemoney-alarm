@@ -95,7 +95,7 @@ private struct PersonCard: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 14) {
-                NebulaTile(accent: accent, size: 44)
+                AccentMoonBadge(accent: accent, person: person)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
@@ -112,16 +112,9 @@ private struct PersonCard: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 4) {
-                        if person.dynamicOffsetMinutes != nil {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 9))
-                                .foregroundStyle(accent.primary.opacity(0.6))
-                        }
-                        Text(person.displayWakeTime)
-                            .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
-                            .foregroundStyle(accent.primary)
-                    }
+                    Text(person.displayWakeTime)
+                        .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
+                        .foregroundStyle(accent.primary)
                     Text("WAKE")
                         .font(.system(size: 10, design: .rounded).weight(.semibold))
                         .foregroundStyle(.white.opacity(0.40))
@@ -151,6 +144,35 @@ private struct PersonCard: View {
                 .strokeBorder(accent.glow.opacity(0.18), lineWidth: 1)
                 .blendMode(.plusLighter)
         )
+    }
+}
+
+// MARK: - Moon badge
+
+private struct AccentMoonBadge: View {
+    let accent: AccentSignature
+    let person: Person
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [accent.primary.opacity(0.30), accent.primary.opacity(0.04)],
+                        center: .center,
+                        startRadius: 4,
+                        endRadius: 26
+                    )
+                )
+                .frame(width: 48, height: 48)
+            Image(systemName: iconName)
+                .font(.system(size: 20))
+                .foregroundStyle(accent.primary)
+        }
+    }
+
+    private var iconName: String {
+        person.dynamicOffsetMinutes != nil ? "sparkles" : "moon.stars.fill"
     }
 }
 
