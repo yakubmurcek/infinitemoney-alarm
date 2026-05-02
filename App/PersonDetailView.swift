@@ -4,73 +4,72 @@ struct PersonDetailView: View {
     let person: Person
     @State private var status: String?
     @State private var isScheduling = false
+    @State private var ringTrim: CGFloat = 0
+    @State private var contentOpacity: Double = 0
+
+    private var accent: AccentSignature { personAccent(for: person) }
 
     var body: some View {
-        ZStack {
-            NightBackground()
+        ZStack(alignment: .bottom) {
+            DetailNebulaBackground(accent: accent)
 
             ScrollView {
-                VStack(spacing: 24) {
-                    Hero(person: person)
-                        .padding(.top, 8)
+                VStack(spacing: 36) {
+                    Hero(person: person, accent: accent, ringTrim: ringTrim)
+                        .padding(.top, 12)
 
-                    GlassCard {
-                        VStack(spacing: 0) {
-                            DetailRow(icon: "sun.max.fill", iconColor: .moonGold, label: "Wake", value: person.displayWakeTime)
-                            Divider().background(Color.white.opacity(0.06))
-                            DetailRow(icon: "moon.fill", iconColor: .white.opacity(0.7), label: "Sleep", value: person.sleepTime)
-                            Divider().background(Color.white.opacity(0.06))
-                            DetailRow(icon: "person.fill", iconColor: .white.opacity(0.7), label: "Role", value: person.role)
-                        }
-                    }
+                    StatsRow(person: person, accent: accent)
 
                     if !person.notes.isEmpty {
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 10) {
-                                SectionLabel("Notes")
-                                Text(person.notes)
-                                    .font(.system(.body, design: .rounded))
-                                    .foregroundStyle(.white.opacity(0.85))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-
-                    AlarmButton(
-                        time: person.displayWakeTime,
-                        isScheduling: isScheduling,
-                        action: { Task { await schedule() } }
-                    )
-                    .padding(.top, 4)
-
-                    if let status {
-                        Text(status)
-                            .font(.system(.footnote, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.7))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 8)
-                            .transition(.opacity)
+                        QuoteBlock(text: person.notes, accent: accent)
                     }
 
                     if let source = person.source {
-                        VStack(alignment: .leading, spacing: 6) {
-                            SectionLabel("Source")
-                            Text(source)
-                                .font(.system(.footnote, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.55))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 8)
+                        SourceLine(text: source)
+                            .padding(.top, person.source == nil ? 0 : 8)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 40)
+                .padding(.horizontal, 28)
+                .padding(.bottom, person.source == nil ? 172 : 180)
+                .opacity(contentOpacity)
             }
             .scrollIndicators(.hidden)
+
+            VStack(spacing: 12) {
+                if let status {
+                    StatusPill(text: status)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
+                AlarmCTA(
+                    time: person.displayWakeTime,
+                    isScheduling: isScheduling,
+                    accent: accent,
+                    action: { Task { await schedule() } }
+                )
+            }
+            .padding(.horizontal, 28)
+            .padding(.bottom, 18)
+            .background(
+                LinearGradient(
+                    colors: [.clear, Color.black.opacity(0.35), Color.black.opacity(0.55)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 200)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .allowsHitTesting(false)
+                .ignoresSafeArea(edges: .bottom)
+            )
+            .sensoryFeedback(.success, trigger: status)
         }
-        .navigationTitle(person.name)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
+            withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
+        }
     }
 
     private func schedule() async {
@@ -79,115 +78,452 @@ struct PersonDetailView: View {
         do {
             let scheduledFor = person.displayWakeTime
             try await AlarmService.shared.scheduleWakeAlarm(for: person)
-            withAnimation { status = "Alarm set for \(scheduledFor)." }
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+                status = "Alarm set for \(scheduledFor)"
+            }
         } catch {
-            withAnimation { status = "Failed: \(error.localizedDescription)" }
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+                status = error.localizedDescription
+            }
         }
     }
 }
+
+// MARK: - Hero
 
 private struct Hero: View {
     let person: Person
+    let accent: AccentSignature
+    let ringTrim: CGFloat
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 18) {
+            Text(person.role.uppercased())
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white.opacity(0.55))
+                .tracking(2.6)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+
+            Text(person.name)
+                .font(.system(size: 34, design: .serif).italic())
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.85)
+                .lineLimit(1)
+
             ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color.moonGold.opacity(0.35), Color.moonGold.opacity(0.05), .clear],
-                            center: .center,
-                            startRadius: 20,
-                            endRadius: 110
-                        )
-                    )
-                    .frame(width: 220, height: 220)
-                Image(systemName: "moon.stars.fill")
-                    .font(.system(size: 64, weight: .light))
-                    .foregroundStyle(Color.moonGold)
-                    .shadow(color: .moonGold.opacity(0.5), radius: 18)
+                Aurora(accent: accent)
+                    .frame(width: 320, height: 320)
+                    .scaleEffect(1.05)
+
+                ParticleDrift(count: 12, seed: heroSeed)
+                    .frame(width: 320, height: 320)
+                    .opacity(0.55)
+
+                SleepClockFace(person: person, accent: accent, trim: ringTrim)
+                    .frame(width: 260, height: 260)
+            }
+            .frame(width: 320, height: 320)
+            .visualEffect { content, geo in
+                let minY = geo.frame(in: .scrollView).minY
+                let scrolled = max(0, -minY)
+                return content
+                    .opacity(1 - min(scrolled / 220, 0.85))
+                    .scaleEffect(1 - min(scrolled / 900, 0.06))
+                    .blur(radius: min(scrolled / 40, 6))
             }
 
-            VStack(spacing: 6) {
-                Text(person.displayWakeTime)
-                    .font(.system(size: 64, weight: .ultraLight, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-                Text("wake up like \(person.name.lowercased())")
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.6))
+            if person.dynamicOffsetMinutes != nil {
+                Text("DYNAMIC TEST")
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .foregroundStyle(accent.primary.opacity(0.7))
+                    .tracking(2.0)
+                    .padding(.top, -4)
             }
         }
     }
+
+    private var heroSeed: UInt64 {
+        UInt64(truncatingIfNeeded: person.id.hashValue.magnitude)
+    }
 }
 
-private struct DetailRow: View {
-    let icon: String
-    let iconColor: Color
+// MARK: - Sleep clock face
+
+private struct SleepClockFace: View {
+    let person: Person
+    let accent: AccentSignature
+    let trim: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let radius = min(geo.size.width, geo.size.height) / 2
+
+            ZStack {
+                Circle()
+                    .stroke(accent.primary.opacity(0.10), lineWidth: 1)
+
+                ForEach(0..<24, id: \.self) { h in
+                    Rectangle()
+                        .fill(accent.primary.opacity(h % 6 == 0 ? 0.55 : 0.12))
+                        .frame(width: 1, height: h % 6 == 0 ? 9 : 4)
+                        .offset(y: -(radius - 1))
+                        .rotationEffect(.degrees(Double(h) / 24 * 360))
+                }
+
+                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                    .stroke(
+                        AngularGradient(
+                            gradient: Gradient(stops: [
+                                .init(color: accent.primary.opacity(0.0), location: 0.0),
+                                .init(color: accent.primary.opacity(0.55), location: 0.5),
+                                .init(color: accent.primary, location: 1.0)
+                            ]),
+                            center: .center,
+                            startAngle: .degrees(sleepFrac * 360 - 90),
+                            endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees)
+                        ),
+                        style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+                    )
+
+                if trim > 0.05 {
+                    let angle = wakeFrac * 2 * .pi - .pi / 2
+                    let cx = geo.size.width / 2 + cos(angle) * radius
+                    let cy = geo.size.height / 2 + sin(angle) * radius
+                    PulsingStar(accent: accent)
+                        .position(x: cx, y: cy)
+                        .opacity(Double(trim))
+                }
+
+                VStack(spacing: 8) {
+                    Text("RISES AT")
+                        .font(.system(.caption2, design: .rounded).weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .tracking(3.0)
+                    Text(person.displayWakeTime)
+                        .font(.system(size: 60, weight: .ultraLight, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .shadow(color: accent.glow, radius: 16)
+                }
+            }
+        }
+    }
+
+    private var sleepFrac: Double {
+        let s = parseHHMM(person.sleepTime)
+        return Double(s.hour * 60 + s.minute) / 1440.0
+    }
+
+    private var wakeFrac: Double {
+        let w = person.wakeComponents
+        return Double(w.hour * 60 + w.minute) / 1440.0
+    }
+
+    private var arcLengthDegrees: Double {
+        var len = wakeFrac - sleepFrac
+        if len <= 0 { len += 1.0 }
+        return len * 360
+    }
+}
+
+private func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int) {
+    let parts = hhmm.split(separator: ":")
+    guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return (22, 0) }
+    return (h, m)
+}
+
+private struct SleepArc: Shape {
+    let sleepFrac: Double
+    let wakeFrac: Double
+    var trim: CGFloat
+
+    var animatableData: CGFloat {
+        get { trim }
+        set { trim = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = min(rect.width, rect.height) / 2
+
+        var length = wakeFrac - sleepFrac
+        if length <= 0 { length += 1.0 }
+
+        let startDeg = sleepFrac * 360 - 90
+        let endDeg = startDeg + length * 360 * Double(trim)
+
+        p.addArc(
+            center: center,
+            radius: radius,
+            startAngle: .degrees(startDeg),
+            endAngle: .degrees(endDeg),
+            clockwise: false
+        )
+        return p
+    }
+}
+
+// MARK: - Stats row
+
+private struct StatsRow: View {
+    let person: Person
+    let accent: AccentSignature
+
+    var body: some View {
+        HStack(spacing: 0) {
+            StatColumn(label: "Sleep", value: person.sleepTime)
+            VerticalHairline()
+            StatColumn(label: "Wake", value: person.displayWakeTime)
+            VerticalHairline()
+            StatColumn(label: "Window", value: sleepWindow)
+        }
+        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(accent.primary.opacity(0.05))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
+    }
+
+    private var sleepWindow: String {
+        let s = parseHHMM(person.sleepTime)
+        let w = person.wakeComponents
+        var minutes = (w.hour * 60 + w.minute) - (s.hour * 60 + s.minute)
+        if minutes <= 0 { minutes += 24 * 60 }
+        let h = minutes / 60
+        let m = minutes % 60
+        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
+    }
+}
+
+private struct StatColumn: View {
     let label: String
     let value: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 14))
-                .foregroundStyle(iconColor)
-                .frame(width: 24)
-            Text(label)
-                .font(.system(.subheadline, design: .rounded))
-                .foregroundStyle(.white.opacity(0.6))
-            Spacer()
+        VStack(spacing: 8) {
+            Text(label.uppercased())
+                .font(.system(size: 10, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white.opacity(0.5))
+                .tracking(1.8)
             Text(value)
-                .font(.system(.subheadline, design: .rounded).monospacedDigit())
+                .font(.system(size: 20, design: .rounded).weight(.medium).monospacedDigit())
                 .foregroundStyle(.white)
-                .lineLimit(1)
-                .truncationMode(.tail)
         }
-        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
     }
 }
 
-private struct SectionLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+private struct VerticalHairline: View {
     var body: some View {
-        Text(text)
-            .font(.system(.caption2, design: .rounded).weight(.semibold))
-            .foregroundStyle(.white.opacity(0.5))
-            .textCase(.uppercase)
-            .tracking(1.6)
+        Rectangle()
+            .fill(Color.white.opacity(0.10))
+            .frame(width: 0.5, height: 36)
     }
 }
 
-private struct AlarmButton: View {
+// MARK: - Quote
+
+private struct QuoteBlock: View {
+    let text: String
+    let accent: AccentSignature
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 18) {
+            Rectangle()
+                .fill(accent.primary.opacity(0.30))
+                .frame(width: 1)
+                .frame(maxHeight: .infinity)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\u{201C}")
+                    .font(.custom("Georgia", size: 56))
+                    .foregroundStyle(accent.primary.opacity(0.55))
+                    .offset(y: 8)
+                    .frame(height: 28)
+
+                Text(text)
+                    .font(.custom("Georgia", size: 19))
+                    .italic()
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Source
+
+private struct SourceLine: View {
+    let text: String
+    var body: some View {
+        Text("— \(text.uppercased())")
+            .font(.system(.caption2, design: .rounded).weight(.medium))
+            .foregroundStyle(.white.opacity(0.32))
+            .tracking(1.8)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - CTA
+
+private struct AlarmCTA: View {
     let time: String
     let isScheduling: Bool
+    let accent: AccentSignature
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 if isScheduling {
-                    ProgressView().tint(.black)
+                    Image(systemName: "circle.dotted")
+                        .font(.system(size: 16, weight: .semibold))
+                        .symbolEffect(.rotate, options: .repeating)
                 } else {
-                    Image(systemName: "alarm.fill")
+                    Image(systemName: "sun.horizon.fill")
+                        .font(.system(size: 16, weight: .semibold))
                 }
-                Text(isScheduling ? "Scheduling…" : "Set alarm for \(time)")
-                    .font(.system(.headline, design: .rounded))
+                Text(isScheduling ? "Scheduling…" : "Wake at \(time)")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
                     .monospacedDigit()
             }
-            .foregroundStyle(Color.black.opacity(0.85))
+            .foregroundStyle(.black.opacity(0.88))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
             .background(
-                LinearGradient(
-                    colors: [.moonGold, Color.moonGold.opacity(0.82)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.86, blue: 0.62),
+                            Color.moonGold,
+                            Color(red: 0.91, green: 0.69, blue: 0.45)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.45), .clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    )
+                    .blendMode(.overlay)
+
+                    SpecularSweep()
+                }
             )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: Color.moonGold.opacity(0.45), radius: 22, x: 0, y: 8)
+            .clipShape(Capsule(style: .continuous))
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.5)
+            )
+            .shadow(color: Color.moonGold.opacity(0.55), radius: 28, x: 0, y: 12)
+            .shadow(color: accent.glow, radius: 36, x: 0, y: 18)
         }
         .disabled(isScheduling)
+        .buttonStyle(PressScaleStyle())
     }
+}
+
+private struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.30, dampingFraction: 0.70), value: configuration.isPressed)
+    }
+}
+
+private struct StatusPill: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(.footnote, design: .rounded).weight(.medium))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .opacity(0.85)
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+            )
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Detail / 03:00 violet") {
+    NavigationStack {
+        PersonDetailView(person: Person(
+            id: "p1",
+            name: "Jeff Bezos",
+            role: "Founder, Amazon",
+            wakeTime: "03:00",
+            sleepTime: "21:00",
+            notes: "Reads physical newspapers in silence before the world begins to ask questions of him.",
+            source: "CNBC, 2018",
+            dynamicOffsetMinutes: nil
+        ))
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Detail / 04:30 rose") {
+    NavigationStack {
+        PersonDetailView(person: Person(
+            id: "p2",
+            name: "Tim Cook",
+            role: "CEO, Apple",
+            wakeTime: "04:30",
+            sleepTime: "21:30",
+            notes: "Reads ~700 user emails before sunrise. The first hour belongs to him — quiet, deliberate, before the world demands an answer.",
+            source: "Time Magazine, 2014",
+            dynamicOffsetMinutes: nil
+        ))
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Detail / 06:30 amber") {
+    NavigationStack {
+        PersonDetailView(person: Person(
+            id: "p3",
+            name: "Indra Nooyi",
+            role: "Former CEO, PepsiCo",
+            wakeTime: "06:30",
+            sleepTime: "23:00",
+            notes: "Writes by hand for the first hour — letters to her team, plans for the day, things her morning self knows that her evening self forgets.",
+            source: nil,
+            dynamicOffsetMinutes: nil
+        ))
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Detail / 07:30 peach") {
+    NavigationStack {
+        PersonDetailView(person: Person(
+            id: "p4",
+            name: "Reid Hoffman",
+            role: "Co-founder, LinkedIn",
+            wakeTime: "07:30",
+            sleepTime: "00:00",
+            notes: "A late riser by tech standards. Believes that the night before is the morning's foundation, not its enemy.",
+            source: "Masters of Scale",
+            dynamicOffsetMinutes: nil
+        ))
+    }
+    .preferredColorScheme(.dark)
 }

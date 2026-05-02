@@ -2,27 +2,36 @@ import SwiftUI
 
 struct PeopleListView: View {
     @State private var people: [Person] = Person.loadAll()
+    @State private var hasAppeared = false
 
     var body: some View {
         NavigationStack {
             ZStack {
-                NightBackground()
+                NebulaBackground()
 
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 14) {
                         Header()
-                            .padding(.top, 12)
-                            .padding(.bottom, 4)
+                            .padding(.top, 32)
+                            .padding(.bottom, 28)
 
-                        ForEach(people) { person in
+                        ForEach(Array(people.enumerated()), id: \.element.id) { index, person in
                             NavigationLink(value: person) {
                                 PersonCard(person: person)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(CardPressStyle())
+                            .opacity(hasAppeared ? 1 : 0)
+                            .offset(y: hasAppeared ? 0 : 16)
+                            .scaleEffect(hasAppeared ? 1 : 0.985)
+                            .animation(
+                                .easeOut(duration: 0.55)
+                                    .delay(0.10 + 0.06 * Double(min(index, 8))),
+                                value: hasAppeared
+                            )
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 32)
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 40)
                 }
                 .scrollIndicators(.hidden)
 
@@ -39,94 +48,123 @@ struct PeopleListView: View {
             .navigationDestination(for: Person.self) { person in
                 PersonDetailView(person: person)
             }
+            .task {
+                if !hasAppeared { hasAppeared = true }
+            }
         }
     }
 }
 
+// MARK: - Header
+
 private struct Header: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Image(systemName: "moon.stars.fill")
-                    .foregroundStyle(Color.moonGold)
-                Text("Routines")
-                    .font(.system(.caption, design: .rounded).weight(.medium))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .textCase(.uppercase)
-                    .tracking(2)
-            }
-            Text("Wake up\nlike them")
-                .font(.system(size: 38, weight: .light, design: .rounded))
+        VStack(alignment: .leading, spacing: 12) {
+            Text("WAKE LIKE")
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white.opacity(0.45))
+                .tracking(3.6)
+
+            Text("the ones who\nbuilt the future")
+                .font(.system(size: 30, weight: .regular, design: .serif))
+                .italic()
                 .foregroundStyle(.white)
-                .lineSpacing(-4)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.10))
+                .frame(width: 36, height: 1)
+                .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+// MARK: - PersonCard
+
 private struct PersonCard: View {
     let person: Person
 
+    private var accent: AccentSignature { personAccent(for: person) }
+    private var wakeFrac: Double {
+        let c = person.wakeComponents
+        return Double(c.hour * 60 + c.minute) / 1440.0
+    }
+
     var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color.moonGold.opacity(0.35), Color.moonGold.opacity(0.05)],
-                            center: .center,
-                            startRadius: 4,
-                            endRadius: 26
-                        )
-                    )
-                    .frame(width: 48, height: 48)
-                Image(systemName: iconName(for: person))
-                    .font(.system(size: 20))
-                    .foregroundStyle(Color.moonGold)
+        VStack(spacing: 14) {
+            HStack(spacing: 14) {
+                NebulaTile(accent: accent, size: 44)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(person.name)
+                        .font(.system(size: 17, design: .serif).italic())
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text(person.role)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(spacing: 4) {
+                        if person.dynamicOffsetMinutes != nil {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 9))
+                                .foregroundStyle(accent.primary.opacity(0.6))
+                        }
+                        Text(person.displayWakeTime)
+                            .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
+                            .foregroundStyle(accent.primary)
+                    }
+                    Text("WAKE")
+                        .font(.system(size: 10, design: .rounded).weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.40))
+                        .tracking(1.6)
+                }
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(person.name)
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundStyle(.white)
-                Text(person.role)
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 6)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(person.displayWakeTime)
-                    .font(.system(.title3, design: .rounded).weight(.medium).monospacedDigit())
-                    .foregroundStyle(Color.moonGold)
-                Text("wake")
-                    .font(.system(.caption2, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.45))
-                    .textCase(.uppercase)
-                    .tracking(1.4)
-            }
+            HourBar(wakeFrac: wakeFrac, accent: accent)
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(.ultraThinMaterial)
-                .opacity(0.6)
+                .opacity(0.55)
         )
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.white.opacity(0.03))
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white.opacity(0.02))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(accent.glow.opacity(0.18), lineWidth: 1)
+                .blendMode(.plusLighter)
+        )
     }
+}
 
-    private func iconName(for person: Person) -> String {
-        if person.dynamicOffsetMinutes != nil { return "sparkles" }
-        return "moon.stars.fill"
+// MARK: - Press style
+
+private struct CardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.spring(response: 0.30, dampingFraction: 0.75), value: configuration.isPressed)
     }
+}
+
+#Preview {
+    PeopleListView()
+        .preferredColorScheme(.dark)
 }
