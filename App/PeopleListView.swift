@@ -104,7 +104,7 @@ private struct Header: View {
 
 // MARK: - SearchField
 
-private struct SearchField: View {
+struct SearchField: View {
     @Binding var text: String
 
     var body: some View {
@@ -151,7 +151,7 @@ private struct SearchField: View {
 
 // MARK: - PersonCard
 
-private struct PersonCard: View {
+struct PersonCard: View {
     let person: Person
 
     private var accent: AccentSignature { personAccent(for: person) }
@@ -217,7 +217,7 @@ private struct PersonCard: View {
 
 // MARK: - Moon badge
 
-private struct AccentMoonBadge: View {
+struct AccentMoonBadge: View {
     let accent: AccentSignature
     let person: Person
 

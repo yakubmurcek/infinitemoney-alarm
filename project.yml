@@ -4,6 +4,10 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+packages:
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    from: 1.17.0
 schemes:
   SleepLikeCEO:
     build:
@@ -50,6 +54,7 @@ targets:
       - path: Tests
     dependencies:
       - target: SleepLikeCEO
+      - package: SnapshotTesting
     settings:
       base:
         SWIFT_VERSION: "5.10"
