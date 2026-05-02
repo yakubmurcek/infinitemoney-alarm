@@ -3,22 +3,13 @@ import SwiftUI
 // MARK: - Color tokens
 
 extension Color {
-    // Legacy night palette (kept for backwards compatibility / unused refs).
-    static let nightTop = Color(red: 0.043, green: 0.059, blue: 0.173)
-    static let nightMid = Color(red: 0.102, green: 0.086, blue: 0.227)
-    static let nightBottom = Color(red: 0.176, green: 0.106, blue: 0.306)
     static let starWhite = Color(red: 0.95, green: 0.96, blue: 1.0)
-    static let starDim = Color(red: 0.78, green: 0.82, blue: 0.95)
-
-    // CTA only.
-    static let moonGold = Color(red: 0.961, green: 0.773, blue: 0.541)
 
     // Nebula base.
     static let nebulaVoid = Color(red: 0.020, green: 0.027, blue: 0.090)
     static let nebulaDeep = Color(red: 0.055, green: 0.063, blue: 0.180)
     static let nebulaPlum = Color(red: 0.137, green: 0.090, blue: 0.310)
     static let nebulaMagenta = Color(red: 0.290, green: 0.110, blue: 0.345)
-    static let nebulaEmber = Color(red: 0.470, green: 0.180, blue: 0.270)
     static let nebulaCoal = Color(red: 0.012, green: 0.016, blue: 0.055)
 
     // Per-person accent palette.
@@ -34,7 +25,9 @@ struct AccentSignature {
     let primary: Color
     let secondary: Color
     let glow: Color
-    let floor: Color   // nebulaEmber pre-mixed with primary at 0.55
+    /// Floor color used as the bottom-middle stop in the detail mesh gradient.
+    /// Hand-tuned per band — not derived from the primary at runtime.
+    let floor: Color
 }
 
 func personAccent(for person: Person) -> AccentSignature {
@@ -332,40 +325,6 @@ private struct AuroraBlob: View {
     }
 }
 
-// MARK: - NebulaTile
-
-struct NebulaTile: View {
-    let accent: AccentSignature
-    var size: CGFloat = 44
-
-    var body: some View {
-        ZStack {
-            RadialGradient(
-                colors: [accent.primary.opacity(0.7), .clear],
-                center: UnitPoint(x: 0.3, y: 0.35),
-                startRadius: 2,
-                endRadius: size * 0.65
-            )
-            RadialGradient(
-                colors: [accent.secondary.opacity(0.55), .clear],
-                center: UnitPoint(x: 0.75, y: 0.7),
-                startRadius: 2,
-                endRadius: size * 0.55
-            )
-        }
-        .blur(radius: 6)
-        .frame(width: size, height: size)
-        .background(
-            Color.nebulaCoal.opacity(0.6)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
-        )
-    }
-}
-
 // MARK: - PulsingStar
 
 struct PulsingStar: View {
@@ -456,30 +415,3 @@ struct HourBar: View {
     }
 }
 
-// MARK: - Specular sweep
-
-struct SpecularSweep: View {
-    var body: some View {
-        TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let cycle = (t / 4.5).truncatingRemainder(dividingBy: 1)
-            let x = -1.4 + cycle * 2.8
-
-            GeometryReader { geo in
-                Rectangle()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, Color.white.opacity(0.45), .clear],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: geo.size.width * 0.45, height: geo.size.height * 2.4)
-                    .rotationEffect(.degrees(28))
-                    .offset(x: geo.size.width * x, y: 0)
-            }
-        }
-        .blendMode(.plusLighter)
-        .allowsHitTesting(false)
-    }
-}

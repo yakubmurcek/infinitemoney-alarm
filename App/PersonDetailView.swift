@@ -3,7 +3,9 @@ import SwiftUI
 struct PersonDetailView: View {
     let person: Person
     @State private var status: String?
+    @State private var scheduleSuccessCount = 0
     @State private var isScheduling = false
+    @State private var scheduleTask: Task<Void, Never>?
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
 
@@ -26,7 +28,7 @@ struct PersonDetailView: View {
 
                     if let source = person.source {
                         SourceLine(text: source)
-                            .padding(.top, person.source == nil ? 0 : 8)
+                            .padding(.top, 8)
                     }
                 }
                 .padding(.horizontal, 28)
@@ -45,7 +47,10 @@ struct PersonDetailView: View {
                     time: person.displayWakeTime,
                     isScheduling: isScheduling,
                     accent: accent,
-                    action: { Task { await schedule() } }
+                    action: {
+                        scheduleTask?.cancel()
+                        scheduleTask = Task { await schedule() }
+                    }
                 )
             }
             .padding(.horizontal, 28)
@@ -61,7 +66,7 @@ struct PersonDetailView: View {
                 .allowsHitTesting(false)
                 .ignoresSafeArea(edges: .bottom)
             )
-            .sensoryFeedback(.success, trigger: status)
+            .sensoryFeedback(.success, trigger: scheduleSuccessCount)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -70,18 +75,27 @@ struct PersonDetailView: View {
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
+        .onDisappear {
+            scheduleTask?.cancel()
+            scheduleTask = nil
+        }
     }
 
     private func schedule() async {
         isScheduling = true
         defer { isScheduling = false }
+        let resolved = person.resolvedWake()
         do {
-            let scheduledFor = person.displayWakeTime
-            try await AlarmService.shared.scheduleWakeAlarm(for: person)
+            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved)
+            guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
-                status = "Alarm set for \(scheduledFor)"
+                status = "Alarm set for \(resolved.display)"
             }
+            scheduleSuccessCount += 1
+        } catch is CancellationError {
+            return
         } catch {
+            guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = error.localizedDescription
             }

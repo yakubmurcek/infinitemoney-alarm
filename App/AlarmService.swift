@@ -1,23 +1,27 @@
 import AlarmKit
+import CryptoKit
 import Foundation
 import SwiftUI
 
 struct CEOMetadata: AlarmMetadata {
+    let personId: String
     let personName: String
     let personRole: String
 }
 
-@MainActor
 final class AlarmService {
     static let shared = AlarmService()
     private let manager = AlarmManager.shared
 
     @discardableResult
-    func scheduleWakeAlarm(for person: Person) async throws -> Alarm {
-        let id = UUID()
-        let (hour, minute) = person.wakeComponents
+    func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws -> Alarm {
+        let wake = resolved ?? person.resolvedWake()
+        let id = Self.alarmID(for: person)
 
-        let time = Alarm.Schedule.Relative.Time(hour: hour, minute: minute)
+        // Replace any existing alarm for this person — silent if none exists.
+        try? manager.cancel(id: id)
+
+        let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
         let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: .never))
 
         let stopButton = AlarmButton(
@@ -31,7 +35,11 @@ final class AlarmService {
 
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert),
-            metadata: CEOMetadata(personName: person.name, personRole: person.role),
+            metadata: CEOMetadata(
+                personId: person.id,
+                personName: person.name,
+                personRole: person.role
+            ),
             tintColor: .orange
         )
 
@@ -41,5 +49,22 @@ final class AlarmService {
         )
 
         return try await manager.schedule(id: id, configuration: config)
+    }
+
+    /// Deterministic UUID derived from `person.id` so re-scheduling the same
+    /// person targets the same alarm slot instead of stacking duplicates.
+    static func alarmID(for person: Person) -> UUID {
+        let digest = SHA256.hash(data: Data(person.id.utf8))
+        var bytes = [UInt8](digest.prefix(16))
+        // RFC 4122 v5-ish: stamp version (5) and variant bits.
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        let tuple: uuid_t = (
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        )
+        return UUID(uuid: tuple)
     }
 }

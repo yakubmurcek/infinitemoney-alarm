@@ -135,29 +135,20 @@ struct PersonTests {
 
     // MARK: - Bundled JSON
 
-    @Test func bundledPeopleJSONLoadsAndIsValid() {
-        // loadAll() reads from the *app* bundle. In the test bundle, this
-        // returns []. So instead we load people.json from the test bundle if
-        // present, else fall back to verifying the source file is valid JSON.
+    @Test func bundledPeopleJSONLoadsAndIsValid() throws {
+        // #filePath is stable: the test source lives at Tests/PersonTests.swift,
+        // so people.json is always two levels up + App/people.json. If it
+        // doesn't resolve, that's a real failure — not a "skip silently."
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // Tests/
             .deletingLastPathComponent()      // project root
             .appendingPathComponent("App/people.json")
 
-        let data = try? Data(contentsOf: url)
-        guard let data else {
-            // If the relative path doesn't resolve (e.g., running from a
-            // different cwd), don't fail — bundle integrity is checked by
-            // the build itself.
-            return
-        }
+        let data = try Data(contentsOf: url)
+        let people = try JSONDecoder().decode([Person].self, from: data)
+        #expect(people.count > 0)
 
-        let people = try? JSONDecoder().decode([Person].self, from: data)
-        #expect(people != nil)
-        #expect((people?.count ?? 0) > 0)
-
-        // Every entry must have a parseable wakeTime (or be a dynamic entry).
-        for p in people ?? [] {
+        for p in people {
             if p.dynamicOffsetMinutes == nil {
                 let comps = p.wakeComponents
                 #expect((0...23).contains(comps.hour))

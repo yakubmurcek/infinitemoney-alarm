@@ -1,4 +1,14 @@
 import Foundation
+import os
+
+private let personLog = Logger(subsystem: "com.infinitemoney.sleeplikeceo", category: "data")
+
+private let hhmmFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "HH:mm"
+    f.locale = Locale(identifier: "en_US_POSIX")
+    return f
+}()
 
 struct Person: Identifiable, Hashable, Codable {
     let id: String
@@ -11,6 +21,12 @@ struct Person: Identifiable, Hashable, Codable {
     let dynamicOffsetMinutes: Int?
 }
 
+struct ResolvedWake: Equatable {
+    let hour: Int
+    let minute: Int
+    let display: String
+}
+
 extension Person {
     static func loadAll() -> [Person] {
         guard let url = Bundle.main.url(forResource: "people", withExtension: "json") else {
@@ -18,30 +34,38 @@ extension Person {
         }
         do {
             let data = try Data(contentsOf: url)
-            return try JSONDecoder().decode([Person].self, from: data)
+            let decoded = try JSONDecoder().decode([Person].self, from: data)
+            #if DEBUG
+            return decoded
+            #else
+            return decoded.filter { $0.dynamicOffsetMinutes == nil }
+            #endif
         } catch {
-            print("Failed to load people.json: \(error)")
+            personLog.error("Failed to load people.json: \(String(describing: error), privacy: .public)")
             return []
         }
     }
 
-    var displayWakeTime: String {
+    /// Returns the wake time as both display string and components, computed
+    /// from a single `Date()` snapshot so callers cannot drift across a minute
+    /// boundary between reading the label and scheduling the alarm.
+    func resolvedWake(now: Date = Date()) -> ResolvedWake {
         if let offset = dynamicOffsetMinutes {
-            let target = Date().addingTimeInterval(TimeInterval(offset * 60))
-            let f = DateFormatter()
-            f.dateFormat = "HH:mm"
-            return f.string(from: target)
+            let target = now.addingTimeInterval(TimeInterval(offset * 60))
+            let cal = Calendar.current
+            let hour = cal.component(.hour, from: target)
+            let minute = cal.component(.minute, from: target)
+            return ResolvedWake(hour: hour, minute: minute, display: hhmmFormatter.string(from: target))
         }
-        return wakeTime
+        let (h, m) = Self.parse(wakeTime)
+        return ResolvedWake(hour: h, minute: m, display: wakeTime)
     }
 
+    var displayWakeTime: String { resolvedWake().display }
+
     var wakeComponents: (hour: Int, minute: Int) {
-        if let offset = dynamicOffsetMinutes {
-            let target = Date().addingTimeInterval(TimeInterval(offset * 60))
-            let cal = Calendar.current
-            return (cal.component(.hour, from: target), cal.component(.minute, from: target))
-        }
-        return Self.parse(wakeTime)
+        let r = resolvedWake()
+        return (r.hour, r.minute)
     }
 
     private static func parse(_ hhmm: String) -> (Int, Int) {
