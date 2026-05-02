@@ -4,6 +4,15 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+schemes:
+  SleepLikeCEO:
+    build:
+      targets:
+        SleepLikeCEO: all
+        SleepLikeCEOTests: [test]
+    test:
+      targets:
+        - SleepLikeCEOTests
 targets:
   SleepLikeCEO:
     type: application
@@ -34,3 +43,16 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+  SleepLikeCEOTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: SleepLikeCEO
+    settings:
+      base:
+        SWIFT_VERSION: "5.10"
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo.tests
+        GENERATE_INFOPLIST_FILE: YES
