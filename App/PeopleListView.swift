@@ -59,17 +59,17 @@ struct PeopleListView: View {
 
 private struct Header: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("WAKE LIKE")
-                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white.opacity(0.45))
-                .tracking(3.6)
+                .font(.system(size: 12, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white.opacity(0.50))
+                .tracking(3.8)
 
             Text("the ones who\nbuilt the future")
-                .font(.system(size: 30, weight: .regular, design: .serif))
+                .font(.system(size: 40, weight: .regular, design: .serif))
                 .italic()
                 .foregroundStyle(.white)
-                .lineSpacing(2)
+                .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
 
             Rectangle()

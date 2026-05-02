@@ -116,11 +116,7 @@ private struct Hero: View {
                 Aurora(accent: accent)
                     .frame(width: 320, height: 320)
                     .scaleEffect(1.05)
-                    .opacity(0.40)
-
-                ParticleDrift(count: 6, seed: heroSeed)
-                    .frame(width: 320, height: 320)
-                    .opacity(0.20)
+                    .opacity(0.22)
 
                 SleepClockFace(person: person, accent: accent, trim: ringTrim)
                     .frame(width: 260, height: 260)
@@ -145,9 +141,6 @@ private struct Hero: View {
         }
     }
 
-    private var heroSeed: UInt64 {
-        UInt64(truncatingIfNeeded: person.id.hashValue.magnitude)
-    }
 }
 
 // MARK: - Sleep clock face
@@ -398,37 +391,38 @@ private struct AlarmCTA: View {
                     .font(.system(.headline, design: .rounded).weight(.semibold))
                     .monospacedDigit()
             }
-            .foregroundStyle(.black.opacity(0.88))
+            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
             .background(
                 ZStack {
+                    Capsule(style: .continuous)
+                        .fill(Color.nebulaCoal)
+
                     LinearGradient(
                         colors: [
-                            Color(red: 1.0, green: 0.86, blue: 0.62),
-                            Color.moonGold,
-                            Color(red: 0.91, green: 0.69, blue: 0.45)
+                            accent.primary.opacity(0.22),
+                            accent.secondary.opacity(0.10),
+                            .clear
                         ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
+
                     LinearGradient(
-                        colors: [Color.white.opacity(0.45), .clear],
+                        colors: [Color.white.opacity(0.06), .clear],
                         startPoint: .top,
                         endPoint: .center
                     )
-                    .blendMode(.overlay)
-
-                    SpecularSweep()
                 }
             )
             .clipShape(Capsule(style: .continuous))
             .overlay(
                 Capsule(style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.5)
+                    .strokeBorder(accent.primary.opacity(0.45), lineWidth: 0.8)
             )
-            .shadow(color: Color.moonGold.opacity(0.55), radius: 28, x: 0, y: 12)
-            .shadow(color: accent.glow, radius: 36, x: 0, y: 18)
+            .shadow(color: accent.glow.opacity(0.45), radius: 24, x: 0, y: 12)
+            .shadow(color: Color.black.opacity(0.45), radius: 6, x: 0, y: 3)
         }
         .disabled(isScheduling)
         .buttonStyle(PressScaleStyle())

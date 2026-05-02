@@ -141,10 +141,10 @@ struct DetailNebulaBackground: View {
             .ignoresSafeArea()
 
             RadialGradient(
-                colors: [accent.primary.opacity(0.20), .clear],
+                colors: [accent.primary.opacity(0.10), .clear],
                 center: UnitPoint(x: 0.5, y: 1.04),
                 startRadius: 24,
-                endRadius: 380
+                endRadius: 320
             )
             .ignoresSafeArea()
             .blendMode(.screen)
