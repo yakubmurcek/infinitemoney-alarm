@@ -3,6 +3,15 @@ import SwiftUI
 struct PeopleListView: View {
     @State private var people: [Person] = Person.loadAll()
     @State private var hasAppeared = false
+    @State private var searchText: String = ""
+
+    private var filteredPeople: [Person] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if q.isEmpty { return people }
+        return people.filter {
+            $0.name.lowercased().contains(q) || $0.role.lowercased().contains(q)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -13,21 +22,33 @@ struct PeopleListView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Header()
                             .padding(.top, 32)
-                            .padding(.bottom, 28)
+                            .padding(.bottom, 14)
 
-                        ForEach(Array(people.enumerated()), id: \.element.id) { index, person in
-                            NavigationLink(value: person) {
-                                PersonCard(person: person)
+                        SearchField(text: $searchText)
+                            .padding(.bottom, 4)
+
+                        if filteredPeople.isEmpty && !searchText.isEmpty {
+                            Text("NO MATCHES")
+                                .font(.system(size: 11, design: .rounded).weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.45))
+                                .tracking(2.4)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 28)
+                        } else {
+                            ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
+                                NavigationLink(value: person) {
+                                    PersonCard(person: person)
+                                }
+                                .buttonStyle(CardPressStyle())
+                                .opacity(hasAppeared ? 1 : 0)
+                                .offset(y: hasAppeared ? 0 : 16)
+                                .scaleEffect(hasAppeared ? 1 : 0.985)
+                                .animation(
+                                    .easeOut(duration: 0.55)
+                                        .delay(0.10 + 0.06 * Double(min(index, 8))),
+                                    value: hasAppeared
+                                )
                             }
-                            .buttonStyle(CardPressStyle())
-                            .opacity(hasAppeared ? 1 : 0)
-                            .offset(y: hasAppeared ? 0 : 16)
-                            .scaleEffect(hasAppeared ? 1 : 0.985)
-                            .animation(
-                                .easeOut(duration: 0.55)
-                                    .delay(0.10 + 0.06 * Double(min(index, 8))),
-                                value: hasAppeared
-                            )
                         }
                     }
                     .padding(.horizontal, 22)
@@ -78,6 +99,53 @@ private struct Header: View {
                 .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - SearchField
+
+private struct SearchField: View {
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14))
+                .foregroundStyle(.white.opacity(0.45))
+
+            TextField("", text: $text, prompt: Text("Find a routine").foregroundColor(.white.opacity(0.40)))
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(.white.opacity(0.92))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.white.opacity(0.40))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 11)
+        .padding(.horizontal, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .opacity(0.55)
+        )
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white.opacity(0.02))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+        )
     }
 }
 
