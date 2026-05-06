@@ -20,18 +20,21 @@ enum AlarmServiceError: LocalizedError, Equatable {
     }
 }
 
-final class AlarmService {
+actor AlarmService {
     static let shared = AlarmService()
     private let manager = AlarmManager.shared
+    private var cachedAuthorized = false
 
-    /// Triggers the iOS authorization prompt. Safe to call repeatedly — iOS
-    /// only surfaces the dialog the first time. Returns `true` if the user has
-    /// granted (or already granted) permission.
+    /// Triggers the iOS authorization prompt on first call; subsequent calls
+    /// return the cached result without crossing the daemon boundary.
     @discardableResult
     func requestAuthorization() async -> Bool {
+        if cachedAuthorized { return true }
         do {
             let state = try await manager.requestAuthorization()
-            return state == .authorized
+            let authorized = state == .authorized
+            if authorized { cachedAuthorized = true }
+            return authorized
         } catch {
             return false
         }

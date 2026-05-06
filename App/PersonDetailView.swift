@@ -58,6 +58,7 @@ struct PersonDetailView: View {
                         .padding(.vertical, 9)
                         .glassSurface(cornerRadius: 18, materialOpacity: 0.65, borderOpacity: 0.18)
                     }
+                    .accessibilityHint("Opens iOS Settings to allow alarms")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
@@ -117,8 +118,13 @@ struct PersonDetailView: View {
             guard !Task.isCancelled else { return }
             let isAuthError = (error as? AlarmServiceError) == .notAuthorized
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
-                status = error.localizedDescription
-                needsSettingsLink = isAuthError
+                if isAuthError {
+                    status = error.localizedDescription
+                    needsSettingsLink = true
+                } else {
+                    status = "Couldn't set the alarm. Try again."
+                    needsSettingsLink = false
+                }
             }
         }
     }

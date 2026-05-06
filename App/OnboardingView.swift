@@ -5,6 +5,7 @@ struct OnboardingView: View {
     @State private var page: Int = 0
     @State private var hasAppeared = false
     @State private var beginTap = 0
+    @State private var isFinishing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let pageCount = 3
@@ -43,6 +44,7 @@ struct OnboardingView: View {
             .opacity(hasAppeared ? 1 : 0)
             .animation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.9), value: hasAppeared)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.success, trigger: beginTap)
         .task { hasAppeared = true }
     }
@@ -93,6 +95,8 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 38)
+        .opacity(isFinishing ? 0.55 : 1)
+        .animation(.easeOut(duration: 0.25), value: isFinishing)
     }
 
     private var continueButton: some View {
@@ -124,16 +128,30 @@ struct OnboardingView: View {
                 .tracking(0.6)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .glassSurface(cornerRadius: 26, materialOpacity: 0.65, borderOpacity: 0)
                 .background(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [dawnAccent.primary.opacity(0.18), dawnAccent.secondary.opacity(0.12)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [dawnAccent.primary.opacity(0.32), dawnAccent.secondary.opacity(0.20)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
                             )
-                        )
+
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                            .opacity(0.30)
+
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.10), .clear],
+                                    startPoint: .top,
+                                    endPoint: .center
+                                )
+                            )
+                    }
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -147,11 +165,17 @@ struct OnboardingView: View {
     }
 
     private func finish(askPermission: Bool) {
-        if askPermission {
-            Task { await AlarmService.shared.requestAuthorization() }
-        }
-        withAnimation(.easeInOut(duration: 0.65)) {
-            hasOnboarded = true
+        guard !isFinishing else { return }
+        isFinishing = true
+        Task {
+            if askPermission {
+                _ = await AlarmService.shared.requestAuthorization()
+            }
+            await MainActor.run {
+                withAnimation(.easeInOut(duration: 0.65)) {
+                    hasOnboarded = true
+                }
+            }
         }
     }
 }
