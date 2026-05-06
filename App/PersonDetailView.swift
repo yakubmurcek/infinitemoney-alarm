@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct PersonDetailView: View {
     let person: Person
@@ -8,6 +9,7 @@ struct PersonDetailView: View {
     @State private var scheduleTask: Task<Void, Never>?
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
+    @State private var needsSettingsLink = false
 
     private var accent: AccentSignature { personAccent(for: person) }
 
@@ -41,6 +43,22 @@ struct PersonDetailView: View {
                 if let status {
                     StatusPill(text: status)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
+                if needsSettingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(destination: url) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 11))
+                            Text("Open Settings")
+                                .font(.system(.footnote, design: .rounded).weight(.medium))
+                        }
+                        .foregroundStyle(.white.opacity(0.88))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .glassSurface(cornerRadius: 18, materialOpacity: 0.65, borderOpacity: 0.18)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
                 AlarmCTA(
@@ -90,14 +108,17 @@ struct PersonDetailView: View {
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = "Alarm set for \(resolved.display)"
+                needsSettingsLink = false
             }
             scheduleSuccessCount += 1
         } catch is CancellationError {
             return
         } catch {
             guard !Task.isCancelled else { return }
+            let isAuthError = (error as? AlarmServiceError) == .notAuthorized
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = error.localizedDescription
+                needsSettingsLink = isAuthError
             }
         }
     }
@@ -439,15 +460,7 @@ private struct AlarmCTA: View {
             .shadow(color: Color.black.opacity(0.45), radius: 6, x: 0, y: 3)
         }
         .disabled(isScheduling)
-        .buttonStyle(PressScaleStyle())
-    }
-}
-
-private struct PressScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(response: 0.30, dampingFraction: 0.70), value: configuration.isPressed)
+        .buttonStyle(PressStyle(scale: 0.97, damping: 0.70))
     }
 }
 

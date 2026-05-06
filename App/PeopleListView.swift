@@ -16,8 +16,6 @@ struct PeopleListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NebulaBackground()
-
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         Header()
@@ -39,7 +37,7 @@ struct PeopleListView: View {
                                 NavigationLink(value: person) {
                                     PersonCard(person: person)
                                 }
-                                .buttonStyle(CardPressStyle())
+                                .buttonStyle(PressStyle())
                                 .opacity(hasAppeared ? 1 : 0)
                                 .offset(y: hasAppeared ? 0 : 16)
                                 .scaleEffect(hasAppeared ? 1 : 0.985)
@@ -241,16 +239,6 @@ struct AccentMoonBadge: View {
 
     private var iconName: String {
         person.dynamicOffsetMinutes != nil ? "sparkles" : "moon.stars.fill"
-    }
-}
-
-// MARK: - Press style
-
-private struct CardPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.spring(response: 0.30, dampingFraction: 0.75), value: configuration.isPressed)
     }
 }
 

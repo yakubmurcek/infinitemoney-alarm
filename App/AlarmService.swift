@@ -9,12 +9,40 @@ struct CEOMetadata: AlarmMetadata {
     let personRole: String
 }
 
+enum AlarmServiceError: LocalizedError, Equatable {
+    case notAuthorized
+
+    var errorDescription: String? {
+        switch self {
+        case .notAuthorized:
+            return "Alarms aren't allowed yet. Turn them on in Settings to wake up."
+        }
+    }
+}
+
 final class AlarmService {
     static let shared = AlarmService()
     private let manager = AlarmManager.shared
 
+    /// Triggers the iOS authorization prompt. Safe to call repeatedly — iOS
+    /// only surfaces the dialog the first time. Returns `true` if the user has
+    /// granted (or already granted) permission.
+    @discardableResult
+    func requestAuthorization() async -> Bool {
+        do {
+            let state = try await manager.requestAuthorization()
+            return state == .authorized
+        } catch {
+            return false
+        }
+    }
+
     @discardableResult
     func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws -> Alarm {
+        guard await requestAuthorization() else {
+            throw AlarmServiceError.notAuthorized
+        }
+
         let wake = resolved ?? person.resolvedWake()
         let id = Self.alarmID(for: person)
 

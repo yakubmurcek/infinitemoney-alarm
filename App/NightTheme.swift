@@ -1,5 +1,80 @@
 import SwiftUI
 
+// MARK: - Defaults
+
+enum DefaultsKey {
+    static let onboardingCompleted = "sleeplikeceo.onboarding.completed"
+}
+
+// MARK: - Eyebrow
+
+struct Eyebrow: View {
+    let text: String
+    var size: CGFloat = 12
+    var tracking: CGFloat = 3.8
+    var opacity: Double = 0.50
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: size, design: .rounded).weight(.semibold))
+            .foregroundStyle(.white.opacity(opacity))
+            .tracking(tracking)
+    }
+}
+
+// MARK: - Glass surface
+
+struct GlassSurface: ViewModifier {
+    var cornerRadius: CGFloat = 22
+    var materialOpacity: Double = 0.55
+    var borderOpacity: Double = 0.10
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .opacity(materialOpacity)
+            )
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.white.opacity(0.02))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(borderOpacity), lineWidth: 0.5)
+            )
+    }
+}
+
+extension View {
+    func glassSurface(
+        cornerRadius: CGFloat = 22,
+        materialOpacity: Double = 0.55,
+        borderOpacity: Double = 0.10
+    ) -> some View {
+        modifier(GlassSurface(
+            cornerRadius: cornerRadius,
+            materialOpacity: materialOpacity,
+            borderOpacity: borderOpacity
+        ))
+    }
+}
+
+// MARK: - Press style
+
+struct PressStyle: ButtonStyle {
+    var scale: CGFloat = 0.985
+    var response: Double = 0.30
+    var damping: Double = 0.75
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(.spring(response: response, dampingFraction: damping), value: configuration.isPressed)
+    }
+}
+
 // MARK: - Color tokens
 
 extension Color {
@@ -69,10 +144,12 @@ func personAccent(for person: Person) -> AccentSignature {
 // MARK: - Backgrounds
 
 struct NebulaBackground: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             TimelineView(.animation) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
+                let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                 MeshGradient(
                     width: 3,
                     height: 3,
@@ -115,11 +192,12 @@ struct NebulaBackground: View {
 
 struct DetailNebulaBackground: View {
     let accent: AccentSignature
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             TimelineView(.animation) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
+                let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                 MeshGradient(
                     width: 3,
                     height: 3,
