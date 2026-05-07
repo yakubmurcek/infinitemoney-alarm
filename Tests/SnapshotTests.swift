@@ -54,7 +54,22 @@ struct SnapshotTests {
     }
 
     @Test func accentMoonBadgeSparkleForDynamic() {
-        assertBadge(for: makePerson(wakeTime: "00:00", offset: 5))
+        // Pin the accent explicitly: `personAccent(for:)` would otherwise read
+        // `wakeComponents` on a dynamic-offset person, which is `now + offset`
+        // — and that makes the rendered accent band drift with the wall clock.
+        // The point of this test is the sparkle-vs-moon icon swap, not the hue.
+        let view = hosted(
+            AccentMoonBadge(
+                accent: violetAccent(),
+                person: makePerson(wakeTime: "00:00", offset: 5)
+            ),
+            width: 80,
+            height: 80
+        )
+        assertSnapshot(
+            of: view,
+            as: .image(layout: .fixed(width: 80, height: 80))
+        )
     }
 
     // MARK: - HourBar at four progress positions
