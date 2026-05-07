@@ -10,8 +10,44 @@ struct PersonDetailView: View {
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
     @State private var needsSettingsLink = false
+    @State private var selectedWeekdays: Set<Locale.Weekday> = []
+    @State private var shareImage: UIImage?
+    @AppStorage(DefaultsKey.bedtimeNudgesEnabled) private var bedtimeNudgesEnabled: Bool = true
 
     private var accent: AccentSignature { personAccent(for: person) }
+    private var hasBedtime: Bool { person.sleepTime != "--:--" }
+
+    private var bedtimeNudgeDisplay: String {
+        let parts = person.sleepTime.split(separator: ":")
+        guard parts.count == 2,
+              let h = Int(parts[0]),
+              let m = Int(parts[1]) else { return person.sleepTime }
+        var total = h * 60 + m - NudgeService.leadMinutes
+        if total < 0 { total += 24 * 60 }
+        return String(format: "%02d:%02d", total / 60, total % 60)
+    }
+
+    private var recurrenceKey: String { "alarm.recur.\(person.id)" }
+
+    private static let weekdayBitOrder: [Locale.Weekday] = [
+        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday
+    ]
+
+    private static func decodeWeekdays(_ mask: Int) -> Set<Locale.Weekday> {
+        var result: Set<Locale.Weekday> = []
+        for (i, d) in weekdayBitOrder.enumerated() where mask & (1 << i) != 0 {
+            result.insert(d)
+        }
+        return result
+    }
+
+    private static func encodeWeekdays(_ days: Set<Locale.Weekday>) -> Int {
+        var mask = 0
+        for (i, d) in weekdayBitOrder.enumerated() where days.contains(d) {
+            mask |= 1 << i
+        }
+        return mask
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -34,7 +70,7 @@ struct PersonDetailView: View {
                     }
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, person.source == nil ? 172 : 180)
+                .padding(.bottom, person.source == nil ? 280 : 288)
                 .opacity(contentOpacity)
             }
             .scrollIndicators(.hidden)
@@ -43,6 +79,29 @@ struct PersonDetailView: View {
                 if let status {
                     StatusPill(text: status)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
+                if person.dynamicOffsetMinutes == nil {
+                    RepeatRow(selection: $selectedWeekdays, accent: accent)
+                        .onChange(of: selectedWeekdays) { _, newValue in
+                            UserDefaults.standard.set(
+                                Self.encodeWeekdays(newValue),
+                                forKey: recurrenceKey
+                            )
+                        }
+                }
+
+                if hasBedtime {
+                    BedtimeNudgeRow(
+                        nudgeTime: bedtimeNudgeDisplay,
+                        isOn: $bedtimeNudgesEnabled,
+                        accent: accent
+                    )
+                    .onChange(of: bedtimeNudgesEnabled) { _, newValue in
+                        if !newValue {
+                            Task { await NudgeService.shared.cancelBedtimeNudge(for: person) }
+                        }
+                    }
                 }
 
                 if needsSettingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
@@ -90,9 +149,36 @@ struct PersonDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    shareImage = WakeCardRenderer.render(
+                        person: person,
+                        streak: WakeJournal.shared.streak(for: person.id),
+                        date: Date()
+                    )
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                .accessibilityLabel("Share wake card")
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { shareImage != nil },
+            set: { if !$0 { shareImage = nil } }
+        )) {
+            if let image = shareImage {
+                ShareSheet(items: [image])
+                    .presentationDetents([.medium, .large])
+            }
+        }
         .onAppear {
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
+            selectedWeekdays = Self.decodeWeekdays(
+                UserDefaults.standard.integer(forKey: recurrenceKey)
+            )
         }
         .onDisappear {
             scheduleTask?.cancel()
@@ -105,8 +191,27 @@ struct PersonDetailView: View {
         defer { isScheduling = false }
         let resolved = person.resolvedWake()
         do {
-            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved)
+            try await AlarmService.shared.scheduleWakeAlarm(
+                for: person,
+                at: resolved,
+                repeatsOn: selectedWeekdays
+            )
             guard !Task.isCancelled else { return }
+
+            if bedtimeNudgesEnabled, hasBedtime {
+                await NudgeService.shared.scheduleBedtimeNudge(for: person)
+            } else {
+                await NudgeService.shared.cancelBedtimeNudge(for: person)
+            }
+
+            for date in WakeJournal.upcomingWakes(
+                wakeHour: resolved.hour,
+                wakeMinute: resolved.minute,
+                weekdays: selectedWeekdays
+            ) {
+                WakeJournal.shared.recordPending(personId: person.id, scheduledFor: date)
+            }
+
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = "Alarm set for \(resolved.display)"
                 needsSettingsLink = false
@@ -467,6 +572,158 @@ private struct AlarmCTA: View {
         }
         .disabled(isScheduling)
         .buttonStyle(PressStyle(scale: 0.97, damping: 0.70))
+    }
+}
+
+private struct RepeatRow: View {
+    @Binding var selection: Set<Locale.Weekday>
+    let accent: AccentSignature
+
+    private static let displayOrder: [Locale.Weekday] = [
+        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
+    ]
+    private static let weekendDays: Set<Locale.Weekday> = [.saturday, .sunday]
+    private static let weekdays: Set<Locale.Weekday> = [
+        .monday, .tuesday, .wednesday, .thursday, .friday
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "repeat")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(accent.primary.opacity(0.75))
+                Text("Repeat")
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                Spacer(minLength: 4)
+                Text(subtitle)
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.50))
+            }
+
+            HStack(spacing: 6) {
+                ForEach(Self.displayOrder, id: \.self) { day in
+                    WeekdayChip(
+                        label: Self.label(for: day),
+                        isOn: selection.contains(day),
+                        accent: accent
+                    ) {
+                        if selection.contains(day) {
+                            selection.remove(day)
+                        } else {
+                            selection.insert(day)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .opacity(0.55)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
+    }
+
+    private var subtitle: String {
+        if selection.isEmpty { return "Once" }
+        if selection.count == 7 { return "Every day" }
+        if selection == Self.weekdays { return "Weekdays" }
+        if selection == Self.weekendDays { return "Weekends" }
+        return "\(selection.count)× / week"
+    }
+
+    private static func label(for day: Locale.Weekday) -> String {
+        switch day {
+        case .monday: return "M"
+        case .tuesday: return "T"
+        case .wednesday: return "W"
+        case .thursday: return "T"
+        case .friday: return "F"
+        case .saturday: return "S"
+        case .sunday: return "S"
+        @unknown default: return "?"
+        }
+    }
+}
+
+private struct WeekdayChip: View {
+    let label: String
+    let isOn: Bool
+    let accent: AccentSignature
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: 13, design: .rounded).weight(.semibold))
+                .foregroundStyle(isOn ? Color.white : Color.white.opacity(0.50))
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(isOn ? accent.primary.opacity(0.55) : Color.white.opacity(0.05))
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            isOn ? accent.primary.opacity(0.7) : Color.white.opacity(0.12),
+                            lineWidth: 0.8
+                        )
+                )
+        }
+        .buttonStyle(PressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "selected" : "not selected")
+    }
+}
+
+private struct BedtimeNudgeRow: View {
+    let nudgeTime: String
+    @Binding var isOn: Bool
+    let accent: AccentSignature
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "moon.zzz.fill")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(accent.primary.opacity(0.75))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Wind-down nudge")
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("Reminds at \(nudgeTime)")
+                    .font(.system(size: 11, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+
+            Spacer(minLength: 8)
+
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .tint(accent.primary)
+                .scaleEffect(0.85, anchor: .trailing)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .opacity(0.55)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Notifies you 30 minutes before your role model's bedtime")
     }
 }
 

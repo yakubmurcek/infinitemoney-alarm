@@ -25,6 +25,7 @@ actor AlarmService {
     private let manager = AlarmManager.shared
     private var cachedAuthorized = false
     private var pendingAuth: Task<Bool, Never>?
+    private var lastSuccessfulAuthCheck: ContinuousClock.Instant?
 
     /// Triggers the iOS authorization prompt on first call; subsequent calls
     /// return the cached result without crossing the daemon boundary.
@@ -46,12 +47,19 @@ actor AlarmService {
         pendingAuth = task
         let authorized = await task.value
         pendingAuth = nil
-        if authorized { cachedAuthorized = true }
+        if authorized {
+            cachedAuthorized = true
+            lastSuccessfulAuthCheck = .now
+        }
         return authorized
     }
 
     @discardableResult
-    func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws -> Alarm {
+    func scheduleWakeAlarm(
+        for person: Person,
+        at resolved: ResolvedWake? = nil,
+        repeatsOn weekdays: Set<Locale.Weekday> = []
+    ) async throws -> Alarm {
         guard await requestAuthorization() else {
             throw AlarmServiceError.notAuthorized
         }
@@ -63,7 +71,9 @@ actor AlarmService {
         try? manager.cancel(id: id)
 
         let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
-        let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: .never))
+        let recurrence: Alarm.Schedule.Relative.Recurrence =
+            weekdays.isEmpty ? .never : .weekly(Array(weekdays))
+        let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: recurrence))
 
         let stopButton = AlarmButton(
             text: "Stop",
@@ -92,14 +102,31 @@ actor AlarmService {
         do {
             return try await manager.schedule(id: id, configuration: config)
         } catch {
-            // The cache may be stale (e.g. user revoked permission in Settings).
-            // Re-verify; if no longer authorized, surface the friendly path.
+            try Task.checkCancellation()
+
+            // If we just confirmed auth, the failure is almost certainly not
+            // auth-related — propagate without paying a fresh daemon round-trip.
+            if let last = lastSuccessfulAuthCheck,
+               ContinuousClock.now - last < .seconds(5) {
+                throw error
+            }
+
+            // Cache may be stale (user revoked permission in Settings since the
+            // last grant). Re-verify; surface the friendly path if denied.
             cachedAuthorized = false
             if await !requestAuthorization() {
                 throw AlarmServiceError.notAuthorized
             }
             throw error
         }
+    }
+
+    /// `true` if the user has explicitly denied AlarmKit. `false` for both
+    /// `authorized` and `notDetermined` — we only want to surface the banner
+    /// when the user has actively turned alarms off in Settings, not before
+    /// they've been prompted.
+    nonisolated static func isAuthorizationDenied() -> Bool {
+        AlarmManager.shared.authorizationState == .denied
     }
 
     /// Deterministic UUID derived from `person.id` so re-scheduling the same

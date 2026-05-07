@@ -10,6 +10,24 @@
     "dynamicOffsetMinutes": 2
   },
   {
+    "id": "mark_wahlberg",
+    "name": "Mark Wahlberg",
+    "role": "Actor, producer",
+    "wakeTime": "02:30",
+    "sleepTime": "19:30",
+    "notes": "Up at 2:30, prayer at 2:45, breakfast at 3:15, gym at 3:40. The schedule went viral; he didn't blink.",
+    "source": "Wahlberg's Instagram, F45 interviews"
+  },
+  {
+    "id": "david_goggins",
+    "name": "David Goggins",
+    "role": "Endurance athlete, former SEAL",
+    "wakeTime": "03:00",
+    "sleepTime": "23:00",
+    "notes": "Hours of running before sunrise. The work nobody sees is the work that breaks you in.",
+    "source": "Can't Hurt Me"
+  },
+  {
     "id": "tim_cook",
     "name": "Tim Cook",
     "role": "CEO, Apple",
@@ -17,15 +35,6 @@
     "sleepTime": "21:30",
     "notes": "Reads work emails before sunrise, then heads to the gym before getting to the office.",
     "source": "Time, Bloomberg interviews"
-  },
-  {
-    "id": "bob_iger",
-    "name": "Bob Iger",
-    "role": "CEO, Disney",
-    "wakeTime": "04:15",
-    "sleepTime": "22:00",
-    "notes": "Workout, music, news, and a quiet hour to think before the calls start.",
-    "source": "Vogue, Fast Company"
   },
   {
     "id": "indra_nooyi",
@@ -37,6 +46,42 @@
     "source": "CNBC, Fortune"
   },
   {
+    "id": "haruki_murakami",
+    "name": "Haruki Murakami",
+    "role": "Novelist",
+    "wakeTime": "04:00",
+    "sleepTime": "21:00",
+    "notes": "Five or six hours of writing, then a long run. In bed by nine. Same schedule, every day.",
+    "source": "Paris Review interview, 2004"
+  },
+  {
+    "id": "kobe_bryant",
+    "name": "Kobe Bryant",
+    "role": "NBA legend",
+    "wakeTime": "04:00",
+    "sleepTime": "22:00",
+    "notes": "Workouts before dawn. The Mamba Mentality was built in the hours nobody else wanted.",
+    "source": "The Mamba Mentality"
+  },
+  {
+    "id": "bob_iger",
+    "name": "Bob Iger",
+    "role": "CEO, Disney",
+    "wakeTime": "04:15",
+    "sleepTime": "22:00",
+    "notes": "Workout, music, news, and a quiet hour to think before the calls start.",
+    "source": "Vogue, Fast Company"
+  },
+  {
+    "id": "michelle_obama",
+    "name": "Michelle Obama",
+    "role": "Former First Lady",
+    "wakeTime": "04:30",
+    "sleepTime": "22:30",
+    "notes": "Trained at 4:30 with her coach through the White House years. The early hour was non-negotiable.",
+    "source": "Becoming, ESSENCE"
+  },
+  {
     "id": "howard_schultz",
     "name": "Howard Schultz",
     "role": "Former CEO, Starbucks",
@@ -46,6 +91,15 @@
     "source": "CNBC Make It"
   },
   {
+    "id": "jocko_willink",
+    "name": "Jocko Willink",
+    "role": "Former Navy SEAL commander",
+    "wakeTime": "04:30",
+    "sleepTime": "22:00",
+    "notes": "Posts a wristwatch photo every morning at 4:30. The early hours are the only ones you fully control.",
+    "source": "Discipline Equals Freedom"
+  },
+  {
     "id": "anna_wintour",
     "name": "Anna Wintour",
     "role": "Editor-in-chief, Vogue",
@@ -53,6 +107,15 @@
     "sleepTime": "22:15",
     "notes": "Tennis at 5:45am with a coach, then hair-and-makeup before heading to the office.",
     "source": "60 Minutes, The New York Times"
+  },
+  {
+    "id": "toni_morrison",
+    "name": "Toni Morrison",
+    "role": "Nobel laureate",
+    "wakeTime": "05:00",
+    "sleepTime": "22:00",
+    "notes": "Wrote before her sons woke up. The first hour of light was where her best sentences lived.",
+    "source": "Paris Review interview, 1993"
   },
   {
     "id": "satya_nadella",
@@ -71,6 +134,15 @@
     "sleepTime": "22:45",
     "notes": "Tennis or a swim, then breakfast with family before any work meetings.",
     "source": "Virgin.com blog posts"
+  },
+  {
+    "id": "andrew_huberman",
+    "name": "Andrew Huberman",
+    "role": "Neuroscientist, Stanford",
+    "wakeTime": "06:00",
+    "sleepTime": "22:00",
+    "notes": "Ten minutes of morning sunlight, cold exposure, then ninety minutes of focused work before any device.",
+    "source": "Huberman Lab podcast"
   },
   {
     "id": "sundar_pichai",

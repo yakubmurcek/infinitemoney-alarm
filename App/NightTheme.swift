@@ -4,6 +4,7 @@ import SwiftUI
 
 enum DefaultsKey {
     static let onboardingCompleted = "sleeplikeceo.onboarding.completed"
+    static let bedtimeNudgesEnabled = "sleeplikeceo.bedtimeNudges.enabled"
 }
 
 // MARK: - Eyebrow
