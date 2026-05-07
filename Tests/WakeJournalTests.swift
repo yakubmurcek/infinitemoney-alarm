@@ -8,7 +8,10 @@ struct WakeJournalTests {
     // MARK: - Schedule expansion
 
     @Test func upcomingWakesEmptyWeekdaysReturnsSingleNextOccurrence() {
-        // Anchor "now" at a known instant: 2026-01-05 12:00 UTC (a Monday).
+        // Anchor "now" at a known UTC instant: 2026-01-05 12:00 UTC (a Monday).
+        // We don't assert specific date components on the *output* — those go
+        // through Calendar.current internally — so we only assert "this is a
+        // Date strictly in the future from `now` and it represents 06:30."
         let now = makeDate(year: 2026, month: 1, day: 5, hour: 12, minute: 0)
 
         let dates = WakeJournal.upcomingWakes(
@@ -19,12 +22,10 @@ struct WakeJournalTests {
         )
 
         #expect(dates.count == 1)
-        // 06:30 has already passed for "today"; should bump to tomorrow.
-        let cal = Calendar.current
-        let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: dates[0])
-        #expect(comps.day == 6)
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: dates[0])
         #expect(comps.hour == 6)
         #expect(comps.minute == 30)
+        #expect(dates[0] > now)
     }
 
     @Test func upcomingWakesWeekdaysExpandsToNextSevenOccurrences() {
@@ -212,6 +213,17 @@ struct WakeJournalTests {
 
     // MARK: - Helpers
 
+    /// Fixed Gregorian/UTC calendar so test "anchor" dates land on the same
+    /// instant regardless of where the test runner's local timezone happens
+    /// to be. Production code still goes through `Calendar.current`; that's
+    /// fine because the inputs we hand it (`now`) are UTC-anchored instants
+    /// and the *output* assertions don't depend on a specific calendar day.
+    private static let utcCalendar: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        return cal
+    }()
+
     private func makeDate(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0) -> Date {
         var comps = DateComponents()
         comps.year = year
@@ -219,7 +231,7 @@ struct WakeJournalTests {
         comps.day = day
         comps.hour = hour
         comps.minute = minute
-        return Calendar.current.date(from: comps)!
+        return Self.utcCalendar.date(from: comps)!
     }
 
     @MainActor

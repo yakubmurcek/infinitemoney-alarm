@@ -99,7 +99,7 @@ struct PersonDetailView: View {
                     )
                     .onChange(of: bedtimeNudgesEnabled) { _, newValue in
                         if !newValue {
-                            Task { await NudgeService.shared.cancelBedtimeNudge(for: person) }
+                            Task { await NudgeService.shared.cancelAllBedtimeNudges() }
                         }
                     }
                 }
@@ -606,6 +606,7 @@ private struct RepeatRow: View {
                 ForEach(Self.displayOrder, id: \.self) { day in
                     WeekdayChip(
                         label: Self.label(for: day),
+                        accessibilityName: Self.accessibilityName(for: day),
                         isOn: selection.contains(day),
                         accent: accent
                     ) {
@@ -651,10 +652,24 @@ private struct RepeatRow: View {
         @unknown default: return "?"
         }
     }
+
+    fileprivate static func accessibilityName(for day: Locale.Weekday) -> String {
+        switch day {
+        case .monday: return "Monday"
+        case .tuesday: return "Tuesday"
+        case .wednesday: return "Wednesday"
+        case .thursday: return "Thursday"
+        case .friday: return "Friday"
+        case .saturday: return "Saturday"
+        case .sunday: return "Sunday"
+        @unknown default: return ""
+        }
+    }
 }
 
 private struct WeekdayChip: View {
     let label: String
+    let accessibilityName: String
     let isOn: Bool
     let accent: AccentSignature
     let action: () -> Void
@@ -679,7 +694,7 @@ private struct WeekdayChip: View {
                 )
         }
         .buttonStyle(PressStyle(scale: 0.94))
-        .accessibilityLabel(label)
+        .accessibilityLabel(accessibilityName)
         .accessibilityValue(isOn ? "selected" : "not selected")
     }
 }

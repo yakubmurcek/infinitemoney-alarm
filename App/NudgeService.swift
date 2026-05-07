@@ -13,18 +13,20 @@ actor NudgeService {
     static let leadMinutes = 30
 
     private let center = UNUserNotificationCenter.current()
-    private var cachedAuthorized: Bool?
+    private var cachedAuthorized = false
 
+    /// Only the granted result is cached — a denied or errored response is
+    /// re-checked on every call so a user who flips the Settings switch back
+    /// on doesn't get stuck no-ops for the actor's lifetime.
     @discardableResult
     func requestAuthorization() async -> Bool {
-        if let cached = cachedAuthorized { return cached }
+        if cachedAuthorized { return true }
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .sound])
-            cachedAuthorized = granted
+            if granted { cachedAuthorized = true }
             return granted
         } catch {
             nudgeLog.error("Notification auth failed: \(String(describing: error), privacy: .public)")
-            cachedAuthorized = false
             return false
         }
     }
@@ -60,6 +62,17 @@ actor NudgeService {
 
     func cancelBedtimeNudge(for person: Person) {
         center.removePendingNotificationRequests(withIdentifiers: [Self.identifier(for: person)])
+    }
+
+    /// Removes every pending bedtime nudge regardless of person. Called when the
+    /// global toggle flips off, since the per-person cancel would leak nudges
+    /// scheduled for other people from prior sessions.
+    func cancelAllBedtimeNudges() async {
+        let pending = await center.pendingNotificationRequests()
+        let toCancel = pending.map(\.identifier).filter { $0.hasPrefix("bedtime-") }
+        if !toCancel.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: toCancel)
+        }
     }
 
     private static func identifier(for person: Person) -> String {
