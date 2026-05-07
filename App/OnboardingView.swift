@@ -44,7 +44,6 @@ struct OnboardingView: View {
             .opacity(hasAppeared ? 1 : 0)
             .animation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.9), value: hasAppeared)
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.success, trigger: beginTap)
         .task { hasAppeared = true }
     }

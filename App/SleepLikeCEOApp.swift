@@ -18,6 +18,7 @@ struct SleepLikeCEOApp: App {
                 }
             }
             .preferredColorScheme(.dark)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 }

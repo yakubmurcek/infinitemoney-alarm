@@ -24,20 +24,30 @@ actor AlarmService {
     static let shared = AlarmService()
     private let manager = AlarmManager.shared
     private var cachedAuthorized = false
+    private var pendingAuth: Task<Bool, Never>?
 
     /// Triggers the iOS authorization prompt on first call; subsequent calls
     /// return the cached result without crossing the daemon boundary.
+    /// Concurrent callers share a single in-flight request.
     @discardableResult
     func requestAuthorization() async -> Bool {
         if cachedAuthorized { return true }
-        do {
-            let state = try await manager.requestAuthorization()
-            let authorized = state == .authorized
-            if authorized { cachedAuthorized = true }
-            return authorized
-        } catch {
-            return false
+        if let pending = pendingAuth { return await pending.value }
+
+        let manager = self.manager
+        let task = Task<Bool, Never> {
+            do {
+                let state = try await manager.requestAuthorization()
+                return state == .authorized
+            } catch {
+                return false
+            }
         }
+        pendingAuth = task
+        let authorized = await task.value
+        pendingAuth = nil
+        if authorized { cachedAuthorized = true }
+        return authorized
     }
 
     @discardableResult
@@ -79,7 +89,17 @@ actor AlarmService {
             attributes: attributes
         )
 
-        return try await manager.schedule(id: id, configuration: config)
+        do {
+            return try await manager.schedule(id: id, configuration: config)
+        } catch {
+            // The cache may be stale (e.g. user revoked permission in Settings).
+            // Re-verify; if no longer authorized, surface the friendly path.
+            cachedAuthorized = false
+            if await !requestAuthorization() {
+                throw AlarmServiceError.notAuthorized
+            }
+            throw error
+        }
     }
 
     /// Deterministic UUID derived from `person.id` so re-scheduling the same
