@@ -46,7 +46,7 @@ struct PeopleListView: View {
             ZStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        if alarmsDenied && !authBannerDismissed {
+                        if showAuthBanner {
                             AuthDeniedBanner {
                                 withAnimation(.easeOut(duration: 0.25)) {
                                     authBannerDismissed = true
@@ -64,7 +64,7 @@ struct PeopleListView: View {
                                     journal.finalize(id: prompt.id, outcome: outcome)
                                 }
                             )
-                            .padding(.top, alarmsDenied && !authBannerDismissed ? 4 : 24)
+                            .padding(.top, showAuthBanner ? 4 : 24)
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
 
@@ -276,13 +276,17 @@ struct WakePromptPill: View {
     let scheduledFor: Date
     let onResponse: (WakeOutcome) -> Void
 
-    private var accent: AccentSignature { personAccent(for: person) }
-
-    private var timeString: String {
+    private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
         f.locale = Locale(identifier: "en_US_POSIX")
-        return f.string(from: scheduledFor)
+        return f
+    }()
+
+    private var accent: AccentSignature { personAccent(for: person) }
+
+    private var timeString: String {
+        Self.timeFormatter.string(from: scheduledFor)
     }
 
     var body: some View {

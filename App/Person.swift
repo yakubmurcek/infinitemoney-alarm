@@ -68,13 +68,22 @@ extension Person {
         return (r.hour, r.minute)
     }
 
-    private static func parse(_ hhmm: String) -> (Int, Int) {
+    /// Parses an `"HH:MM"` string into validated components. Returns `nil` if the
+    /// string is malformed or contains out-of-range values. Callers that need a
+    /// concrete fallback should provide one explicitly.
+    static func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int)? {
         let parts = hhmm.split(separator: ":")
         guard parts.count == 2,
               let h = Int(parts[0]),
-              let m = Int(parts[1]) else {
-            return (7, 0)
+              let m = Int(parts[1]),
+              (0...23).contains(h),
+              (0...59).contains(m) else {
+            return nil
         }
         return (h, m)
+    }
+
+    private static func parse(_ hhmm: String) -> (Int, Int) {
+        parseHHMM(hhmm) ?? (7, 0)
     }
 }

@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @State private var hasAppeared = false
     @State private var beginTap = 0
     @State private var isFinishing = false
+    @State private var finishTask: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let pageCount = 3
@@ -46,6 +47,10 @@ struct OnboardingView: View {
         }
         .sensoryFeedback(.success, trigger: beginTap)
         .task { hasAppeared = true }
+        .onDisappear {
+            finishTask?.cancel()
+            finishTask = nil
+        }
     }
 
     private var topBar: some View {
@@ -70,6 +75,8 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 26)
         .padding(.top, 14)
+        .opacity(isFinishing ? 0.55 : 1)
+        .animation(.easeOut(duration: 0.25), value: isFinishing)
     }
 
     private var bottomBar: some View {
@@ -166,10 +173,11 @@ struct OnboardingView: View {
     private func finish(askPermission: Bool) {
         guard !isFinishing else { return }
         isFinishing = true
-        Task {
+        finishTask = Task {
             if askPermission {
                 _ = await AlarmService.shared.requestAuthorization()
             }
+            guard !Task.isCancelled else { return }
             await MainActor.run {
                 withAnimation(.easeInOut(duration: 0.65)) {
                     hasOnboarded = true
@@ -321,7 +329,7 @@ private struct BeginPage: View {
                     .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("When you continue, iOS will ask once for alarm permission. Manage them in the Clock app any time.")
+                Text("When you continue, iOS will ask once for alarm permission. Manage them in Settings any time.")
                     .font(.system(.callout, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                     .multilineTextAlignment(.center)

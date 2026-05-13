@@ -11,13 +11,17 @@ struct WakeCardView: View {
 
     static let baseSize = CGSize(width: 540, height: 960)
 
-    private var accent: AccentSignature { personAccent(for: person) }
-
-    private var dateString: String {
+    private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "MMM d, yyyy"
         f.locale = Locale(identifier: "en_US_POSIX")
-        return f.string(from: date).uppercased()
+        return f
+    }()
+
+    private var accent: AccentSignature { personAccent(for: person) }
+
+    private var dateString: String {
+        Self.dateFormatter.string(from: date).uppercased()
     }
 
     var body: some View {

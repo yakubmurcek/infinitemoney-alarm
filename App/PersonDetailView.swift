@@ -18,10 +18,7 @@ struct PersonDetailView: View {
     private var hasBedtime: Bool { person.sleepTime != "--:--" }
 
     private var bedtimeNudgeDisplay: String {
-        let parts = person.sleepTime.split(separator: ":")
-        guard parts.count == 2,
-              let h = Int(parts[0]),
-              let m = Int(parts[1]) else { return person.sleepTime }
+        guard let (h, m) = Person.parseHHMM(person.sleepTime) else { return person.sleepTime }
         var total = h * 60 + m - NudgeService.leadMinutes
         if total < 0 { total += 24 * 60 }
         return String(format: "%02d:%02d", total / 60, total % 60)
@@ -368,9 +365,7 @@ private struct SleepClockFace: View {
 }
 
 private func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int) {
-    let parts = hhmm.split(separator: ":")
-    guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return (22, 0) }
-    return (h, m)
+    Person.parseHHMM(hhmm) ?? (22, 0)
 }
 
 private struct SleepArc: Shape {

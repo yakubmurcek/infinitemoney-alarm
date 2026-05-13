@@ -32,10 +32,12 @@ targets:
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.lifestyle
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSAlarmKitUsageDescription: "Schedule wake-up alarms based on famous CEOs' daily routines."
+        NSAlarmKitUsageDescription: "Sleep Like CEO schedules wake-up alarms at the times reported by the people you choose to model."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo

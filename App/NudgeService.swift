@@ -82,14 +82,7 @@ actor NudgeService {
     /// Returns the next absolute datetime matching (sleepTime − leadMinutes).
     /// Wraps across midnight; returns the next future occurrence.
     static func nextNudgeDate(for person: Person, now: Date = Date()) -> Date? {
-        let parts = person.sleepTime.split(separator: ":")
-        guard parts.count == 2,
-              let h = Int(parts[0]),
-              let m = Int(parts[1]),
-              (0...23).contains(h),
-              (0...59).contains(m) else {
-            return nil
-        }
+        guard let (h, m) = Person.parseHHMM(person.sleepTime) else { return nil }
 
         var totalMinutes = h * 60 + m - leadMinutes
         if totalMinutes < 0 { totalMinutes += 24 * 60 }
