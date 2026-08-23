@@ -20,10 +20,22 @@ Then in Xcode: pick a simulator running iOS 26+, hit ⌘R.
 ## Project layout
 
 - `project.yml` — XcodeGen spec (single source of truth; the `.xcodeproj` is generated)
-- `App/` — Swift sources, `people.json`, `Info.plist`, asset catalog
-- `App/AlarmService.swift` — the AlarmKit wrapper
+- `App/` — Swift sources, `people.json`, `Info.plist`, `PrivacyInfo.xcprivacy`, asset catalog
+- `App/AlarmService.swift` — the AlarmKit wrapper (scheduling, removal, authorization)
 - `App/NightTheme.swift` — gradient + starfield + glass card
 - `App/people.json` — curated routine data (edit to add more people)
+- `Tests/` — unit tests (AlarmService, Person, NightTheme) + snapshot tests
+
+## Tests
+
+```bash
+xcodegen generate
+xcodebuild test -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO \
+  -destination 'platform=iOS Simulator,name=<any iOS 26+ simulator>'
+```
+
+Snapshot baselines live in `Tests/__Snapshots__/`. To re-record, delete the
+matching files and run the suite once.
 
 ## Adding more people
 
@@ -45,6 +57,8 @@ Times are 24-hour `HH:MM`. The wake time becomes the alarm.
 
 ## Notes
 
-- AlarmKit auto-prompts for permission on first schedule. The Info.plist already includes `NSAlarmKitUsageDescription`.
+- Alarm permission is requested during onboarding and again on first schedule. The Info.plist already includes `NSAlarmKitUsageDescription`.
 - Alarms ring through silent mode and Focus, like the system Clock app.
+- A scheduled alarm can be replaced (tap the wake button again) or removed from the person's detail screen.
+- `PrivacyInfo.xcprivacy` declares the app's only required-reason API (UserDefaults, reason CA92.1) — required for App Store uploads since May 2024.
 - Reported wake/sleep times come from public interviews. They are estimates, not lab data.

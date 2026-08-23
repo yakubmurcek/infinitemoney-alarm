@@ -103,6 +103,22 @@ struct AccentSignature {
     /// Floor color used as the bottom-middle stop in the detail mesh gradient.
     /// Hand-tuned per band — not derived from the primary at runtime.
     let floor: Color
+
+    /// Deep-night band — also the onboarding "evening" accent.
+    static let nightBand = AccentSignature(
+        primary: .accentViolet,
+        secondary: .nebulaMagenta,
+        glow: Color.accentViolet.opacity(0.55),
+        floor: Color(red: 0.481, green: 0.290, blue: 0.660)
+    )
+
+    /// First-light band — also the onboarding "dawn" accent.
+    static let dawnBand = AccentSignature(
+        primary: .accentAmber,
+        secondary: .accentRose,
+        glow: Color.accentAmber.opacity(0.55),
+        floor: Color(red: 0.751, green: 0.466, blue: 0.331)
+    )
 }
 
 func personAccent(for person: Person) -> AccentSignature {
@@ -111,12 +127,7 @@ func personAccent(for person: Person) -> AccentSignature {
 
     switch hour {
     case ..<4.0:
-        return AccentSignature(
-            primary: .accentViolet,
-            secondary: .nebulaMagenta,
-            glow: Color.accentViolet.opacity(0.55),
-            floor: Color(red: 0.481, green: 0.290, blue: 0.660)
-        )
+        return .nightBand
     case ..<5.5:
         return AccentSignature(
             primary: .accentRose,
@@ -125,12 +136,7 @@ func personAccent(for person: Person) -> AccentSignature {
             floor: Color(red: 0.751, green: 0.312, blue: 0.467)
         )
     case ..<7.0:
-        return AccentSignature(
-            primary: .accentAmber,
-            secondary: .accentRose,
-            glow: Color.accentAmber.opacity(0.55),
-            floor: Color(red: 0.751, green: 0.466, blue: 0.331)
-        )
+        return .dawnBand
     default:
         return AccentSignature(
             primary: .accentPeach,
@@ -148,7 +154,7 @@ struct NebulaBackground: View {
 
     var body: some View {
         ZStack {
-            TimelineView(.animation) { context in
+            TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
                 let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                 MeshGradient(
                     width: 3,
@@ -196,7 +202,7 @@ struct DetailNebulaBackground: View {
 
     var body: some View {
         ZStack {
-            TimelineView(.animation) { context in
+            TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
                 let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                 MeshGradient(
                     width: 3,
@@ -317,6 +323,7 @@ struct SeededRNG: RandomNumberGenerator {
 
 struct ParticleDrift: View {
     let particles: [Particle]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(count: Int, seed: UInt64) {
         var rng = SeededRNG(seed: seed)
@@ -332,23 +339,32 @@ struct ParticleDrift: View {
     }
 
     var body: some View {
-        TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            Canvas { ctx, size in
-                for p in particles {
-                    let phase = ((t / p.speed) + p.yOffset).truncatingRemainder(dividingBy: 1)
-                    let y = (1 - phase) * size.height
-                    let x = p.x * size.width
-                    let rect = CGRect(x: x - p.size / 2, y: y - p.size / 2, width: p.size, height: p.size)
-                    let fade = sin(phase * .pi)
-                    ctx.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(.starWhite.opacity(p.opacityBase * fade))
-                    )
+        Group {
+            if reduceMotion {
+                driftCanvas(t: 0)
+            } else {
+                TimelineView(.animation) { context in
+                    driftCanvas(t: context.date.timeIntervalSinceReferenceDate)
                 }
             }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    private func driftCanvas(t: TimeInterval) -> some View {
+        Canvas { ctx, size in
+            for p in particles {
+                let phase = ((t / p.speed) + p.yOffset).truncatingRemainder(dividingBy: 1)
+                let y = (1 - phase) * size.height
+                let x = p.x * size.width
+                let rect = CGRect(x: x - p.size / 2, y: y - p.size / 2, width: p.size, height: p.size)
+                let fade = sin(phase * .pi)
+                ctx.fill(
+                    Path(ellipseIn: rect),
+                    with: .color(.starWhite.opacity(p.opacityBase * fade))
+                )
+            }
         }
     }
 }
@@ -365,22 +381,32 @@ struct Particle {
 
 struct Aurora: View {
     let accent: AccentSignature
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let angle = (t / 32.0) * 360.0
-            ZStack {
-                AuroraBlob(color: accent.primary.opacity(0.22), offset: CGSize(width: -40, height: -30))
-                    .rotationEffect(.degrees(angle))
-                AuroraBlob(color: accent.secondary.opacity(0.14), offset: CGSize(width: 50, height: 20))
-                    .rotationEffect(.degrees(-angle * 0.7))
-                AuroraBlob(color: accent.glow.opacity(0.22), offset: CGSize(width: 0, height: 40))
-                    .rotationEffect(.degrees(angle * 0.45))
+        Group {
+            if reduceMotion {
+                auroraBody(t: 0)
+            } else {
+                TimelineView(.animation) { context in
+                    auroraBody(t: context.date.timeIntervalSinceReferenceDate)
+                }
             }
-            .blur(radius: 26)
-            .blendMode(.screen)
         }
+    }
+
+    private func auroraBody(t: TimeInterval) -> some View {
+        let angle = (t / 32.0) * 360.0
+        return ZStack {
+            AuroraBlob(color: accent.primary.opacity(0.22), offset: CGSize(width: -40, height: -30))
+                .rotationEffect(.degrees(angle))
+            AuroraBlob(color: accent.secondary.opacity(0.14), offset: CGSize(width: 50, height: 20))
+                .rotationEffect(.degrees(-angle * 0.7))
+            AuroraBlob(color: accent.glow.opacity(0.22), offset: CGSize(width: 0, height: 40))
+                .rotationEffect(.degrees(angle * 0.45))
+        }
+        .blur(radius: 26)
+        .blendMode(.screen)
     }
 }
 
@@ -407,36 +433,45 @@ private struct AuroraBlob: View {
 
 struct PulsingStar: View {
     let accent: AccentSignature
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        PhaseAnimator([0.0, 1.0, 0.0]) { phase in
-            ZStack {
-                Circle()
-                    .fill(accent.glow)
-                    .frame(width: 30, height: 30)
-                    .blur(radius: 10)
-                    .opacity(0.55 + 0.30 * phase)
-
-                Circle()
-                    .fill(accent.primary.opacity(0.6))
-                    .frame(width: 14, height: 14)
-                    .blur(radius: 3)
-
-                Circle()
-                    .fill(.white)
-                    .frame(width: 8, height: 8)
-                    .overlay(
-                        Circle().fill(accent.primary.opacity(0.4))
-                    )
-
-                Sparkle(color: .white.opacity(0.85))
-                    .frame(width: 22, height: 22)
-                    .opacity(0.7 + 0.30 * phase)
+        if reduceMotion {
+            starBody(phase: 0.55)
+        } else {
+            PhaseAnimator([0.0, 1.0, 0.0]) { phase in
+                starBody(phase: phase)
+            } animation: { _ in
+                .easeInOut(duration: 1.2)
             }
-            .scaleEffect(1.0 + 0.08 * phase)
-        } animation: { _ in
-            .easeInOut(duration: 1.2)
         }
+    }
+
+    private func starBody(phase: Double) -> some View {
+        ZStack {
+            Circle()
+                .fill(accent.glow)
+                .frame(width: 30, height: 30)
+                .blur(radius: 10)
+                .opacity(0.55 + 0.30 * phase)
+
+            Circle()
+                .fill(accent.primary.opacity(0.6))
+                .frame(width: 14, height: 14)
+                .blur(radius: 3)
+
+            Circle()
+                .fill(.white)
+                .frame(width: 8, height: 8)
+                .overlay(
+                    Circle().fill(accent.primary.opacity(0.4))
+                )
+
+            Sparkle(color: .white.opacity(0.85))
+                .frame(width: 22, height: 22)
+                .opacity(0.7 + 0.30 * phase)
+        }
+        .scaleEffect(1.0 + 0.08 * phase)
     }
 }
 

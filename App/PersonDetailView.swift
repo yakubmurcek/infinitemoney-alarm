@@ -7,6 +7,9 @@ struct PersonDetailView: View {
     @State private var scheduleSuccessCount = 0
     @State private var isScheduling = false
     @State private var scheduleTask: Task<Void, Never>?
+    @State private var removeTask: Task<Void, Never>?
+    @State private var alarmState: AlarmSetState = .unknown
+    @State private var isRemoving = false
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
     @State private var needsSettingsLink = false
@@ -62,6 +65,13 @@ struct PersonDetailView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
+                if alarmState == .set {
+                    AlarmSetRow(isRemoving: isRemoving) {
+                        removeTask = Task { await removeAlarm() }
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
                 AlarmCTA(
                     time: person.displayWakeTime,
                     isScheduling: isScheduling,
@@ -71,6 +81,7 @@ struct PersonDetailView: View {
                         scheduleTask = Task { await schedule() }
                     }
                 )
+                .disabled(isRemoving)
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 18)
@@ -94,9 +105,37 @@ struct PersonDetailView: View {
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
+        .task {
+            alarmState = await AlarmService.shared.alarmState(for: person)
+        }
         .onDisappear {
             scheduleTask?.cancel()
             scheduleTask = nil
+            removeTask?.cancel()
+            removeTask = nil
+        }
+    }
+
+    private func removeAlarm() async {
+        isRemoving = true
+        defer { isRemoving = false }
+        let state = await AlarmService.shared.removeAlarm(for: person)
+        guard !Task.isCancelled else { return }
+        withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+            switch state {
+            case .notSet:
+                alarmState = .notSet
+                status = "Alarm removed"
+            case .set:
+                // Cancel failed; the alarm is still scheduled.
+                alarmState = .set
+                status = "Couldn't remove the alarm. Try again."
+            case .unknown:
+                // Couldn't confirm removal — keep claiming the alarm exists
+                // rather than silently hiding it. An alarm app over-reports.
+                alarmState = .set
+                status = "Couldn't confirm the alarm state. Try again."
+            }
         }
     }
 
@@ -110,6 +149,7 @@ struct PersonDetailView: View {
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = "Alarm set for \(resolved.display)"
                 needsSettingsLink = false
+                alarmState = .set
             }
             scheduleSuccessCount += 1
         } catch is CancellationError {
@@ -126,6 +166,11 @@ struct PersonDetailView: View {
                     needsSettingsLink = false
                 }
             }
+            // The replace flow may have removed the previous alarm before
+            // failing — re-query so the row never claims more than is true.
+            let state = await AlarmService.shared.alarmState(for: person)
+            guard !Task.isCancelled else { return }
+            withAnimation { alarmState = state }
         }
     }
 }
@@ -246,7 +291,7 @@ private struct SleepClockFace: View {
     }
 
     private var sleepFrac: Double {
-        let s = parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
         return Double(s.hour * 60 + s.minute) / 1440.0
     }
 
@@ -260,12 +305,6 @@ private struct SleepClockFace: View {
         if len <= 0 { len += 1.0 }
         return len * 360
     }
-}
-
-private func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int) {
-    let parts = hhmm.split(separator: ":")
-    guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return (22, 0) }
-    return (h, m)
 }
 
 private struct SleepArc: Shape {
@@ -327,7 +366,7 @@ private struct StatsRow: View {
     }
 
     private var sleepWindow: String {
-        let s = parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
         let w = person.wakeComponents
         var minutes = (w.hour * 60 + w.minute) - (s.hour * 60 + s.minute)
         if minutes <= 0 { minutes += 24 * 60 }
@@ -402,7 +441,9 @@ private struct SourceLine: View {
     var body: some View {
         Text("— \(text.uppercased())")
             .font(.system(.caption2, design: .rounded).weight(.medium))
-            .foregroundStyle(.white.opacity(0.32))
+            // Deliberately dim attribution line. Reads ~5:1 on the dark base
+            // areas; kept subtle by design over the brighter mesh floor.
+            .foregroundStyle(.white.opacity(0.5))
             .tracking(1.8)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -410,6 +451,40 @@ private struct SourceLine: View {
 }
 
 // MARK: - CTA
+
+/// Compact confirmation row shown while this person's alarm is scheduled.
+private struct AlarmSetRow: View {
+    let isRemoving: Bool
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.75))
+                .accessibilityHidden(true)
+
+            Text("Alarm set")
+                .font(.system(.footnote, design: .rounded).weight(.medium))
+                .foregroundStyle(.white.opacity(0.75))
+
+            Spacer()
+
+            Button(action: onRemove) {
+                Text(isRemoving ? "Removing…" : "Remove")
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            .buttonStyle(PressStyle(scale: 0.96))
+            .disabled(isRemoving)
+            .accessibilityLabel("Remove alarm")
+            .accessibilityHint("Cancels this person's scheduled wake-up")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .glassSurface(cornerRadius: 18, materialOpacity: 0.5, borderOpacity: 0.12)
+    }
+}
 
 private struct AlarmCTA: View {
     let time: String

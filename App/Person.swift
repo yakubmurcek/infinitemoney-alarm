@@ -57,7 +57,7 @@ extension Person {
             let minute = cal.component(.minute, from: target)
             return ResolvedWake(hour: hour, minute: minute, display: hhmmFormatter.string(from: target))
         }
-        let (h, m) = Self.parse(wakeTime)
+        let (h, m) = Self.parseHHMM(wakeTime)
         return ResolvedWake(hour: h, minute: m, display: wakeTime)
     }
 
@@ -68,12 +68,18 @@ extension Person {
         return (r.hour, r.minute)
     }
 
-    private static func parse(_ hhmm: String) -> (Int, Int) {
+    /// Single HH:MM parser for the whole app; falls back to 07:00 (a wake
+    /// time) unless the caller passes a more plausible fallback for its
+    /// context — sleep-time callers use 22:00.
+    static func parseHHMM(
+        _ hhmm: String,
+        fallback: (hour: Int, minute: Int) = (7, 0)
+    ) -> (hour: Int, minute: Int) {
         let parts = hhmm.split(separator: ":")
         guard parts.count == 2,
               let h = Int(parts[0]),
               let m = Int(parts[1]) else {
-            return (7, 0)
+            return fallback
         }
         return (h, m)
     }

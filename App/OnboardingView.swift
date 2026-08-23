@@ -10,19 +10,8 @@ struct OnboardingView: View {
 
     private let pageCount = 3
 
-    private let eveningAccent = AccentSignature(
-        primary: .accentViolet,
-        secondary: .nebulaMagenta,
-        glow: Color.accentViolet.opacity(0.55),
-        floor: Color(red: 0.481, green: 0.290, blue: 0.660)
-    )
-
-    private let dawnAccent = AccentSignature(
-        primary: .accentAmber,
-        secondary: .accentRose,
-        glow: Color.accentAmber.opacity(0.55),
-        floor: Color(red: 0.751, green: 0.466, blue: 0.331)
-    )
+    private let eveningAccent = AccentSignature.nightBand
+    private let dawnAccent = AccentSignature.dawnBand
 
     var body: some View {
         ZStack {
@@ -86,10 +75,12 @@ struct OnboardingView: View {
                 continueButton
                     .opacity(page < pageCount - 1 ? 1 : 0)
                     .allowsHitTesting(page < pageCount - 1)
+                    .accessibilityHidden(page >= pageCount - 1)
 
                 beginButton
                     .opacity(page == pageCount - 1 ? 1 : 0)
                     .allowsHitTesting(page == pageCount - 1)
+                    .accessibilityHidden(page < pageCount - 1)
             }
         }
         .padding(.horizontal, 28)
@@ -480,9 +471,8 @@ private struct OrbitRing: View {
     }
 
     private var wakeFrac: Double {
-        let parts = time.split(separator: ":")
-        guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return 0.25 }
-        return Double(h * 60 + m) / 1440.0
+        let c = Person.parseHHMM(time)
+        return Double(c.hour * 60 + c.minute) / 1440.0
     }
 
     private func tickColor(for hour: Int) -> Color {
