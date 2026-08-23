@@ -2,6 +2,7 @@ import AlarmKit
 import CryptoKit
 import Foundation
 import os
+import SwiftUI
 
 private let alarmLog = Logger(subsystem: "com.infinitemoney.sleeplikeceo", category: "alarm")
 
@@ -253,7 +254,7 @@ actor AlarmService {
                 personName: person.name,
                 personRole: person.role
             ),
-            tintColor: .orange
+            tintColor: personAccent(for: person).primary
         )
 
         return AlarmManager.AlarmConfiguration.alarm(

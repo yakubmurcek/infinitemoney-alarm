@@ -275,7 +275,7 @@ private struct SleepClockFace: View {
     }
 
     private var sleepFrac: Double {
-        let s = parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime)
         return Double(s.hour * 60 + s.minute) / 1440.0
     }
 
@@ -289,12 +289,6 @@ private struct SleepClockFace: View {
         if len <= 0 { len += 1.0 }
         return len * 360
     }
-}
-
-private func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int) {
-    let parts = hhmm.split(separator: ":")
-    guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return (22, 0) }
-    return (h, m)
 }
 
 private struct SleepArc: Shape {
@@ -356,7 +350,7 @@ private struct StatsRow: View {
     }
 
     private var sleepWindow: String {
-        let s = parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime)
         let w = person.wakeComponents
         var minutes = (w.hour * 60 + w.minute) - (s.hour * 60 + s.minute)
         if minutes <= 0 { minutes += 24 * 60 }
@@ -431,7 +425,8 @@ private struct SourceLine: View {
     var body: some View {
         Text("— \(text.uppercased())")
             .font(.system(.caption2, design: .rounded).weight(.medium))
-            .foregroundStyle(.white.opacity(0.32))
+            // 0.5 white on the nebula floor clears WCAG AA (4.5:1) for small text.
+            .foregroundStyle(.white.opacity(0.5))
             .tracking(1.8)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)

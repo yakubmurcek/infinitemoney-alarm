@@ -68,6 +68,11 @@ extension Person {
         return (r.hour, r.minute)
     }
 
+    /// Single HH:MM parser for the whole app; falls back to 07:00.
+    static func parseHHMM(_ hhmm: String) -> (hour: Int, minute: Int) {
+        parse(hhmm)
+    }
+
     private static func parse(_ hhmm: String) -> (Int, Int) {
         let parts = hhmm.split(separator: ":")
         guard parts.count == 2,

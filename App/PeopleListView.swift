@@ -16,44 +16,6 @@ struct PeopleListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Header()
-                            .padding(.top, 32)
-                            .padding(.bottom, 14)
-
-                        SearchField(text: $searchText)
-                            .padding(.bottom, 4)
-
-                        if filteredPeople.isEmpty && !searchText.isEmpty {
-                            Text("NO MATCHES")
-                                .font(.system(size: 11, design: .rounded).weight(.semibold))
-                                .foregroundStyle(.white.opacity(0.45))
-                                .tracking(2.4)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 28)
-                        } else {
-                            ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
-                                NavigationLink(value: person) {
-                                    PersonCard(person: person)
-                                }
-                                .buttonStyle(PressStyle())
-                                .opacity(hasAppeared ? 1 : 0)
-                                .offset(y: hasAppeared ? 0 : 16)
-                                .scaleEffect(hasAppeared ? 1 : 0.985)
-                                .animation(
-                                    .easeOut(duration: 0.55)
-                                        .delay(0.10 + 0.06 * Double(min(index, 8))),
-                                    value: hasAppeared
-                                )
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 22)
-                    .padding(.bottom, 40)
-                }
-                .scrollIndicators(.hidden)
-
                 if people.isEmpty {
                     ContentUnavailableView(
                         "No routines bundled",
@@ -61,6 +23,44 @@ struct PeopleListView: View {
                         description: Text("Check that people.json is in the app bundle.")
                     )
                     .foregroundStyle(.white.opacity(0.7))
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Header()
+                                .padding(.top, 32)
+                                .padding(.bottom, 14)
+
+                            SearchField(text: $searchText)
+                                .padding(.bottom, 4)
+
+                            if filteredPeople.isEmpty && !searchText.isEmpty {
+                                Text("NO MATCHES")
+                                    .font(.system(size: 11, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(.white.opacity(0.45))
+                                    .tracking(2.4)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, 28)
+                            } else {
+                                ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
+                                    NavigationLink(value: person) {
+                                        PersonCard(person: person)
+                                    }
+                                    .buttonStyle(PressStyle())
+                                    .opacity(hasAppeared ? 1 : 0)
+                                    .offset(y: hasAppeared ? 0 : 16)
+                                    .scaleEffect(hasAppeared ? 1 : 0.985)
+                                    .animation(
+                                        .easeOut(duration: 0.55)
+                                            .delay(0.10 + 0.06 * Double(min(index, 8))),
+                                        value: hasAppeared
+                                    )
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 40)
+                    }
+                    .scrollIndicators(.hidden)
                 }
             }
             .navigationBarHidden(true)
