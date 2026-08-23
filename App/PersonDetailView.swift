@@ -81,6 +81,7 @@ struct PersonDetailView: View {
                         scheduleTask = Task { await schedule() }
                     }
                 )
+                .disabled(isRemoving)
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 18)
@@ -121,9 +122,19 @@ struct PersonDetailView: View {
         let state = await AlarmService.shared.removeAlarm(for: person)
         guard !Task.isCancelled else { return }
         withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
-            alarmState = state
-            if state == .notSet {
+            switch state {
+            case .notSet:
+                alarmState = .notSet
                 status = "Alarm removed"
+            case .set:
+                // Cancel failed; the alarm is still scheduled.
+                alarmState = .set
+                status = "Couldn't remove the alarm. Try again."
+            case .unknown:
+                // Couldn't confirm removal — keep claiming the alarm exists
+                // rather than silently hiding it. An alarm app over-reports.
+                alarmState = .set
+                status = "Couldn't confirm the alarm state. Try again."
             }
         }
     }
@@ -155,6 +166,11 @@ struct PersonDetailView: View {
                     needsSettingsLink = false
                 }
             }
+            // The replace flow may have removed the previous alarm before
+            // failing — re-query so the row never claims more than is true.
+            let state = await AlarmService.shared.alarmState(for: person)
+            guard !Task.isCancelled else { return }
+            withAnimation { alarmState = state }
         }
     }
 }
@@ -275,7 +291,7 @@ private struct SleepClockFace: View {
     }
 
     private var sleepFrac: Double {
-        let s = Person.parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
         return Double(s.hour * 60 + s.minute) / 1440.0
     }
 
@@ -350,7 +366,7 @@ private struct StatsRow: View {
     }
 
     private var sleepWindow: String {
-        let s = Person.parseHHMM(person.sleepTime)
+        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
         let w = person.wakeComponents
         var minutes = (w.hour * 60 + w.minute) - (s.hour * 60 + s.minute)
         if minutes <= 0 { minutes += 24 * 60 }
@@ -425,7 +441,8 @@ private struct SourceLine: View {
     var body: some View {
         Text("— \(text.uppercased())")
             .font(.system(.caption2, design: .rounded).weight(.medium))
-            // 0.5 white on the nebula floor clears WCAG AA (4.5:1) for small text.
+            // Deliberately dim attribution line. Reads ~5:1 on the dark base
+            // areas; kept subtle by design over the brighter mesh floor.
             .foregroundStyle(.white.opacity(0.5))
             .tracking(1.8)
             .multilineTextAlignment(.center)

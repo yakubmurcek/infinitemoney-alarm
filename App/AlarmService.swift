@@ -129,8 +129,8 @@ actor AlarmService {
     /// Replaces any existing alarm for `person` with one at `wake`.
     ///
     /// The destructive cancel and the replacement schedule deliberately run as
-    /// ONE uncancelled unit inside a detached task: caller cancellation cannot
-    /// land between them and leave zero alarms behind. If the first schedule
+    /// ONE uncancelled unit inside an unstructured task: caller cancellation
+    /// cannot land between them and leave zero alarms behind. If the first schedule
     /// fails after the old alarm was already removed (transient daemon error),
     /// one automatic retry runs before surfacing the failure.
     func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws {
