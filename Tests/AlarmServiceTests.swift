@@ -1,0 +1,256 @@
+import AlarmKit
+import XCTest
+
+@testable import SleepLikeCEO
+
+// MARK: - Test doubles
+
+/// Thread-safe record of which destructive operations ran, so tests can assert
+/// on the exact cancel/schedule interleaving without touching real AlarmKit.
+final class OpTracer: @unchecked Sendable {
+    enum Op: Equatable {
+        case cancel
+        case schedule
+    }
+
+    private let lock = NSLock()
+    private var _ops: [Op] = []
+
+    var ops: [Op] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _ops
+    }
+
+    func record(_ op: Op) {
+        lock.lock()
+        defer { lock.unlock() }
+        _ops.append(op)
+    }
+}
+
+/// Mutable flag safe to capture from concurrent test closures.
+final class LockBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: Bool
+
+    init(_ value: Bool) {
+        _value = value
+    }
+
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return _value
+    }
+
+    func set(_ newValue: Bool) {
+        lock.lock()
+        _value = newValue
+        lock.unlock()
+    }
+}
+
+/// One-shot gate: `wait()` suspends until `open()` is called.
+final class Gate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func open() {
+        lock.lock()
+        isOpen = true
+        let toResume = waiters
+        waiters = []
+        lock.unlock()
+        toResume.forEach { $0.resume() }
+    }
+
+    func wait() async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if isOpen {
+                lock.unlock()
+                cont.resume()
+            } else {
+                waiters.append(cont)
+                lock.unlock()
+            }
+        }
+    }
+}
+
+private enum TestScheduleError: Error, Equatable {
+    case transient
+    case persistent
+}
+
+// MARK: - Tests
+
+final class AlarmServiceTests: XCTestCase {
+    private let timeout: TimeInterval = 5
+
+    // MARK: Helpers
+
+    private func makePerson() -> Person {
+        Person(
+            id: "test-person",
+            name: "Tim Cook",
+            role: "CEO, Apple",
+            wakeTime: "04:30",
+            sleepTime: "21:30",
+            notes: "",
+            source: nil,
+            dynamicOffsetMinutes: nil
+        )
+    }
+
+    private func makeService(
+        ops: AlarmOperations,
+        authorized: Bool
+    ) -> AlarmService {
+        AlarmService(
+            ops: ops,
+            provideAuthState: { authorized ? .authorized : .denied }
+        )
+    }
+
+    /// Polls `condition` until true, failing the test after `timeout`.
+    private func waitUntil(
+        _ description: String,
+        timeout: TimeInterval,
+        _ condition: () -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline {
+                XCTFail("Timed out waiting for: \(description)")
+                return
+            }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+
+    // MARK: - The critical bug: caller cancellation must not break the replace
+
+    /// Regression test for the silent-deletion race: cancelling the caller
+    /// while the replace was in flight used to swallow the replacement schedule
+    /// after the old alarm was already cancelled — leaving zero alarms.
+    func testCallerCancellationDoesNotAbortReplacePair() async {
+        let tracer = OpTracer()
+        let holdSchedule = Gate()
+
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in
+                tracer.record(.schedule)
+                await holdSchedule.wait()
+            }
+        )
+
+        let service = makeService(ops: ops, authorized: true)
+
+        let task = Task {
+            try await service.scheduleWakeAlarm(for: makePerson())
+        }
+
+        // Wait until the destructive cancel has run, i.e. we are mid-replace.
+        await waitUntil("cancel to run", timeout: timeout) {
+            tracer.ops.contains(.cancel)
+        }
+
+        // Cancel the caller exactly while the replacement is in flight.
+        task.cancel()
+        holdSchedule.open()
+
+        do {
+            try await task.value
+        } catch {
+            // A cancelled caller may observe cancellation at the await site;
+            // what matters is that the pair itself completed.
+            XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [.cancel, .schedule])
+    }
+
+    /// The old alarm must survive a failed authorization check: no destructive
+    /// op may run unless the user is allowed to schedule at all.
+    func testDeniedAuthorizationNeverCancelsExistingAlarm() async {
+        let tracer = OpTracer()
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in tracer.record(.schedule) }
+        )
+
+        let service = makeService(ops: ops, authorized: false)
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+            XCTFail("Expected notAuthorized")
+        } catch let error as AlarmServiceError {
+            XCTAssertEqual(error, .notAuthorized)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [], "Destructive ops must not run when unauthorized")
+    }
+
+    // MARK: - Retry after the destructive cancel
+
+    /// A transient failure right after the old alarm was cancelled gets one
+    /// automatic retry before surfacing, so a daemon hiccup doesn't leave the
+    /// user alarmless.
+    func testTransientScheduleFailureIsRetriedOnceAndSucceeds() async {
+        let tracer = OpTracer()
+        let shouldThrow = LockBox(true)
+
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in
+                tracer.record(.schedule)
+                if shouldThrow.value {
+                    shouldThrow.set(false)
+                    throw TestScheduleError.transient
+                }
+            }
+        )
+
+        let service = makeService(ops: ops, authorized: true)
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+        } catch {
+            XCTFail("Retry should have succeeded, got: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [.cancel, .schedule, .schedule])
+    }
+
+    /// Both attempts failing surfaces the error instead of looping forever.
+    func testPersistentScheduleFailureSurfacesAfterSingleRetry() async {
+        let tracer = OpTracer()
+
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in
+                tracer.record(.schedule)
+                throw TestScheduleError.persistent
+            }
+        )
+
+        let service = makeService(ops: ops, authorized: true)
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+            XCTFail("Expected the underlying error to surface")
+        } catch let error as TestScheduleError {
+            XCTAssertEqual(error, .persistent)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [.cancel, .schedule, .schedule], "Exactly one retry, no more")
+    }
+}

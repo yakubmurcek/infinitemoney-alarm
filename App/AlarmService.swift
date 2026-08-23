@@ -1,7 +1,9 @@
 import AlarmKit
 import CryptoKit
 import Foundation
-import SwiftUI
+import os
+
+private let alarmLog = Logger(subsystem: "com.infinitemoney.sleeplikeceo", category: "alarm")
 
 struct CEOMetadata: AlarmMetadata {
     let personId: String
@@ -20,11 +22,42 @@ enum AlarmServiceError: LocalizedError, Equatable {
     }
 }
 
+/// Seam over AlarmManager so scheduling policy is unit-testable without a
+/// device. Closures always run inside AlarmService's actor.
+struct AlarmOperations {
+    var cancel: (UUID) throws -> Void
+    /// Schedules an alarm under `id`, replacing any existing one. The returned
+    /// `Alarm` carries no information callers rely on, so the seam drops it —
+    /// this also keeps the type constructible in tests (`Alarm` itself has no
+    /// public initializer).
+    var schedule: (UUID, AlarmManager.AlarmConfiguration<CEOMetadata>) async throws -> Void
+
+    static let live = AlarmOperations(
+        cancel: { try AlarmManager.shared.cancel(id: $0) },
+        schedule: {
+            _ = try await AlarmManager.shared.schedule(id: $0, configuration: $1)
+        }
+    )
+}
+
 actor AlarmService {
     static let shared = AlarmService()
+
     private let manager = AlarmManager.shared
+    private let ops: AlarmOperations
+    private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
     private var cachedAuthorized = false
     private var pendingAuth: Task<Bool, Never>?
+
+    init(
+        ops: AlarmOperations = .live,
+        provideAuthState: @escaping () async throws -> AlarmManager.AuthorizationState = {
+            try await AlarmManager.shared.requestAuthorization()
+        }
+    ) {
+        self.ops = ops
+        self.provideAuthState = provideAuthState
+    }
 
     /// Triggers the iOS authorization prompt on first call; subsequent calls
     /// return the cached result without crossing the daemon boundary.
@@ -34,12 +67,13 @@ actor AlarmService {
         if cachedAuthorized { return true }
         if let pending = pendingAuth { return await pending.value }
 
-        let manager = self.manager
+        let provideAuthState = self.provideAuthState
         let task = Task<Bool, Never> {
             do {
-                let state = try await manager.requestAuthorization()
+                let state = try await provideAuthState()
                 return state == .authorized
             } catch {
+                alarmLog.error("authorization check failed: \(String(describing: error), privacy: .public)")
                 return false
             }
         }
@@ -50,18 +84,72 @@ actor AlarmService {
         return authorized
     }
 
-    @discardableResult
-    func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws -> Alarm {
+    /// Replaces any existing alarm for `person` with one at `wake`.
+    ///
+    /// The destructive cancel and the replacement schedule deliberately run as
+    /// ONE uncancelled unit inside a detached task: caller cancellation cannot
+    /// land between them and leave zero alarms behind. If the first schedule
+    /// fails after the old alarm was already removed (transient daemon error),
+    /// one automatic retry runs before surfacing the failure.
+    func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws {
         guard await requestAuthorization() else {
             throw AlarmServiceError.notAuthorized
         }
 
         let wake = resolved ?? person.resolvedWake()
         let id = Self.alarmID(for: person)
+        let config = Self.makeConfiguration(for: person, wake: wake)
 
-        // Replace any existing alarm for this person — silent if none exists.
-        try? manager.cancel(id: id)
+        let outcome = await performReplace(id: id, config: config, personName: person.name)
+        if let failure = outcome {
+            // Old alarm may be gone; surface honestly so the UI shows the error
+            // instead of leaving the user with silent false confidence.
+            throw failure
+        }
+    }
 
+    /// Runs cancel→schedule as an uncancelled unit. Returns `nil` on success,
+    /// otherwise the error that survived the single retry.
+    private func performReplace(
+        id: UUID,
+        config: AlarmManager.AlarmConfiguration<CEOMetadata>,
+        personName: String
+    ) async -> Error? {
+        let ops = self.ops
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Error?, Never>) in
+            Task {
+                do {
+                    try ops.cancel(id)
+                    alarmLog.info("cancelled previous alarm \(id.uuidString, privacy: .public)")
+                } catch {
+                    // Missing alarm is the normal first-schedule case; other
+                    // failures are logged but must not block the replacement.
+                    alarmLog.warning("pre-replace cancel failed for \(id.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
+                }
+
+                var lastError: Error?
+                for attempt in 1...2 {
+                    do {
+                        try await ops.schedule(id, config)
+                        alarmLog.info("alarm set for '\(personName, privacy: .public)' at id=\(id.uuidString, privacy: .public) (attempt \(attempt))")
+                        continuation.resume(returning: nil)
+                        return
+                    } catch {
+                        lastError = error
+                        alarmLog.error("schedule attempt \(attempt)/2 failed for '\(personName, privacy: .public)': \(String(describing: error), privacy: .public)")
+                    }
+                }
+
+                alarmLog.fault("REPLACE FAILED — '\(personName, privacy: .public)' may currently have NO alarm (id=\(id.uuidString, privacy: .public))")
+                continuation.resume(returning: lastError)
+            }
+        }
+    }
+
+    private static func makeConfiguration(
+        for person: Person,
+        wake: ResolvedWake
+    ) -> AlarmManager.AlarmConfiguration<CEOMetadata> {
         let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
         let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: .never))
 
@@ -84,22 +172,10 @@ actor AlarmService {
             tintColor: .orange
         )
 
-        let config = AlarmManager.AlarmConfiguration.alarm(
+        return AlarmManager.AlarmConfiguration.alarm(
             schedule: schedule,
             attributes: attributes
         )
-
-        do {
-            return try await manager.schedule(id: id, configuration: config)
-        } catch {
-            // The cache may be stale (e.g. user revoked permission in Settings).
-            // Re-verify; if no longer authorized, surface the friendly path.
-            cachedAuthorized = false
-            if await !requestAuthorization() {
-                throw AlarmServiceError.notAuthorized
-            }
-            throw error
-        }
     }
 
     /// Deterministic UUID derived from `person.id` so re-scheduling the same
