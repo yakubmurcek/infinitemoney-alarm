@@ -12,14 +12,29 @@ struct CEOMetadata: AlarmMetadata {
 }
 
 enum AlarmServiceError: LocalizedError, Equatable {
+    /// Permission is genuinely off — the only case where sending the user to
+    /// Settings is the right guidance.
     case notAuthorized
+    /// The alarm system couldn't be reached or its state is undetermined.
+    /// A transient condition; retrying is the right guidance, not Settings.
+    case unavailable
 
     var errorDescription: String? {
         switch self {
         case .notAuthorized:
             return "Alarms aren't allowed yet. Turn them on in Settings to wake up."
+        case .unavailable:
+            return "Couldn't reach the alarm system. Try again in a moment."
         }
     }
+}
+
+/// Why a scheduling attempt may proceed or not. `unknown` deliberately exists
+/// so a transient daemon error is never misreported as "permission denied".
+enum AuthorizationOutcome: Equatable {
+    case authorized
+    case denied
+    case unknown
 }
 
 /// Seam over AlarmManager so scheduling policy is unit-testable without a
@@ -47,7 +62,7 @@ actor AlarmService {
     private let ops: AlarmOperations
     private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
     private var cachedAuthorized = false
-    private var pendingAuth: Task<Bool, Never>?
+    private var pendingAuth: Task<AuthorizationOutcome, Never>?
 
     init(
         ops: AlarmOperations = .live,
@@ -63,25 +78,32 @@ actor AlarmService {
     /// return the cached result without crossing the daemon boundary.
     /// Concurrent callers share a single in-flight request.
     @discardableResult
-    func requestAuthorization() async -> Bool {
-        if cachedAuthorized { return true }
+    func requestAuthorization() async -> AuthorizationOutcome {
+        if cachedAuthorized { return .authorized }
         if let pending = pendingAuth { return await pending.value }
 
         let provideAuthState = self.provideAuthState
-        let task = Task<Bool, Never> {
+        let task = Task<AuthorizationOutcome, Never> {
             do {
-                let state = try await provideAuthState()
-                return state == .authorized
+                switch try await provideAuthState() {
+                case .authorized:
+                    return .authorized
+                case .denied:
+                    return .denied
+                case .notDetermined:
+                    // The prompt was surfaced but no decision came back.
+                    return .unknown
+                }
             } catch {
                 alarmLog.error("authorization check failed: \(String(describing: error), privacy: .public)")
-                return false
+                return .unknown
             }
         }
         pendingAuth = task
-        let authorized = await task.value
+        let outcome = await task.value
         pendingAuth = nil
-        if authorized { cachedAuthorized = true }
-        return authorized
+        if outcome == .authorized { cachedAuthorized = true }
+        return outcome
     }
 
     /// Replaces any existing alarm for `person` with one at `wake`.
@@ -92,8 +114,13 @@ actor AlarmService {
     /// fails after the old alarm was already removed (transient daemon error),
     /// one automatic retry runs before surfacing the failure.
     func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws {
-        guard await requestAuthorization() else {
+        switch await requestAuthorization() {
+        case .authorized:
+            break
+        case .denied:
             throw AlarmServiceError.notAuthorized
+        case .unknown:
+            throw AlarmServiceError.unavailable
         }
 
         let wake = resolved ?? person.resolvedWake()
@@ -102,6 +129,13 @@ actor AlarmService {
 
         let outcome = await performReplace(id: id, config: config, personName: person.name)
         if let failure = outcome {
+            // The cache may be stale (e.g. permission revoked in Settings since
+            // the last schedule). Re-verify so a revoked-permission failure gets
+            // the friendly guidance instead of a raw daemon error.
+            cachedAuthorized = false
+            if await requestAuthorization() == .denied {
+                throw AlarmServiceError.notAuthorized
+            }
             // Old alarm may be gone; surface honestly so the UI shows the error
             // instead of leaving the user with silent false confidence.
             throw failure

@@ -107,11 +107,21 @@ final class AlarmServiceTests: XCTestCase {
 
     private func makeService(
         ops: AlarmOperations,
-        authorized: Bool
+        authState: AlarmManager.AuthorizationState
     ) -> AlarmService {
         AlarmService(
             ops: ops,
-            provideAuthState: { authorized ? .authorized : .denied }
+            provideAuthState: { authState }
+        )
+    }
+
+    private func makeService(
+        ops: AlarmOperations,
+        authError: Error
+    ) -> AlarmService {
+        AlarmService(
+            ops: ops,
+            provideAuthState: { throw authError }
         )
     }
 
@@ -148,7 +158,7 @@ final class AlarmServiceTests: XCTestCase {
             }
         )
 
-        let service = makeService(ops: ops, authorized: true)
+        let service = makeService(ops: ops, authState: .authorized)
 
         let task = Task {
             try await service.scheduleWakeAlarm(for: makePerson())
@@ -183,7 +193,7 @@ final class AlarmServiceTests: XCTestCase {
             schedule: { _, _ in tracer.record(.schedule) }
         )
 
-        let service = makeService(ops: ops, authorized: false)
+        let service = makeService(ops: ops, authState: .denied)
 
         do {
             try await service.scheduleWakeAlarm(for: makePerson())
@@ -217,7 +227,7 @@ final class AlarmServiceTests: XCTestCase {
             }
         )
 
-        let service = makeService(ops: ops, authorized: true)
+        let service = makeService(ops: ops, authState: .authorized)
 
         do {
             try await service.scheduleWakeAlarm(for: makePerson())
@@ -240,7 +250,7 @@ final class AlarmServiceTests: XCTestCase {
             }
         )
 
-        let service = makeService(ops: ops, authorized: true)
+        let service = makeService(ops: ops, authState: .authorized)
 
         do {
             try await service.scheduleWakeAlarm(for: makePerson())
@@ -252,5 +262,53 @@ final class AlarmServiceTests: XCTestCase {
         }
 
         XCTAssertEqual(tracer.ops, [.cancel, .schedule, .schedule], "Exactly one retry, no more")
+    }
+
+    // MARK: - Tri-state authorization
+
+    /// A transient authorization failure must NOT be reported as "go to
+    /// Settings" — the user's permission may be perfectly fine. It maps to
+    /// `.unavailable`, and no destructive op may run on an unknown state.
+    func testAuthFailureMapsToUnavailableAndSkipsDestructiveOps() async {
+        let tracer = OpTracer()
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in tracer.record(.schedule) }
+        )
+
+        let service = makeService(ops: ops, authError: TestScheduleError.transient)
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+            XCTFail("Expected unavailable")
+        } catch let error as AlarmServiceError {
+            XCTAssertEqual(error, .unavailable)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [], "Destructive ops must not run on unknown auth state")
+    }
+
+    /// An undetermined permission state is likewise unknown, not "denied".
+    func testNotDeterminedAuthMapsToUnavailable() async {
+        let tracer = OpTracer()
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in tracer.record(.schedule) }
+        )
+
+        let service = makeService(ops: ops, authState: .notDetermined)
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+            XCTFail("Expected unavailable")
+        } catch let error as AlarmServiceError {
+            XCTAssertEqual(error, .unavailable)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [])
     }
 }
