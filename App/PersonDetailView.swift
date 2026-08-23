@@ -7,6 +7,9 @@ struct PersonDetailView: View {
     @State private var scheduleSuccessCount = 0
     @State private var isScheduling = false
     @State private var scheduleTask: Task<Void, Never>?
+    @State private var removeTask: Task<Void, Never>?
+    @State private var alarmState: AlarmSetState = .unknown
+    @State private var isRemoving = false
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
     @State private var needsSettingsLink = false
@@ -62,6 +65,13 @@ struct PersonDetailView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
+                if alarmState == .set {
+                    AlarmSetRow(isRemoving: isRemoving) {
+                        removeTask = Task { await removeAlarm() }
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
                 AlarmCTA(
                     time: person.displayWakeTime,
                     isScheduling: isScheduling,
@@ -94,9 +104,27 @@ struct PersonDetailView: View {
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
+        .task {
+            alarmState = await AlarmService.shared.alarmState(for: person)
+        }
         .onDisappear {
             scheduleTask?.cancel()
             scheduleTask = nil
+            removeTask?.cancel()
+            removeTask = nil
+        }
+    }
+
+    private func removeAlarm() async {
+        isRemoving = true
+        defer { isRemoving = false }
+        let state = await AlarmService.shared.removeAlarm(for: person)
+        guard !Task.isCancelled else { return }
+        withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+            alarmState = state
+            if state == .notSet {
+                status = "Alarm removed"
+            }
         }
     }
 
@@ -110,6 +138,7 @@ struct PersonDetailView: View {
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 status = "Alarm set for \(resolved.display)"
                 needsSettingsLink = false
+                alarmState = .set
             }
             scheduleSuccessCount += 1
         } catch is CancellationError {
@@ -410,6 +439,40 @@ private struct SourceLine: View {
 }
 
 // MARK: - CTA
+
+/// Compact confirmation row shown while this person's alarm is scheduled.
+private struct AlarmSetRow: View {
+    let isRemoving: Bool
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.75))
+                .accessibilityHidden(true)
+
+            Text("Alarm set")
+                .font(.system(.footnote, design: .rounded).weight(.medium))
+                .foregroundStyle(.white.opacity(0.75))
+
+            Spacer()
+
+            Button(action: onRemove) {
+                Text(isRemoving ? "Removing…" : "Remove")
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            .buttonStyle(PressStyle(scale: 0.96))
+            .disabled(isRemoving)
+            .accessibilityLabel("Remove alarm")
+            .accessibilityHint("Cancels this person's scheduled wake-up")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .glassSurface(cornerRadius: 18, materialOpacity: 0.5, borderOpacity: 0.12)
+    }
+}
 
 private struct AlarmCTA: View {
     let time: String

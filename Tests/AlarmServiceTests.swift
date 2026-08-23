@@ -155,7 +155,8 @@ final class AlarmServiceTests: XCTestCase {
             schedule: { _, _ in
                 tracer.record(.schedule)
                 await holdSchedule.wait()
-            }
+            },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authState: .authorized)
@@ -190,7 +191,8 @@ final class AlarmServiceTests: XCTestCase {
         let tracer = OpTracer()
         let ops = AlarmOperations(
             cancel: { _ in tracer.record(.cancel) },
-            schedule: { _, _ in tracer.record(.schedule) }
+            schedule: { _, _ in tracer.record(.schedule) },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authState: .denied)
@@ -224,7 +226,8 @@ final class AlarmServiceTests: XCTestCase {
                     shouldThrow.set(false)
                     throw TestScheduleError.transient
                 }
-            }
+            },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authState: .authorized)
@@ -247,7 +250,8 @@ final class AlarmServiceTests: XCTestCase {
             schedule: { _, _ in
                 tracer.record(.schedule)
                 throw TestScheduleError.persistent
-            }
+            },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authState: .authorized)
@@ -273,7 +277,8 @@ final class AlarmServiceTests: XCTestCase {
         let tracer = OpTracer()
         let ops = AlarmOperations(
             cancel: { _ in tracer.record(.cancel) },
-            schedule: { _, _ in tracer.record(.schedule) }
+            schedule: { _, _ in tracer.record(.schedule) },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authError: TestScheduleError.transient)
@@ -295,7 +300,8 @@ final class AlarmServiceTests: XCTestCase {
         let tracer = OpTracer()
         let ops = AlarmOperations(
             cancel: { _ in tracer.record(.cancel) },
-            schedule: { _, _ in tracer.record(.schedule) }
+            schedule: { _, _ in tracer.record(.schedule) },
+            fetchAll: { [] }
         )
 
         let service = makeService(ops: ops, authState: .notDetermined)
@@ -310,5 +316,67 @@ final class AlarmServiceTests: XCTestCase {
         }
 
         XCTAssertEqual(tracer.ops, [])
+    }
+
+    // MARK: - Alarm state lookup and removal
+
+    func testAlarmStateReportsSetWhenIdMatches() async {
+        let service = AlarmService(
+            ops: AlarmOperations(
+                cancel: { _ in },
+                schedule: { _, _ in },
+                fetchAll: { [AlarmSnapshot(id: AlarmService.alarmID(for: self.makePerson()))] }
+            ),
+            provideAuthState: { .authorized }
+        )
+
+        let state = await service.alarmState(for: makePerson())
+        XCTAssertEqual(state, .set)
+    }
+
+    func testAlarmStateReportsNotSetWhenAbsent() async {
+        let service = AlarmService(
+            ops: AlarmOperations(
+                cancel: { _ in },
+                schedule: { _, _ in },
+                fetchAll: { [AlarmSnapshot(id: UUID())] }
+            ),
+            provideAuthState: { .authorized }
+        )
+
+        let state = await service.alarmState(for: makePerson())
+        XCTAssertEqual(state, .notSet)
+    }
+
+    func testAlarmStateReportsUnknownWhenLookupFails() async {
+        let service = AlarmService(
+            ops: AlarmOperations(
+                cancel: { _ in },
+                schedule: { _, _ in },
+                fetchAll: { throw TestScheduleError.transient }
+            ),
+            provideAuthState: { .authorized }
+        )
+
+        let state = await service.alarmState(for: makePerson())
+        XCTAssertEqual(state, .unknown)
+    }
+
+    /// Removing when nothing is scheduled is still success — the cancel call
+    /// may fail on an absent id, and the verified state is what counts.
+    func testRemoveIsIdempotentWhenNoAlarmExists() async {
+        let tracer = OpTracer()
+        let service = AlarmService(
+            ops: AlarmOperations(
+                cancel: { _ in tracer.record(.cancel) },
+                schedule: { _, _ in },
+                fetchAll: { [] }
+            ),
+            provideAuthState: { .authorized }
+        )
+
+        let state = await service.removeAlarm(for: makePerson())
+        XCTAssertEqual(state, .notSet)
+        XCTAssertEqual(tracer.ops, [.cancel])
     }
 }

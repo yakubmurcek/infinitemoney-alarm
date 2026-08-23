@@ -46,13 +46,32 @@ struct AlarmOperations {
     /// this also keeps the type constructible in tests (`Alarm` itself has no
     /// public initializer).
     var schedule: (UUID, AlarmManager.AlarmConfiguration<CEOMetadata>) async throws -> Void
+    /// Current alarms, reduced to what the app reasons about. A snapshot type
+    /// because `AlarmKit.Alarm` cannot be constructed in tests.
+    var fetchAll: () throws -> [AlarmSnapshot]
 
     static let live = AlarmOperations(
         cancel: { try AlarmManager.shared.cancel(id: $0) },
         schedule: {
             _ = try await AlarmManager.shared.schedule(id: $0, configuration: $1)
+        },
+        fetchAll: {
+            try AlarmManager.shared.alarms.map { AlarmSnapshot(id: $0.id) }
         }
     )
+}
+
+/// The subset of `AlarmKit.Alarm` the app needs for state checks.
+struct AlarmSnapshot: Equatable, Sendable {
+    let id: UUID
+}
+
+/// Whether a person currently has an alarm scheduled. `unknown` covers a
+/// failed lookup — the UI treats it as "don't claim either way".
+enum AlarmSetState: Equatable {
+    case set
+    case notSet
+    case unknown
 }
 
 actor AlarmService {
@@ -140,6 +159,37 @@ actor AlarmService {
             // instead of leaving the user with silent false confidence.
             throw failure
         }
+    }
+
+    /// Whether this person currently has an alarm scheduled.
+    func alarmState(for person: Person) async -> AlarmSetState {
+        let id = Self.alarmID(for: person)
+        do {
+            let alarms = try ops.fetchAll()
+            return alarms.contains { $0.id == id } ? .set : .notSet
+        } catch {
+            alarmLog.warning("alarm lookup failed for \(id.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
+            return .unknown
+        }
+    }
+
+    /// Removes the person's alarm. Idempotent: cancelling an alarm that is
+    /// already gone is success, verified by re-checking the actual state.
+    func removeAlarm(for person: Person) async -> AlarmSetState {
+        let id = Self.alarmID(for: person)
+        do {
+            try ops.cancel(id)
+            alarmLog.info("removed alarm \(id.uuidString, privacy: .public)")
+        } catch {
+            // Absent alarm is the expected already-removed case; anything else
+            // is caught by the state check below.
+            alarmLog.info("remove cancel failed for \(id.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+        let state = await alarmState(for: person)
+        if state == .set {
+            alarmLog.fault("remove FAILED — alarm \(id.uuidString, privacy: .public) still scheduled")
+        }
+        return state
     }
 
     /// Runs cancel→schedule as an uncancelled unit. Returns `nil` on success,
