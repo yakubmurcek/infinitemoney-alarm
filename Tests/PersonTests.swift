@@ -9,9 +9,9 @@ struct PersonTests {
     @Test func decodesStaticEntry() throws {
         let json = #"""
         [{
-            "id": "tim_cook",
-            "name": "Tim Cook",
-            "role": "CEO, Apple",
+            "id": "sample_pre_dawn",
+            "name": "The Pre-Dawn Founder",
+            "role": "Sample profile",
             "wakeTime": "04:30",
             "sleepTime": "21:30",
             "notes": "Reads emails before sunrise.",
@@ -23,9 +23,9 @@ struct PersonTests {
         #expect(people.count == 1)
 
         let p = people[0]
-        #expect(p.id == "tim_cook")
-        #expect(p.name == "Tim Cook")
-        #expect(p.role == "CEO, Apple")
+        #expect(p.id == "sample_pre_dawn")
+        #expect(p.name == "The Pre-Dawn Founder")
+        #expect(p.role == "Sample profile")
         #expect(p.wakeTime == "04:30")
         #expect(p.sleepTime == "21:30")
         #expect(p.notes == "Reads emails before sunrise.")

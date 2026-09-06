@@ -1,120 +1,102 @@
 [
   {
-    "id": "test_two_minutes",
+    "id": "sample_dynamic",
     "name": "Test Wakeup",
     "role": "Fires 2 minutes from now",
     "wakeTime": "00:00",
     "sleepTime": "--:--",
-    "notes": "Diagnostic entry. The wake time is always two minutes after the current device clock, recomputed each time you open this screen and again when you tap Set alarm.",
+    "notes": "Sample entry demonstrating dynamicOffsetMinutes. The wake time is recomputed from the device clock each time this screen opens and again when you tap Set alarm, so you can verify a real alarm fires without waiting until morning. Delete this entry before shipping.",
     "source": "Generated at runtime.",
     "dynamicOffsetMinutes": 2
   },
   {
-    "id": "tim_cook",
-    "name": "Tim Cook",
-    "role": "CEO, Apple",
+    "id": "sample_pre_dawn",
+    "name": "The Pre-Dawn Founder",
+    "role": "Sample profile",
     "wakeTime": "03:45",
     "sleepTime": "21:30",
-    "notes": "Reads work emails before sunrise, then heads to the gym before getting to the office.",
-    "source": "Time, Bloomberg interviews"
+    "notes": "Up before the inbox is. Reads, plans the day, and is at the gym while the rest of the city is still asleep.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "bob_iger",
-    "name": "Bob Iger",
-    "role": "CEO, Disney",
+    "id": "sample_first_light",
+    "name": "The First-Light Operator",
+    "role": "Sample profile",
     "wakeTime": "04:15",
     "sleepTime": "22:00",
-    "notes": "Workout, music, news, and a quiet hour to think before the calls start.",
-    "source": "Vogue, Fast Company"
+    "notes": "Workout, music, headlines, then one quiet hour to think before the first call lands.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "indra_nooyi",
-    "name": "Indra Nooyi",
-    "role": "Former CEO, PepsiCo",
+    "id": "sample_four_hour",
+    "name": "The Four-Hour Sleeper",
+    "role": "Sample profile",
     "wakeTime": "04:00",
     "sleepTime": "00:00",
-    "notes": "At her desk before sunrise; said she got by on roughly four hours of sleep during her CEO years.",
-    "source": "CNBC, Fortune"
+    "notes": "At the desk before sunrise. Short nights, long days, and a nap habit that makes it survivable.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "howard_schultz",
-    "name": "Howard Schultz",
-    "role": "Former CEO, Starbucks",
+    "id": "sample_slow_start",
+    "name": "The Slow-Start Strategist",
+    "role": "Sample profile",
     "wakeTime": "04:30",
     "sleepTime": "22:00",
-    "notes": "Walks the dogs, brews coffee, then reads the news before a 6am workout.",
-    "source": "CNBC Make It"
+    "notes": "Walks the dog, brews coffee, reads for an hour. No screens until after the first workout.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "anna_wintour",
-    "name": "Anna Wintour",
-    "role": "Editor-in-chief, Vogue",
+    "id": "sample_court_side",
+    "name": "The Court-Side Editor",
+    "role": "Sample profile",
     "wakeTime": "05:00",
     "sleepTime": "22:15",
-    "notes": "Tennis at 5:45am with a coach, then hair-and-makeup before heading to the office.",
-    "source": "60 Minutes, The New York Times"
+    "notes": "Tennis at 5:45 with a coach, then straight into the day fully put together.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "satya_nadella",
-    "name": "Satya Nadella",
-    "role": "CEO, Microsoft",
+    "id": "sample_deep_work",
+    "name": "The Deep-Work Engineer",
+    "role": "Sample profile",
     "wakeTime": "05:30",
-    "sleepTime": "22:00",
-    "notes": "Run on the treadmill, then dives into reading and reflection before the workday.",
-    "source": "Stanford GSB interview"
+    "sleepTime": "22:30",
+    "notes": "Guards the first three hours for the hardest problem on the list. Meetings never start before eleven.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "richard_branson",
-    "name": "Richard Branson",
-    "role": "Founder, Virgin Group",
+    "id": "sample_sunrise_athlete",
+    "name": "The Sunrise Athlete",
+    "role": "Sample profile",
     "wakeTime": "05:45",
     "sleepTime": "22:45",
-    "notes": "Tennis or a swim, then breakfast with family before any work meetings.",
-    "source": "Virgin.com blog posts"
+    "notes": "Swims or rides before breakfast, every day, weather regardless. Treats training as a non-negotiable meeting.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "sundar_pichai",
-    "name": "Sundar Pichai",
-    "role": "CEO, Alphabet",
+    "id": "sample_family_first",
+    "name": "The Family-First Executive",
+    "role": "Sample profile",
     "wakeTime": "06:30",
     "sleepTime": "23:00",
-    "notes": "Reads physical newspapers with tea, then catches up on overnight emails.",
-    "source": "WSJ, Fortune"
+    "notes": "Breakfast with the kids comes first. Work starts only once the school run is done.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "bill_gates",
-    "name": "Bill Gates",
-    "role": "Co-founder, Microsoft",
-    "wakeTime": "07:00",
-    "sleepTime": "00:00",
-    "notes": "Aims for 7 hours of sleep. Reads for an hour every night before bed.",
-    "source": "GatesNotes"
-  },
-  {
-    "id": "jeff_bezos",
-    "name": "Jeff Bezos",
-    "role": "Founder, Amazon",
+    "id": "sample_eight_hour",
+    "name": "The Eight-Hour Purist",
+    "role": "Sample profile",
     "wakeTime": "07:00",
     "sleepTime": "23:00",
-    "notes": "Prioritizes 8 hours of sleep. No important meetings before 10am; doesn't set an alarm.",
-    "source": "Wall Street Journal interview"
+    "notes": "Protects a full eight hours and says every good decision they ever made traces back to it.",
+    "source": "Sample data — replace with your own content."
   },
   {
-    "id": "elon_musk",
-    "name": "Elon Musk",
-    "role": "CEO, Tesla & SpaceX",
-    "wakeTime": "07:00",
-    "sleepTime": "01:00",
-    "notes": "Roughly six hours of sleep, mostly back-to-back meetings, eats while working.",
-    "source": "Walter Isaacson biography"
-  },
-  {
-    "id": "mark_zuckerberg",
-    "name": "Mark Zuckerberg",
-    "role": "CEO, Meta",
+    "id": "sample_night_owl",
+    "name": "The Reformed Night Owl",
+    "role": "Sample profile",
     "wakeTime": "08:00",
-    "sleepTime": "00:00",
-    "notes": "Checks Facebook, Messenger, and WhatsApp first thing. Same gray T-shirt to cut decisions.",
-    "source": "Town hall Q&A, Meta posts"
+    "sleepTime": "00:30",
+    "notes": "Peak hours land late. Mornings are for coffee and email, nothing that requires a real decision.",
+    "source": "Sample data — replace with your own content."
   }
 ]

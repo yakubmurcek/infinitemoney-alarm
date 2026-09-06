@@ -1,0 +1,64 @@
+# SwiftUI AlarmKit Starter Kit — Commercial License
+
+Copyright (c) 2026 Yakub Murcek. All rights reserved.
+
+This is a paid software product, not open source. Your purchase grants you a
+license to use the source code. It does not transfer ownership.
+
+Two license tiers exist. The tier you bought is the one shown on your Gumroad
+receipt.
+
+## Personal License
+
+- Use the source in **one (1)** application that you own and ship.
+- Modify it freely for that application.
+- Distribute the **compiled binary** of your application to end users, including
+  on the App Store, with no royalty and no attribution requirement.
+
+## Commercial License
+
+- Use the source in **unlimited** applications that you or your company own and
+  ship.
+- Team use within a single organization is permitted.
+- All Personal License rights are included.
+
+## Under both licenses, you may NOT:
+
+- Resell, sublicense, or redistribute the **source code** itself, in whole or in
+  substantial part.
+- Publish the source publicly — for example in a public repository, a gist, or a
+  video walkthrough that shows the full source.
+- Include it in another template, starter kit, or course offered for sale or for
+  free.
+- Use it to create a product that competes directly as an AlarmKit starter kit.
+
+Shipping a compiled app built with this kit is always fine. Shipping the source
+is not.
+
+## No warranty
+
+This software is provided "as is", without warranty of any kind, express or
+implied, including but not limited to the warranties of merchantability, fitness
+for a particular purpose, and non-infringement. In no event shall the author be
+liable for any claim, damages, or other liability arising from the use of this
+software.
+
+AlarmKit behavior, entitlements, and alarm delivery are governed by Apple. This
+kit does not and cannot guarantee App Store approval.
+
+## Bundled sample content
+
+The profile data in `App/people.json` is generic and illustrative. It contains no
+real person's name, likeness, or personal data. You are solely responsible for
+the content, names, imagery, and any third-party likeness used in applications
+you build with this kit.
+
+## Refunds
+
+30-day refund, no questions asked. If the project does not build clean from a
+fresh clone on the stated toolchain, it will be fixed or refunded.
+
+---
+
+For a team or site license beyond these terms, message me through the Gumroad
+product page.

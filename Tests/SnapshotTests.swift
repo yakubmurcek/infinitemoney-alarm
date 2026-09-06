@@ -16,19 +16,19 @@ struct SnapshotTests {
     // MARK: - PersonCard, one per accent band
 
     @Test func personCardViolet() {
-        assertCard(makePerson(wakeTime: "03:00", name: "Jeff Bezos", role: "Founder, Amazon"))
+        assertCard(makePerson(wakeTime: "03:00", name: "The Pre-Dawn Founder", role: "Sample profile"))
     }
 
     @Test func personCardRose() {
-        assertCard(makePerson(wakeTime: "04:30", name: "Tim Cook", role: "CEO, Apple"))
+        assertCard(makePerson(wakeTime: "04:30", name: "The First-Light Operator", role: "Sample profile"))
     }
 
     @Test func personCardAmber() {
-        assertCard(makePerson(wakeTime: "06:30", name: "Indra Nooyi", role: "Former CEO, PepsiCo"))
+        assertCard(makePerson(wakeTime: "06:30", name: "The Four-Hour Sleeper", role: "Sample profile"))
     }
 
     @Test func personCardPeach() {
-        assertCard(makePerson(wakeTime: "07:30", name: "Reid Hoffman", role: "Co-founder, LinkedIn"))
+        assertCard(makePerson(wakeTime: "07:30", name: "The Reformed Night Owl", role: "Sample profile"))
     }
 
     // Note: no snapshot for dynamic-offset Person cards — `displayWakeTime`

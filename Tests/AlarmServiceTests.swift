@@ -95,8 +95,8 @@ final class AlarmServiceTests: XCTestCase {
     private func makePerson() -> Person {
         Person(
             id: "test-person",
-            name: "Tim Cook",
-            role: "CEO, Apple",
+            name: "The Pre-Dawn Founder",
+            role: "Sample profile",
             wakeTime: "04:30",
             sleepTime: "21:30",
             notes: "",

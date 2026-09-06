@@ -571,7 +571,7 @@ private struct StatusPill: View {
     NavigationStack {
         PersonDetailView(person: Person(
             id: "p1",
-            name: "Jeff Bezos",
+            name: "The Court-Side Editor",
             role: "Founder, Amazon",
             wakeTime: "03:00",
             sleepTime: "21:00",
@@ -587,8 +587,8 @@ private struct StatusPill: View {
     NavigationStack {
         PersonDetailView(person: Person(
             id: "p2",
-            name: "Tim Cook",
-            role: "CEO, Apple",
+            name: "The Pre-Dawn Founder",
+            role: "Sample profile",
             wakeTime: "04:30",
             sleepTime: "21:30",
             notes: "Reads ~700 user emails before sunrise. The first hour belongs to him — quiet, deliberate, before the world demands an answer.",
@@ -603,7 +603,7 @@ private struct StatusPill: View {
     NavigationStack {
         PersonDetailView(person: Person(
             id: "p3",
-            name: "Indra Nooyi",
+            name: "The Four-Hour Sleeper",
             role: "Former CEO, PepsiCo",
             wakeTime: "06:30",
             sleepTime: "23:00",
@@ -619,7 +619,7 @@ private struct StatusPill: View {
     NavigationStack {
         PersonDetailView(person: Person(
             id: "p4",
-            name: "Reid Hoffman",
+            name: "The Reformed Night Owl",
             role: "Co-founder, LinkedIn",
             wakeTime: "07:30",
             sleepTime: "00:00",
