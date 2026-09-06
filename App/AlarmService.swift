@@ -113,6 +113,11 @@ actor AlarmService {
                 case .notDetermined:
                     // The prompt was surfaced but no decision came back.
                     return .unknown
+                @unknown default:
+                    // A state Apple added after this was written. Treat it as
+                    // indeterminate rather than guessing "denied" and sending
+                    // the user to Settings for no reason.
+                    return .unknown
                 }
             } catch {
                 alarmLog.error("authorization check failed: \(String(describing: error), privacy: .public)")
