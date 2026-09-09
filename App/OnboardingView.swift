@@ -419,7 +419,9 @@ private struct OrbitRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation) { context in
+        // Paused, not just frozen: a ticking TimelineView would redraw an
+        // identical frame every refresh under Reduce Motion.
+        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             let breathe = reduceMotion ? 1.0 : (0.97 + 0.03 * sin(t / 2.6))
 

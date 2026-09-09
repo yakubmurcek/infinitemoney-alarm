@@ -71,6 +71,11 @@ extension Person {
     /// Single HH:MM parser for the whole app; falls back to 07:00 (a wake
     /// time) unless the caller passes a more plausible fallback for its
     /// context — sleep-time callers use 22:00.
+    ///
+    /// Out-of-range values take the fallback too. "25:70" parses as two
+    /// integers but is not a time, and handing it to
+    /// `Alarm.Schedule.Relative.Time` produces a schedule the daemon rejects —
+    /// a typo in `people.json` must not become a silently failing alarm.
     static func parseHHMM(
         _ hhmm: String,
         fallback: (hour: Int, minute: Int) = (7, 0)
@@ -78,7 +83,9 @@ extension Person {
         let parts = hhmm.split(separator: ":")
         guard parts.count == 2,
               let h = Int(parts[0]),
-              let m = Int(parts[1]) else {
+              let m = Int(parts[1]),
+              (0...23).contains(h),
+              (0...59).contains(m) else {
             return fallback
         }
         return (h, m)
