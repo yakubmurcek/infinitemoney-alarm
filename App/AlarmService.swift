@@ -78,7 +78,6 @@ enum AlarmSetState: Equatable {
 actor AlarmService {
     static let shared = AlarmService()
 
-    private let manager = AlarmManager.shared
     private let ops: AlarmOperations
     private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
     private var cachedAuthorized = false

@@ -121,6 +121,21 @@ struct PersonTests {
         #expect(makePerson(wakeTime: "23:59").wakeComponents.minute == 59)
     }
 
+    @Test func wakeComponentsFallsBackForOutOfRangeTime() {
+        // Two integers separated by a colon is not automatically a time.
+        // Passing these through would build a schedule the daemon rejects.
+        #expect(makePerson(wakeTime: "25:00").wakeComponents == (7, 0))
+        #expect(makePerson(wakeTime: "24:00").wakeComponents == (7, 0))
+        #expect(makePerson(wakeTime: "07:60").wakeComponents == (7, 0))
+        #expect(makePerson(wakeTime: "-1:30").wakeComponents == (7, 0))
+        #expect(makePerson(wakeTime: "07:-5").wakeComponents == (7, 0))
+    }
+
+    @Test func sleepTimeFallbackAlsoRejectsOutOfRange() {
+        #expect(Person.parseHHMM("99:99", fallback: (22, 0)) == (22, 0))
+        #expect(Person.parseHHMM("21:30", fallback: (22, 0)) == (21, 30))
+    }
+
     @Test func wakeComponentsFallsBackForMalformedTime() {
         // Documented fallback in Person.swift: 7:00.
         let bad = makePerson(wakeTime: "garbage")
