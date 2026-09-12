@@ -172,6 +172,50 @@ struct PersonTests {
         }
     }
 
+    // MARK: - Dynamic offset resolves against the caller's clock
+
+    /// Regression test for a stale list: the wake label was computed once at
+    /// launch, so a `dynamicOffsetMinutes` profile kept showing its launch-time
+    /// value in the list while the detail screen, which resolves on open,
+    /// showed the real one. Both screens now pass an explicit `now`.
+    @Test func dynamicWakeFollowsTheSuppliedNow() {
+        let person = makePerson(wakeTime: "07:00", offset: 2)
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 11
+        comps.hour = 8; comps.minute = 0
+        let base = Calendar.current.date(from: comps)!
+
+        #expect(person.resolvedWake(now: base).display == "08:02")
+        #expect(person.resolvedWake(now: base.addingTimeInterval(600)).display == "08:12")
+    }
+
+    @Test func staticWakeIgnoresNow() {
+        let person = makePerson(wakeTime: "04:30")
+        let a = person.resolvedWake(now: Date())
+        let b = person.resolvedWake(now: Date().addingTimeInterval(7200))
+        #expect(a.display == "04:30")
+        #expect(b.display == "04:30")
+    }
+
+    // MARK: - components(from:) reports absence instead of guessing
+
+    /// Anything that displays a derived value needs the strict parse: a profile
+    /// with no sleep time must show "--", not a sleep window computed from the
+    /// 22:00 fallback, which reads as a real measurement.
+    @Test func componentsReturnsNilForNonTimes() {
+        #expect(Person.components(from: "--:--") == nil)
+        #expect(Person.components(from: "garbage") == nil)
+        #expect(Person.components(from: "25:00") == nil)
+        #expect(Person.components(from: "07:60") == nil)
+        #expect(Person.components(from: "") == nil)
+    }
+
+    @Test func componentsParsesRealTimes() {
+        #expect(Person.components(from: "00:00")! == (0, 0))
+        #expect(Person.components(from: "23:59")! == (23, 59))
+        #expect(Person.components(from: "07:05")! == (7, 5))
+    }
+
     // MARK: - Helper
 
     private func makePerson(

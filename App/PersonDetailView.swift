@@ -13,8 +13,37 @@ struct PersonDetailView: View {
     @State private var ringTrim: CGFloat = 0
     @State private var contentOpacity: Double = 0
     @State private var needsSettingsLink = false
+    @State private var statusDismissTask: Task<Void, Never>?
+    @State private var refreshTask: Task<Void, Never>?
+    @Environment(\.scenePhase) private var scenePhase
 
-    private var accent: AccentSignature { personAccent(for: person) }
+    /// Re-reads the alarm state while this screen is open. Without it the
+    /// Remove row stays on screen after the alarm has already fired and been
+    /// consumed by the system — offering to cancel something that no longer
+    /// exists, which is exactly the moment a user is judging whether the app
+    /// is telling the truth about their alarms.
+    private let stateClock = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+
+    /// One instant for the whole screen. Every label resolved its own `Date()`
+    /// independently, so a `dynamicOffsetMinutes` profile could render the hero
+    /// at 19:13 and the CTA at 19:14 in the same pass. Resolve once, pass down.
+    @State private var now = Date()
+
+    private var wake: ResolvedWake { person.resolvedWake(now: now) }
+
+    private var accent: AccentSignature { personAccent(for: person, now: now) }
+
+    /// The bottom stack floats over the scroll view, so the scroll content
+    /// has to reserve room for whatever is actually in that stack. A fixed
+    /// inset sized for the CTA alone let the status pill and the Remove row
+    /// land on top of the last card on the screen.
+    private var bottomInset: CGFloat {
+        var inset: CGFloat = person.source == nil ? 172 : 180
+        if status != nil { inset += 52 }
+        if needsSettingsLink { inset += 50 }
+        if alarmState == .set { inset += 58 }
+        return inset
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -22,10 +51,10 @@ struct PersonDetailView: View {
 
             ScrollView {
                 VStack(spacing: 36) {
-                    Hero(person: person, accent: accent, ringTrim: ringTrim)
+                    Hero(person: person, wake: wake, accent: accent, ringTrim: ringTrim)
                         .padding(.top, 12)
 
-                    StatsRow(person: person, accent: accent)
+                    StatsRow(person: person, wake: wake, accent: accent)
 
                     if !person.notes.isEmpty {
                         QuoteBlock(text: person.notes, accent: accent)
@@ -37,7 +66,7 @@ struct PersonDetailView: View {
                     }
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, person.source == nil ? 172 : 180)
+                .padding(.bottom, bottomInset)
                 .opacity(contentOpacity)
             }
             .scrollIndicators(.hidden)
@@ -73,7 +102,7 @@ struct PersonDetailView: View {
                 }
 
                 AlarmCTA(
-                    time: person.displayWakeTime,
+                    time: wake.display,
                     isScheduling: isScheduling,
                     accent: accent,
                     action: {
@@ -86,13 +115,16 @@ struct PersonDetailView: View {
             .padding(.horizontal, 28)
             .padding(.bottom, 18)
             .background(
+                // The gradient fills the whole background region, safe area
+                // included. Pinning a fixed-height gradient to the bottom of
+                // the bar left the home-indicator strip unpainted, so the
+                // nebula showed through as a lighter band under the CTA — and
+                // the band grew when the Alarm set row appeared.
                 LinearGradient(
                     colors: [.clear, Color.black.opacity(0.35), Color.black.opacity(0.55)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 200)
-                .frame(maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
                 .ignoresSafeArea(edges: .bottom)
             )
@@ -108,11 +140,66 @@ struct PersonDetailView: View {
         .task {
             alarmState = await AlarmService.shared.alarmState(for: person)
         }
+        .onReceive(stateClock) { _ in
+            now = Date()
+            refreshAlarmState()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Coming back from the firing alarm's own UI lands here.
+            if phase == .active {
+                now = Date()
+                refreshAlarmState()
+            }
+        }
         .onDisappear {
             scheduleTask?.cancel()
             scheduleTask = nil
             removeTask?.cancel()
             removeTask = nil
+            refreshTask?.cancel()
+            refreshTask = nil
+            statusDismissTask?.cancel()
+            statusDismissTask = nil
+        }
+    }
+
+    /// Polls the real alarm state. Skipped while a schedule or remove is in
+    /// flight so a poll cannot overwrite the result of the user's own action,
+    /// and `.unknown` is discarded rather than shown — a failed lookup is not
+    /// evidence the alarm is gone.
+    private func refreshAlarmState() {
+        guard !isScheduling, !isRemoving, refreshTask == nil else { return }
+        refreshTask = Task {
+            let state = await AlarmService.shared.alarmState(for: person)
+            defer { refreshTask = nil }
+            guard !Task.isCancelled, !isScheduling, !isRemoving else { return }
+            guard state != .unknown, state != alarmState else { return }
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+                alarmState = state
+                if state == .notSet {
+                    statusDismissTask?.cancel()
+                    status = nil
+                }
+            }
+        }
+    }
+
+    /// The pill is a confirmation, not a permanent label. It used to stay on
+    /// screen for the life of the view: after the alarm fired and was stopped
+    /// nothing ever cleared it, so the screen kept announcing "Alarm set for
+    /// 22:10" long after 22:10 had passed — and it floats over the scroll
+    /// content, so a stale pill also swallows whatever is under it.
+    /// Errors stay until the next action, because they ask the user to do
+    /// something.
+    private func showStatus(_ text: String, sticky: Bool = false) {
+        status = text
+        statusDismissTask?.cancel()
+        statusDismissTask = nil
+        guard !sticky else { return }
+        statusDismissTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.30)) { status = nil }
         }
     }
 
@@ -125,16 +212,16 @@ struct PersonDetailView: View {
             switch state {
             case .notSet:
                 alarmState = .notSet
-                status = "Alarm removed"
+                showStatus("Alarm removed")
             case .set:
                 // Cancel failed; the alarm is still scheduled.
                 alarmState = .set
-                status = "Couldn't remove the alarm. Try again."
+                showStatus("Couldn't remove the alarm. Try again.", sticky: true)
             case .unknown:
                 // Couldn't confirm removal — keep claiming the alarm exists
                 // rather than silently hiding it. An alarm app over-reports.
                 alarmState = .set
-                status = "Couldn't confirm the alarm state. Try again."
+                showStatus("Couldn't confirm the alarm state. Try again.", sticky: true)
             }
         }
     }
@@ -142,12 +229,15 @@ struct PersonDetailView: View {
     private func schedule() async {
         isScheduling = true
         defer { isScheduling = false }
-        let resolved = person.resolvedWake()
+        // Re-stamp `now` first so the alarm, the button and the status line
+        // cannot name three different minutes.
+        now = Date()
+        let resolved = person.resolvedWake(now: now)
         do {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved)
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
-                status = "Alarm set for \(resolved.display)"
+                showStatus("Alarm set for \(resolved.display)")
                 needsSettingsLink = false
                 alarmState = .set
             }
@@ -159,10 +249,10 @@ struct PersonDetailView: View {
             let isAuthError = (error as? AlarmServiceError) == .notAuthorized
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 if isAuthError {
-                    status = error.localizedDescription
+                    showStatus(error.localizedDescription, sticky: true)
                     needsSettingsLink = true
                 } else {
-                    status = "Couldn't set the alarm. Try again."
+                    showStatus("Couldn't set the alarm. Try again.", sticky: true)
                     needsSettingsLink = false
                 }
             }
@@ -179,6 +269,7 @@ struct PersonDetailView: View {
 
 private struct Hero: View {
     let person: Person
+    let wake: ResolvedWake
     let accent: AccentSignature
     let ringTrim: CGFloat
 
@@ -204,7 +295,7 @@ private struct Hero: View {
                     .scaleEffect(1.05)
                     .opacity(0.22)
 
-                SleepClockFace(person: person, accent: accent, trim: ringTrim)
+                SleepClockFace(person: person, wake: wake, accent: accent, trim: ringTrim)
                     .frame(width: 260, height: 260)
             }
             .frame(width: 320, height: 320)
@@ -233,6 +324,7 @@ private struct Hero: View {
 
 private struct SleepClockFace: View {
     let person: Person
+    let wake: ResolvedWake
     let accent: AccentSignature
     let trim: CGFloat
 
@@ -281,7 +373,7 @@ private struct SleepClockFace: View {
                         .font(.system(.caption2, design: .rounded).weight(.semibold))
                         .foregroundStyle(.white.opacity(0.55))
                         .tracking(3.0)
-                    Text(person.displayWakeTime)
+                    Text(wake.display)
                         .font(.system(size: 60, weight: .ultraLight, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white)
                         .shadow(color: accent.glow, radius: 16)
@@ -296,8 +388,7 @@ private struct SleepClockFace: View {
     }
 
     private var wakeFrac: Double {
-        let w = person.wakeComponents
-        return Double(w.hour * 60 + w.minute) / 1440.0
+        Double(wake.hour * 60 + wake.minute) / 1440.0
     }
 
     private var arcLengthDegrees: Double {
@@ -343,13 +434,14 @@ private struct SleepArc: Shape {
 
 private struct StatsRow: View {
     let person: Person
+    let wake: ResolvedWake
     let accent: AccentSignature
 
     var body: some View {
         HStack(spacing: 0) {
             StatColumn(label: "Sleep", value: person.sleepTime)
             VerticalHairline()
-            StatColumn(label: "Wake", value: person.displayWakeTime)
+            StatColumn(label: "Wake", value: wake.display)
             VerticalHairline()
             StatColumn(label: "Window", value: sleepWindow)
         }
@@ -366,9 +458,10 @@ private struct StatsRow: View {
     }
 
     private var sleepWindow: String {
-        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
-        let w = person.wakeComponents
-        var minutes = (w.hour * 60 + w.minute) - (s.hour * 60 + s.minute)
+        // No sleep time means no window. Falling back to 22:00 here printed a
+        // confident duration for a profile that never stated one.
+        guard let s = Person.components(from: person.sleepTime) else { return "--" }
+        var minutes = (wake.hour * 60 + wake.minute) - (s.hour * 60 + s.minute)
         if minutes <= 0 { minutes += 24 * 60 }
         let h = minutes / 60
         let m = minutes % 60

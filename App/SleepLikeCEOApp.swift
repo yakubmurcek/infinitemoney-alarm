@@ -6,9 +6,12 @@ struct SleepLikeCEOApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // The background lives on each screen, not here. `PeopleListView`
+            // is wrapped in a `NavigationStack`, which draws its own opaque
+            // background over anything behind it — a root-level `NebulaBackground`
+            // was invisible under the list while still animating a mesh
+            // gradient, a starfield and a particle layer every frame.
             ZStack {
-                NebulaBackground()
-
                 if hasOnboarded {
                     PeopleListView()
                         .transition(.opacity)

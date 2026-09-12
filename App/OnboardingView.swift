@@ -15,6 +15,8 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
+            NebulaBackground()
+
             TabView(selection: $page) {
                 WelcomePage(isActive: page == 0, accent: eveningAccent)
                     .tag(0)
