@@ -4,6 +4,13 @@ struct PeopleListView: View {
     @State private var people: [Person] = Person.loadAll()
     @State private var hasAppeared = false
     @State private var searchText: String = ""
+    /// Drives the wake-time labels. A `dynamicOffsetMinutes` profile resolves
+    /// against "now", so without a ticking source the list keeps showing
+    /// whatever it computed at launch while the detail screen, which resolves
+    /// on open, shows the real value. Ticking also refreshes the list when the
+    /// user comes back from a detail screen.
+    @State private var now = Date()
+    private let clock = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
     private var filteredPeople: [Person] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -16,6 +23,8 @@ struct PeopleListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
+                NebulaBackground()
+
                 if people.isEmpty {
                     ContentUnavailableView(
                         "No routines bundled",
@@ -43,7 +52,7 @@ struct PeopleListView: View {
                             } else {
                                 ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
                                     NavigationLink(value: person) {
-                                        PersonCard(person: person)
+                                        PersonCard(person: person, now: now)
                                     }
                                     .buttonStyle(PressStyle())
                                     .opacity(hasAppeared ? 1 : 0)
@@ -70,6 +79,8 @@ struct PeopleListView: View {
             .task {
                 if !hasAppeared { hasAppeared = true }
             }
+            .onAppear { now = Date() }
+            .onReceive(clock) { now = $0 }
         }
     }
 }
@@ -151,11 +162,14 @@ struct SearchField: View {
 
 struct PersonCard: View {
     let person: Person
+    /// Instant the wake time is resolved against. Defaults to now so previews
+    /// and snapshot tests stay one-liners; the list passes its ticking clock.
+    var now: Date = Date()
 
-    private var accent: AccentSignature { personAccent(for: person) }
+    private var wake: ResolvedWake { person.resolvedWake(now: now) }
+    private var accent: AccentSignature { personAccent(for: person, now: now) }
     private var wakeFrac: Double {
-        let c = person.wakeComponents
-        return Double(c.hour * 60 + c.minute) / 1440.0
+        Double(wake.hour * 60 + wake.minute) / 1440.0
     }
 
     var body: some View {
@@ -178,7 +192,7 @@ struct PersonCard: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(person.displayWakeTime)
+                    Text(wake.display)
                         .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
                         .foregroundStyle(accent.primary)
                     Text("WAKE")

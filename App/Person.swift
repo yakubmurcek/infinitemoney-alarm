@@ -80,13 +80,21 @@ extension Person {
         _ hhmm: String,
         fallback: (hour: Int, minute: Int) = (7, 0)
     ) -> (hour: Int, minute: Int) {
+        components(from: hhmm) ?? fallback
+    }
+
+    /// The same parse, but `nil` instead of a fallback when the string is not a
+    /// time. Anything that *displays* a derived value needs this: a profile
+    /// with no sleep time must show "--", not a sleep window silently computed
+    /// from the 22:00 fallback, which looks like a real measurement.
+    static func components(from hhmm: String) -> (hour: Int, minute: Int)? {
         let parts = hhmm.split(separator: ":")
         guard parts.count == 2,
               let h = Int(parts[0]),
               let m = Int(parts[1]),
               (0...23).contains(h),
               (0...59).contains(m) else {
-            return fallback
+            return nil
         }
         return (h, m)
     }

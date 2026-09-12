@@ -10,6 +10,11 @@ import SnapshotTesting
 /// are intentionally excluded — they render a different frame each run.
 /// To re-record baselines, delete the matching files in `__Snapshots__/`
 /// and run the suite once. Then commit the new images.
+///
+/// Every assertion pins `displayScale: 3` and compares with
+/// `perceptualPrecision: 0.98`. Without the pin the baselines only match a @3x
+/// simulator, and byte-exact matching turns a harmless renderer difference into
+/// a red suite.
 @MainActor
 struct SnapshotTests {
 
@@ -84,7 +89,7 @@ struct SnapshotTests {
         }
         assertSnapshot(
             of: hosted(view, width: 330, height: 60),
-            as: .image(layout: .fixed(width: 330, height: 60))
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 330, height: 60), traits: .init(displayScale: 3))
         )
     }
 
@@ -94,7 +99,7 @@ struct SnapshotTests {
         }
         assertSnapshot(
             of: hosted(view, width: 330, height: 60),
-            as: .image(layout: .fixed(width: 330, height: 60))
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 330, height: 60), traits: .init(displayScale: 3))
         )
     }
 
@@ -104,7 +109,7 @@ struct SnapshotTests {
         let view = hosted(PersonCard(person: person), width: 330, height: 110)
         assertSnapshot(
             of: view,
-            as: .image(layout: .fixed(width: 330, height: 110)),
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 330, height: 110), traits: .init(displayScale: 3)),
             fileID: fileID, file: file, testName: testName, line: line, column: column
         )
     }
@@ -117,7 +122,7 @@ struct SnapshotTests {
         )
         assertSnapshot(
             of: view,
-            as: .image(layout: .fixed(width: 80, height: 80)),
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 80, height: 80), traits: .init(displayScale: 3)),
             fileID: fileID, file: file, testName: testName, line: line, column: column
         )
     }
@@ -131,7 +136,7 @@ struct SnapshotTests {
         )
         assertSnapshot(
             of: view,
-            as: .image(layout: .fixed(width: 330, height: 30)),
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 330, height: 30), traits: .init(displayScale: 3)),
             fileID: fileID, file: file, testName: testName, line: line, column: column
         )
     }

@@ -121,8 +121,8 @@ struct AccentSignature {
     )
 }
 
-func personAccent(for person: Person) -> AccentSignature {
-    let comps = person.wakeComponents
+func personAccent(for person: Person, now: Date = Date()) -> AccentSignature {
+    let comps = person.resolvedWake(now: now)
     let hour = Double(comps.hour) + Double(comps.minute) / 60.0
 
     switch hour {
