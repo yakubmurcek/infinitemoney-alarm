@@ -235,6 +235,32 @@ actor AlarmService {
         }
     }
 
+    /// `AlarmPresentation.Alert`'s `stopButton` was deprecated in iOS 26.1 and is
+    /// ignored from that release on — the system draws its own Stop button, so any
+    /// text, colour or icon passed to it is silently discarded. The initializer
+    /// that takes one is still the only one available on iOS 26.0, which is the
+    /// deployment target, so both paths are kept rather than dropping the button
+    /// there. No warning fires either way, because the target is 26.0.
+    static func makeAlert(
+        title: LocalizedStringResource,
+        secondaryButton: AlarmButton? = nil,
+        secondaryButtonBehavior: AlarmPresentation.Alert.SecondaryButtonBehavior? = nil
+    ) -> AlarmPresentation.Alert {
+        if #available(iOS 26.1, *) {
+            return AlarmPresentation.Alert(
+                title: title,
+                secondaryButton: secondaryButton,
+                secondaryButtonBehavior: secondaryButtonBehavior
+            )
+        }
+        return AlarmPresentation.Alert(
+            title: title,
+            stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill"),
+            secondaryButton: secondaryButton,
+            secondaryButtonBehavior: secondaryButtonBehavior
+        )
+    }
+
     private static func makeConfiguration(
         for person: Person,
         wake: ResolvedWake
@@ -242,14 +268,8 @@ actor AlarmService {
         let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
         let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: .never))
 
-        let stopButton = AlarmButton(
-            text: "Stop",
-            textColor: .white,
-            systemImageName: "stop.fill"
-        )
-
         let title: LocalizedStringResource = "Wake up like \(person.name)"
-        let alert = AlarmPresentation.Alert(title: title, stopButton: stopButton)
+        let alert = makeAlert(title: title)
 
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert),
