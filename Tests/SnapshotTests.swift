@@ -8,13 +8,16 @@ import SnapshotTesting
 ///
 /// Animated views (Aurora, PulsingStar, MeshGradient backgrounds, parallax)
 /// are intentionally excluded — they render a different frame each run.
-/// To re-record baselines, delete the matching files in `__Snapshots__/`
-/// and run the suite once. Then commit the new images.
+/// To re-record baselines, add `record: .all` to the `assertSnapshot` calls and
+/// run the suite once, then remove it and run again to confirm green. Do NOT
+/// delete the PNGs first: XcodeGen declares everything under `Tests/` as bundle
+/// resources, so a missing file fails the build before any test runs.
 ///
 /// Every assertion pins `displayScale: 3` and compares with
 /// `perceptualPrecision: 0.98`. Without the pin the baselines only match a @3x
 /// simulator, and byte-exact matching turns a harmless renderer difference into
-/// a red suite.
+/// a red suite. The tolerance absorbs point-release drift, not a major-version
+/// bump — moving the baselines to a new iOS major needs a re-record.
 @MainActor
 struct SnapshotTests {
 

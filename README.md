@@ -17,6 +17,14 @@ open SleepLikeCEO.xcodeproj
 
 Then in Xcode: pick a simulator running iOS 26+, hit ⌘R.
 
+> **Verify alarms on a device, not an iOS 27 simulator.** On the iOS 27
+> simulator `AlarmManager.shared.requestAuthorization()` resolves to `.denied`
+> with no dialog ever appearing, so nothing that needs the alarm daemon works —
+> onboarding permission, scheduling, delivery. That is a simulator limitation,
+> not the app: the same build on a cabled iPhone running iOS 27 gets the prompt
+> on the first call. The iOS 26 simulator does present the prompt normally.
+> (Verified in the starter kit on 2026-09-17, Xcode 27.0.)
+
 ## Project layout
 
 - `project.yml` — XcodeGen spec (single source of truth; the `.xcodeproj` is generated)
@@ -34,8 +42,11 @@ xcodebuild test -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO \
   -destination 'platform=iOS Simulator,name=<any iOS 26+ simulator>'
 ```
 
-Snapshot baselines live in `Tests/__Snapshots__/`. To re-record, delete the
-matching files and run the suite once.
+Snapshot baselines live in `Tests/__Snapshots__/`. To re-record, add
+`record: .all` to the `assertSnapshot` calls, run the suite once, then remove it
+and run again to confirm green. Do not delete the PNGs first — XcodeGen declares
+everything under `Tests/` as bundle resources, so a missing file fails the build
+before any test runs.
 
 ## Adding more people
 
