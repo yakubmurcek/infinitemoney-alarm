@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import UIKit
 import SnapshotTesting
 @testable import SleepLikeCEO
 
@@ -63,6 +64,19 @@ struct SnapshotTests {
 
     @Test func accentMoonBadgeSparkleForDynamic() {
         assertBadge(for: makePerson(wakeTime: "00:00", offset: 5))
+    }
+
+    // MARK: - PersonAvatar with a portrait (list + detail sizes)
+    //
+    // Without a portrait PersonAvatar renders AccentMoonBadge, which the badge
+    // snapshots above already cover.
+
+    @Test func personAvatarPortraitList() {
+        assertAvatar(size: 48, accent: roseAccent())
+    }
+
+    @Test func personAvatarPortraitDetail() {
+        assertAvatar(size: 92, accent: violetAccent())
     }
 
     // MARK: - HourBar at four progress positions
@@ -128,6 +142,36 @@ struct SnapshotTests {
             as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 80, height: 80), traits: .init(displayScale: 3)),
             fileID: fileID, file: file, testName: testName, line: line, column: column
         )
+    }
+
+    private func assertAvatar(size: CGFloat, accent: AccentSignature, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {
+        let person = makePerson(wakeTime: "05:00")
+        let view = hosted(
+            PersonAvatar(person: person, accent: accent, size: size, image: stubPortrait()),
+            width: 120,
+            height: 120
+        )
+        assertSnapshot(
+            of: view,
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 120, height: 120), traits: .init(displayScale: 3)),
+            fileID: fileID, file: file, testName: testName, line: line, column: column
+        )
+    }
+
+    /// A head-and-shoulders silhouette on a transparent background, the same
+    /// framing the real portraits use, so the crop and glow are exercised
+    /// without depending on which avatars are bundled.
+    private func stubPortrait() -> UIImage {
+        let side: CGFloat = 384
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            UIColor(white: 0.85, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 122, y: 60, width: 140, height: 170)).fill()
+            UIColor(white: 0.35, alpha: 1).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 52, y: 250, width: 280, height: 200), cornerRadius: 110).fill()
+        }
     }
 
     private func assertHourBar(wakeFrac: Double, accent: AccentSignature, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {
