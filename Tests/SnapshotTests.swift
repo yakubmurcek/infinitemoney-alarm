@@ -131,9 +131,13 @@ struct SnapshotTests {
         )
     }
 
+    /// Resolves the accent at a fixed instant. A dynamic-offset person's band
+    /// follows the clock, so resolving against `Date()` made the sparkle
+    /// baseline (recorded in the peach band) fail whenever the suite ran
+    /// before 07:00 or so. 10:00 + any small offset stays peach.
     private func assertBadge(for person: Person, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {
         let view = hosted(
-            AccentMoonBadge(accent: personAccent(for: person), person: person),
+            AccentMoonBadge(accent: personAccent(for: person, now: Self.fixedMorning), person: person),
             width: 80,
             height: 80
         )
@@ -210,6 +214,13 @@ struct SnapshotTests {
             dynamicOffsetMinutes: offset
         )
     }
+
+    private static let fixedMorning: Date = {
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 1
+        comps.hour = 10; comps.minute = 0
+        return Calendar.current.date(from: comps)!
+    }()
 
     private func violetAccent() -> AccentSignature { personAccent(for: makePerson(wakeTime: "02:00")) }
     private func roseAccent() -> AccentSignature { personAccent(for: makePerson(wakeTime: "04:30")) }
