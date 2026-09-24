@@ -663,6 +663,13 @@ struct AlarmPanel: View {
         }
         .padding(.horizontal, 18)
         .glassSurface(cornerRadius: 18, materialOpacity: 0.5, borderOpacity: 0.12)
+        // Solid like the CTA's coal fill. The panel is always on screen
+        // and the scroll content passes under it, so plain glass let the
+        // quote text read through the switch.
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.nebulaCoal)
+        )
         .animation(.spring(response: 0.50, dampingFraction: 0.85), value: alarm)
     }
 }
