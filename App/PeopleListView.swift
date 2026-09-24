@@ -13,6 +13,11 @@ struct PeopleListView: View {
     /// user comes back from a detail screen.
     @State private var now = Date()
     private let clock = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
+    /// Scheduled alarms by id, so each card can say whether it is on. Without
+    /// this, an alarm set on one detail screen was invisible from the list, and
+    /// setting a second person quietly stacked a second alarm.
+    @State private var alarms: [UUID: AlarmSnapshot] = [:]
+    @Environment(\.scenePhase) private var scenePhase
 
     private var filteredPeople: [Person] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -54,7 +59,11 @@ struct PeopleListView: View {
                             } else {
                                 ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
                                     NavigationLink(value: person) {
-                                        PersonCard(person: person, now: now)
+                                        PersonCard(
+                                            person: person,
+                                            now: now,
+                                            alarm: alarms[AlarmService.alarmID(for: person)]
+                                        )
                                     }
                                     .buttonStyle(PressStyle())
                                     .opacity(hasAppeared ? 1 : 0)
@@ -81,9 +90,26 @@ struct PeopleListView: View {
             .task {
                 if !hasAppeared { hasAppeared = true }
             }
-            .onAppear { now = Date() }
-            .onReceive(clock) { now = $0 }
+            .onAppear {
+                now = Date()
+                Task { await refreshAlarms() }
+            }
+            .onReceive(clock) {
+                now = $0
+                Task { await refreshAlarms() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await refreshAlarms() } }
+            }
         }
+    }
+}
+
+extension PeopleListView {
+    /// A failed lookup keeps the markers already shown rather than clearing them.
+    private func refreshAlarms() async {
+        guard let latest = await AlarmService.shared.scheduledAlarms() else { return }
+        if latest != alarms { withAnimation(.easeOut(duration: 0.25)) { alarms = latest } }
     }
 }
 
@@ -167,6 +193,8 @@ struct PersonCard: View {
     /// Instant the wake time is resolved against. Defaults to now so previews
     /// and snapshot tests stay one-liners; the list passes its ticking clock.
     var now: Date = Date()
+    /// This person's scheduled alarm, if any.
+    var alarm: AlarmSnapshot? = nil
 
     private var wake: ResolvedWake { person.resolvedWake(now: now) }
     private var accent: AccentSignature { personAccent(for: person, now: now) }
@@ -197,10 +225,23 @@ struct PersonCard: View {
                     Text(wake.display)
                         .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
                         .foregroundStyle(accent.primary)
-                    Text("WAKE")
-                        .font(.system(size: 10, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.40))
-                        .tracking(1.6)
+                    if let alarm {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bell.fill")
+                                .font(.system(size: 8, weight: .semibold))
+                            Text(alarm.repeats ? "DAILY" : "ON")
+                                .font(.system(size: 10, design: .rounded).weight(.semibold))
+                                .tracking(1.6)
+                        }
+                        .foregroundStyle(accent.primary.opacity(0.85))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(alarm.repeats ? "Alarm on, every day" : "Alarm on")
+                    } else {
+                        Text("WAKE")
+                            .font(.system(size: 10, design: .rounded).weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.40))
+                            .tracking(1.6)
+                    }
                 }
             }
 
@@ -223,7 +264,7 @@ struct PersonCard: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(accent.glow.opacity(0.18), lineWidth: 1)
+                .strokeBorder(accent.glow.opacity(alarm == nil ? 0.18 : 0.55), lineWidth: 1)
                 .blendMode(.plusLighter)
         )
     }

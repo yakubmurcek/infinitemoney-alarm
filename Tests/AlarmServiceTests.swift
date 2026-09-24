@@ -321,17 +321,75 @@ final class AlarmServiceTests: XCTestCase {
     // MARK: - Alarm state lookup and removal
 
     func testAlarmStateReportsSetWhenIdMatches() async {
+        let snapshot = AlarmSnapshot(
+            id: AlarmService.alarmID(for: makePerson()),
+            hour: 4,
+            minute: 30,
+            repeats: true
+        )
         let service = AlarmService(
             ops: AlarmOperations(
                 cancel: { _ in },
                 schedule: { _, _ in },
-                fetchAll: { [AlarmSnapshot(id: AlarmService.alarmID(for: self.makePerson()))] }
+                fetchAll: { [snapshot] }
             ),
             provideAuthState: { .authorized }
         )
 
         let state = await service.alarmState(for: makePerson())
-        XCTAssertEqual(state, .set)
+        XCTAssertEqual(state, .set(snapshot), "The state carries the alarm's time and recurrence")
+    }
+
+    // MARK: - Every alarm at once (the list's "alarm on" markers)
+
+    func testScheduledAlarmsAreKeyedById() async {
+        let a = AlarmSnapshot(id: UUID(), hour: 4, minute: 0)
+        let b = AlarmSnapshot(id: UUID(), hour: 5, minute: 30, repeats: true)
+        let service = AlarmService(
+            ops: AlarmOperations(cancel: { _ in }, schedule: { _, _ in }, fetchAll: { [a, b] }),
+            provideAuthState: { .authorized }
+        )
+
+        let alarms = await service.scheduledAlarms()
+        XCTAssertEqual(alarms, [a.id: a, b.id: b])
+    }
+
+    /// `nil`, not an empty map: an empty map would clear every marker in the
+    /// list on a transient daemon error.
+    func testScheduledAlarmsIsNilWhenLookupFails() async {
+        let service = AlarmService(
+            ops: AlarmOperations(
+                cancel: { _ in },
+                schedule: { _, _ in },
+                fetchAll: { throw TestScheduleError.transient }
+            ),
+            provideAuthState: { .authorized }
+        )
+
+        let alarms = await service.scheduledAlarms()
+        XCTAssertNil(alarms)
+    }
+
+    // MARK: - Daily repeat
+
+    func testDailyScheduleRepeatsEveryWeekday() {
+        let wake = ResolvedWake(hour: 4, minute: 30, display: "04:30")
+        guard case .relative(let relative) = AlarmService.makeSchedule(wake: wake, repeatsDaily: true) else {
+            return XCTFail("Expected a relative schedule")
+        }
+        XCTAssertEqual(relative.time, .init(hour: 4, minute: 30))
+        guard case .weekly(let days) = relative.repeats else {
+            return XCTFail("Expected a weekly recurrence")
+        }
+        XCTAssertEqual(Set(days), [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday])
+    }
+
+    func testOneShotScheduleNeverRepeats() {
+        let wake = ResolvedWake(hour: 4, minute: 30, display: "04:30")
+        XCTAssertEqual(
+            AlarmService.makeSchedule(wake: wake, repeatsDaily: false),
+            .relative(.init(time: .init(hour: 4, minute: 30), repeats: .never))
+        )
     }
 
     func testAlarmStateReportsNotSetWhenAbsent() async {
