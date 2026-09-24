@@ -35,7 +35,10 @@ targets:
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         LSRequiresIPhoneOS: true
-        UILaunchScreen: {}
+        # Paints the launch in the app's darkest nebula tone (`nebulaVoid`).
+        # An empty dict gave a white launch screen before the dark UI.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSAlarmKitUsageDescription: "Schedule wake-up alarms based on famous CEOs' daily routines."
