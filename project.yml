@@ -9,6 +9,14 @@ packages:
     url: https://github.com/pointfreeco/swift-snapshot-testing
     from: 1.17.0
 schemes:
+  AppStoreScreenshots:
+    build:
+      targets:
+        SleepLikeCEO: all
+        SleepLikeCEOUITests: [test]
+    test:
+      targets:
+        - SleepLikeCEOUITests
   SleepLikeCEO:
     build:
       targets:
@@ -56,6 +64,20 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: NRWTN5E936
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+  SleepLikeCEOUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: SleepLikeCEO
+    settings:
+      base:
+        SWIFT_VERSION: "5.10"
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SleepLikeCEO
   SleepLikeCEOTests:
     type: bundle.unit-test
     platform: iOS
