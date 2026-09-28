@@ -36,13 +36,29 @@ extension Person {
             let data = try Data(contentsOf: url)
             let decoded = try JSONDecoder().decode([Person].self, from: data)
             #if DEBUG
-            return decoded
+            return inWakeOrder(decoded)
             #else
-            return decoded.filter { $0.dynamicOffsetMinutes == nil }
+            return inWakeOrder(decoded.filter { $0.dynamicOffsetMinutes == nil })
             #endif
         } catch {
             personLog.error("Failed to load people.json: \(String(describing: error), privacy: .public)")
             return []
+        }
+    }
+
+    /// Earliest riser first, which is how the list reads. Sorting here rather
+    /// than trusting the file order: `people.json` had Indra Nooyi (04:00)
+    /// below Bob Iger (04:15). Dynamic entries have no fixed time and stay
+    /// pinned on top; ties keep their file order (the sort is stable).
+    static func inWakeOrder(_ people: [Person]) -> [Person] {
+        people.sorted { a, b in
+            switch (a.dynamicOffsetMinutes != nil, b.dynamicOffsetMinutes != nil) {
+            case (true, false): return true
+            case (false, true): return false
+            default:
+                let wa = parseHHMM(a.wakeTime), wb = parseHHMM(b.wakeTime)
+                return wa.hour * 60 + wa.minute < wb.hour * 60 + wb.minute
+            }
         }
     }
 

@@ -172,6 +172,22 @@ struct PersonTests {
         }
     }
 
+    // MARK: - List order
+
+    @Test func listIsInWakeOrderWithDynamicEntriesPinnedFirst() {
+        let people = [
+            makePerson(id: "iger", wakeTime: "04:15"),
+            makePerson(id: "nooyi", wakeTime: "04:00"),
+            makePerson(id: "gates", wakeTime: "07:00"),
+            makePerson(id: "test", wakeTime: "00:00", offset: 2),
+            makePerson(id: "bezos", wakeTime: "07:00"),
+            makePerson(id: "cook", wakeTime: "03:45"),
+        ]
+        let ids = Person.inWakeOrder(people).map(\.id)
+        // Equal times keep their file order: gates before bezos.
+        #expect(ids == ["test", "cook", "nooyi", "iger", "gates", "bezos"])
+    }
+
     // MARK: - Dynamic offset resolves against the caller's clock
 
     /// Regression test for a stale list: the wake label was computed once at
@@ -219,12 +235,13 @@ struct PersonTests {
     // MARK: - Helper
 
     private func makePerson(
+        id: String = "test",
         wakeTime: String,
         sleepTime: String = "22:00",
         offset: Int? = nil
     ) -> Person {
         Person(
-            id: "test",
+            id: id,
             name: "Test",
             role: "Tester",
             wakeTime: wakeTime,
