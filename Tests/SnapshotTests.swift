@@ -40,6 +40,27 @@ struct SnapshotTests {
         assertCard(makePerson(wakeTime: "07:30", name: "Reid Hoffman", role: "Co-founder, LinkedIn"))
     }
 
+    /// A card whose person has a daily alarm: bell + DAILY, brighter rim.
+    @Test func personCardAlarmDaily() {
+        let person = makePerson(wakeTime: "04:30", name: "Tim Cook", role: "CEO, Apple")
+        let alarm = AlarmSnapshot(id: AlarmService.alarmID(for: person), hour: 4, minute: 30, repeats: true)
+        let view = hosted(PersonCard(person: person, alarm: alarm), width: 330, height: 110)
+        assertSnapshot(
+            of: view,
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 330, height: 110), traits: .init(displayScale: 3))
+        )
+    }
+
+    // MARK: - AlarmPanel (detail screen, above the CTA)
+
+    @Test func alarmPanelWithoutAlarm() {
+        assertPanel(alarm: nil, repeatsDaily: false)
+    }
+
+    @Test func alarmPanelWithDailyAlarm() {
+        assertPanel(alarm: AlarmSnapshot(id: UUID(), hour: 4, minute: 30, repeats: true), repeatsDaily: true)
+    }
+
     // Note: no snapshot for dynamic-offset Person cards — `displayWakeTime`
     // shifts every minute, so the rendered time isn't deterministic. The
     // sparkle-vs-moon icon swap is covered by accentMoonBadgeSparkleForDynamic.
@@ -176,6 +197,33 @@ struct SnapshotTests {
             UIColor(white: 0.35, alpha: 1).setFill()
             UIBezierPath(roundedRect: CGRect(x: 52, y: 250, width: 280, height: 200), cornerRadius: 110).fill()
         }
+    }
+
+    /// The countdown resolves against 01:50, so a 04:30 alarm reads "Rings in 2h 40m".
+    private func assertPanel(alarm: AlarmSnapshot?, repeatsDaily: Bool, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 1
+        comps.hour = 1; comps.minute = 50
+        let now = Calendar.current.date(from: comps)!
+        let view = hosted(
+            AlarmPanel(
+                alarm: alarm,
+                now: now,
+                repeatsDaily: .constant(repeatsDaily),
+                isBusy: false,
+                isRemoving: false,
+                accent: roseAccent(),
+                onRemove: {}
+            )
+            .padding(.horizontal, 20),
+            width: 360,
+            height: 120
+        )
+        assertSnapshot(
+            of: view,
+            as: .image(perceptualPrecision: 0.98, layout: .fixed(width: 360, height: 120), traits: .init(displayScale: 3)),
+            fileID: fileID, file: file, testName: testName, line: line, column: column
+        )
     }
 
     private func assertHourBar(wakeFrac: Double, accent: AccentSignature, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {

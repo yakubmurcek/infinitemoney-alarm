@@ -1,0 +1,58 @@
+import Foundation
+import Testing
+@testable import SleepLikeCEO
+
+struct AlarmSnapshotTests {
+
+    // MARK: - nextRing
+
+    @Test func ringsLaterTodayWhenTheTimeIsStillAhead() throws {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 3, minute: 45)
+        let ring = try #require(alarm.nextRing(after: at(1, 5)))
+        #expect(ring == at(3, 45))
+    }
+
+    @Test func ringsTomorrowWhenTheTimeHasPassed() throws {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 3, minute: 45)
+        let ring = try #require(alarm.nextRing(after: at(22, 0)))
+        #expect(ring == at(3, 45, dayOffset: 1))
+    }
+
+    @Test func noRingWithoutAWallClockTime() {
+        #expect(AlarmSnapshot(id: UUID()).nextRing(after: at(1, 0)) == nil)
+        #expect(AlarmSnapshot(id: UUID()).countdownText(now: at(1, 0)) == nil)
+    }
+
+    // MARK: - countdownText
+
+    @Test func countdownShowsHoursAndMinutes() {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 3, minute: 45)
+        #expect(alarm.countdownText(now: at(1, 5)) == "Rings in 2h 40m")
+    }
+
+    @Test func countdownDropsZeroMinutes() {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 5, minute: 0)
+        #expect(alarm.countdownText(now: at(22, 0)) == "Rings in 7h")
+    }
+
+    @Test func countdownUnderAnHourShowsMinutesOnly() {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 6, minute: 30)
+        #expect(alarm.countdownText(now: at(6, 5)) == "Rings in 25m")
+    }
+
+    /// Rounds up, so an alarm seconds away never reads "Rings in 0m".
+    @Test func countdownRoundsPartialMinutesUp() {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 6, minute: 30)
+        #expect(alarm.countdownText(now: at(6, 29, second: 30)) == "Rings in 1m")
+        #expect(alarm.countdownText(now: at(6, 0, second: 1)) == "Rings in 30m")
+    }
+
+    // MARK: - Helper
+
+    private func at(_ hour: Int, _ minute: Int, second: Int = 0, dayOffset: Int = 0) -> Date {
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 10 + dayOffset
+        comps.hour = hour; comps.minute = minute; comps.second = second
+        return Calendar.current.date(from: comps)!
+    }
+}

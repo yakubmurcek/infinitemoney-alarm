@@ -80,5 +80,7 @@ needs a re-record.
 - Alarm permission is requested during onboarding and again on first schedule. The Info.plist already includes `NSAlarmKitUsageDescription`.
 - Alarms ring through silent mode and Focus, like the system Clock app.
 - A scheduled alarm can be replaced (tap the wake button again) or removed from the person's detail screen.
+- Alarms ring once by default. "Repeat every day" on the detail screen makes them daily; the last choice is remembered, and flipping it while an alarm is set changes that alarm right away.
+- The list marks each person with an alarm (bell + ON or DAILY), and the detail screen counts down to the next ring.
 - `PrivacyInfo.xcprivacy` declares the app's only required-reason API (UserDefaults, reason CA92.1) — required for App Store uploads since May 2024.
 - Reported wake/sleep times come from public interviews. They are estimates, not lab data.

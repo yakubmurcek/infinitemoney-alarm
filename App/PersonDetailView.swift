@@ -16,6 +16,10 @@ struct PersonDetailView: View {
     @State private var needsSettingsLink = false
     @State private var statusDismissTask: Task<Void, Never>?
     @State private var refreshTask: Task<Void, Never>?
+    /// What the switch shows: the scheduled alarm's own recurrence when there
+    /// is one, otherwise the last choice (`prefersDaily`).
+    @State private var repeatsDaily = false
+    @AppStorage(DefaultsKey.repeatsDaily) private var prefersDaily = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// Re-reads the alarm state while this screen is open. Without it the
@@ -34,20 +38,32 @@ struct PersonDetailView: View {
 
     private var accent: AccentSignature { personAccent(for: person, now: now) }
 
-    /// The bottom stack floats over the scroll view, so the scroll content
-    /// has to reserve room for whatever is actually in that stack. A fixed
-    /// inset sized for the CTA alone let the status pill and the Remove row
-    /// land on top of the last card on the screen.
-    private var bottomInset: CGFloat {
-        var inset: CGFloat = person.source == nil ? 172 : 180
-        if status != nil { inset += 52 }
-        if needsSettingsLink { inset += 50 }
-        if alarmState == .set { inset += 58 }
-        return inset
+    private var scheduledAlarm: AlarmSnapshot? {
+        if case .set(let alarm) = alarmState { return alarm }
+        return nil
+    }
+
+    /// The switch's setter runs only on a user flip, never when the view syncs
+    /// `repeatsDaily` from the real alarm, so syncing can't trigger a reschedule.
+    /// Flipping it while an alarm is set applies to that alarm right away: the
+    /// panel describes the alarm, so it must not show a choice the alarm
+    /// doesn't have.
+    private var repeatBinding: Binding<Bool> {
+        Binding(
+            get: { repeatsDaily },
+            set: { newValue in
+                repeatsDaily = newValue
+                prefersDaily = newValue
+                if alarmState.isSet {
+                    scheduleTask?.cancel()
+                    scheduleTask = Task { await schedule() }
+                }
+            }
+        )
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             DetailNebulaBackground(accent: accent)
 
             ScrollView {
@@ -67,79 +83,27 @@ struct PersonDetailView: View {
                     }
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, bottomInset)
+                // Room for the source line to clear the bar's fade. The bar's
+                // own height is reserved by `safeAreaInset`, which tracks it as
+                // rows come and go and as Dynamic Type grows it — a hand-summed
+                // inset per row drifted from the real height.
+                .padding(.bottom, 56)
                 .opacity(contentOpacity)
             }
             .scrollIndicators(.hidden)
-
-            VStack(spacing: 12) {
-                if let status {
-                    StatusPill(text: status)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                if needsSettingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(destination: url) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "gearshape.fill")
-                                .font(.system(size: 11))
-                            Text("Open Settings")
-                                .font(.system(.footnote, design: .rounded).weight(.medium))
-                        }
-                        .foregroundStyle(.white.opacity(0.88))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .glassSurface(cornerRadius: 18, materialOpacity: 0.65, borderOpacity: 0.18)
-                    }
-                    .accessibilityHint("Opens iOS Settings to allow alarms")
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                if alarmState == .set {
-                    AlarmSetRow(isRemoving: isRemoving) {
-                        removeTask = Task { await removeAlarm() }
-                    }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                AlarmCTA(
-                    time: wake.display,
-                    isScheduling: isScheduling,
-                    accent: accent,
-                    action: {
-                        scheduleTask?.cancel()
-                        scheduleTask = Task { await schedule() }
-                    }
-                )
-                .disabled(isRemoving)
-            }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 18)
-            .background(
-                // The gradient fills the whole background region, safe area
-                // included. Pinning a fixed-height gradient to the bottom of
-                // the bar left the home-indicator strip unpainted, so the
-                // nebula showed through as a lighter band under the CTA — and
-                // the band grew when the Alarm set row appeared.
-                LinearGradient(
-                    colors: [.clear, Color.black.opacity(0.35), Color.black.opacity(0.55)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .allowsHitTesting(false)
-                .ignoresSafeArea(edges: .bottom)
-            )
-            .sensoryFeedback(.success, trigger: scheduleSuccessCount)
+            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
+            repeatsDaily = prefersDaily
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
         .task {
             alarmState = await AlarmService.shared.alarmState(for: person)
+            if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
         }
         .onReceive(stateClock) { _ in
             now = Date()
@@ -164,6 +128,71 @@ struct PersonDetailView: View {
         }
     }
 
+    private var bottomBar: some View {
+        VStack(spacing: 12) {
+            if let status {
+                StatusPill(text: status)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            if needsSettingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(destination: url) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 11))
+                        Text("Open Settings")
+                            .font(.system(.footnote, design: .rounded).weight(.medium))
+                    }
+                    .foregroundStyle(.white.opacity(0.88))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .glassSurface(cornerRadius: 18, materialOpacity: 0.65, borderOpacity: 0.18)
+                }
+                .accessibilityHint("Opens iOS Settings to allow alarms")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            AlarmPanel(
+                alarm: scheduledAlarm,
+                now: now,
+                repeatsDaily: repeatBinding,
+                isBusy: isScheduling || isRemoving,
+                isRemoving: isRemoving,
+                accent: accent,
+                onRemove: { removeTask = Task { await removeAlarm() } }
+            )
+
+            AlarmCTA(
+                time: wake.display,
+                isScheduling: isScheduling,
+                accent: accent,
+                action: {
+                    scheduleTask?.cancel()
+                    scheduleTask = Task { await schedule() }
+                }
+            )
+            .disabled(isRemoving)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 24)
+        .padding(.bottom, 18)
+        .background(
+            // The gradient fills the whole background region, safe area
+            // included. Pinning a fixed-height gradient to the bottom of
+            // the bar left the home-indicator strip unpainted, so the
+            // nebula showed through as a lighter band under the CTA — and
+            // the band grew when the Alarm set row appeared.
+            LinearGradient(
+                colors: [.clear, Color.black.opacity(0.35), Color.black.opacity(0.55)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+            .ignoresSafeArea(edges: .bottom)
+        )
+        .sensoryFeedback(.success, trigger: scheduleSuccessCount)
+    }
+
     /// Polls the real alarm state. Skipped while a schedule or remove is in
     /// flight so a poll cannot overwrite the result of the user's own action,
     /// and `.unknown` is discarded rather than shown — a failed lookup is not
@@ -177,6 +206,7 @@ struct PersonDetailView: View {
             guard state != .unknown, state != alarmState else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 alarmState = state
+                if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
                 if state == .notSet {
                     statusDismissTask?.cancel()
                     status = nil
@@ -216,12 +246,13 @@ struct PersonDetailView: View {
                 showStatus("Alarm removed")
             case .set:
                 // Cancel failed; the alarm is still scheduled.
-                alarmState = .set
+                alarmState = state
                 showStatus("Couldn't remove the alarm. Try again.", sticky: true)
             case .unknown:
                 // Couldn't confirm removal — keep claiming the alarm exists
                 // rather than silently hiding it. An alarm app over-reports.
-                alarmState = .set
+                // `alarmState` is left as it was: Remove is only offered while
+                // it is `.set`.
                 showStatus("Couldn't confirm the alarm state. Try again.", sticky: true)
             }
         }
@@ -234,13 +265,21 @@ struct PersonDetailView: View {
         // cannot name three different minutes.
         now = Date()
         let resolved = person.resolvedWake(now: now)
+        let daily = repeatsDaily
         do {
-            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved)
+            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
-                showStatus("Alarm set for \(resolved.display)")
+                showStatus(daily
+                    ? "Alarm set for \(resolved.display), every day"
+                    : "Alarm set for \(resolved.display)")
                 needsSettingsLink = false
-                alarmState = .set
+                alarmState = .set(AlarmSnapshot(
+                    id: AlarmService.alarmID(for: person),
+                    hour: resolved.hour,
+                    minute: resolved.minute,
+                    repeats: daily
+                ))
             }
             scheduleSuccessCount += 1
         } catch is CancellationError {
@@ -261,7 +300,12 @@ struct PersonDetailView: View {
             // failing — re-query so the row never claims more than is true.
             let state = await AlarmService.shared.alarmState(for: person)
             guard !Task.isCancelled else { return }
-            withAnimation { alarmState = state }
+            withAnimation {
+                alarmState = state
+                // A failed flip of the switch may leave the old alarm in place;
+                // the switch must show what that alarm actually does.
+                if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
+            }
         }
     }
 }
@@ -553,37 +597,80 @@ private struct SourceLine: View {
 
 // MARK: - CTA
 
-/// Compact confirmation row shown while this person's alarm is scheduled.
-private struct AlarmSetRow: View {
+/// One glass panel above the CTA: the scheduled alarm (when there is one) and
+/// the "Repeat every day" switch. Internal, not private, for snapshot tests.
+struct AlarmPanel: View {
+    let alarm: AlarmSnapshot?
+    let now: Date
+    @Binding var repeatsDaily: Bool
+    let isBusy: Bool
     let isRemoving: Bool
+    let accent: AccentSignature
     let onRemove: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "bell.badge.fill")
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.75))
-                .accessibilityHidden(true)
+        VStack(spacing: 0) {
+            if let alarm {
+                HStack(spacing: 8) {
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(accent.primary)
+                        .accessibilityHidden(true)
 
-            Text("Alarm set")
-                .font(.system(.footnote, design: .rounded).weight(.medium))
-                .foregroundStyle(.white.opacity(0.75))
+                    Text(alarm.countdownText(now: now) ?? "Alarm set")
+                        .font(.system(.footnote, design: .rounded).weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.85))
+                        .contentTransition(.numericText())
 
-            Spacer()
+                    Spacer(minLength: 8)
 
-            Button(action: onRemove) {
-                Text(isRemoving ? "Removing…" : "Remove")
-                    .font(.system(.footnote, design: .rounded).weight(.medium))
-                    .foregroundStyle(.white.opacity(0.55))
+                    Button(action: onRemove) {
+                        Text(isRemoving ? "Removing…" : "Remove")
+                            .font(.system(.footnote, design: .rounded).weight(.medium))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    .buttonStyle(PressStyle(scale: 0.96))
+                    .disabled(isBusy)
+                    .accessibilityLabel("Remove alarm")
+                    .accessibilityHint("Cancels this person's scheduled wake-up")
+                }
+                .padding(.vertical, 11)
+                .transition(.opacity)
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(height: 0.5)
             }
-            .buttonStyle(PressStyle(scale: 0.96))
-            .disabled(isRemoving)
-            .accessibilityLabel("Remove alarm")
-            .accessibilityHint("Cancels this person's scheduled wake-up")
+
+            Toggle(isOn: $repeatsDaily) {
+                HStack(spacing: 8) {
+                    Image(systemName: "repeat")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .accessibilityHidden(true)
+                    Text("Repeat every day")
+                        .font(.system(.footnote, design: .rounded).weight(.medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+            }
+            .tint(accent.primary)
+            .disabled(isBusy)
+            .padding(.vertical, 7)
+            .accessibilityHint(alarm == nil
+                ? "Makes the next alarm you set ring every morning"
+                : "Changes this alarm right away")
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 10)
         .glassSurface(cornerRadius: 18, materialOpacity: 0.5, borderOpacity: 0.12)
+        // Solid like the CTA's coal fill. The panel is always on screen
+        // and the scroll content passes under it, so plain glass let the
+        // quote text read through the switch.
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.nebulaCoal)
+        )
+        .animation(.spring(response: 0.50, dampingFraction: 0.85), value: alarm)
     }
 }
 

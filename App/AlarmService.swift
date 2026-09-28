@@ -57,7 +57,7 @@ struct AlarmOperations {
             _ = try await AlarmManager.shared.schedule(id: $0, configuration: $1)
         },
         fetchAll: {
-            try AlarmManager.shared.alarms.map { AlarmSnapshot(id: $0.id) }
+            try AlarmManager.shared.alarms.map(AlarmSnapshot.init)
         }
     )
 }
@@ -65,14 +65,60 @@ struct AlarmOperations {
 /// The subset of `AlarmKit.Alarm` the app needs for state checks.
 struct AlarmSnapshot: Equatable, Sendable {
     let id: UUID
+    /// Wall-clock time of a relative schedule; `nil` for any other schedule.
+    var hour: Int? = nil
+    var minute: Int? = nil
+    /// Whether the schedule recurs. The app only ever schedules every day of
+    /// the week, so any recurrence reads as "daily".
+    var repeats = false
+
+    /// The next moment this alarm rings after `now`, or `nil` when it has no
+    /// wall-clock time.
+    func nextRing(after now: Date, calendar: Calendar = .current) -> Date? {
+        guard let hour, let minute else { return nil }
+        return calendar.nextDate(
+            after: now,
+            matching: DateComponents(hour: hour, minute: minute, second: 0),
+            matchingPolicy: .nextTime
+        )
+    }
+
+    /// "Rings in 2h 40m", the way the Clock app confirms an alarm. Rounds up
+    /// so an alarm 30 seconds out never reads as "0m".
+    func countdownText(now: Date, calendar: Calendar = .current) -> String? {
+        guard let ring = nextRing(after: now, calendar: calendar) else { return nil }
+        let minutes = Int((ring.timeIntervalSince(now) / 60).rounded(.up))
+        let h = minutes / 60, m = minutes % 60
+        switch (h, m) {
+        case (0, _): return "Rings in \(max(m, 1))m"
+        case (_, 0): return "Rings in \(h)h"
+        default: return "Rings in \(h)h \(m)m"
+        }
+    }
+}
+
+extension AlarmSnapshot {
+    init(_ alarm: Alarm) {
+        self.id = alarm.id
+        if case .relative(let relative)? = alarm.schedule {
+            self.hour = relative.time.hour
+            self.minute = relative.time.minute
+            self.repeats = relative.repeats != .never
+        }
+    }
 }
 
 /// Whether a person currently has an alarm scheduled. `unknown` covers a
 /// failed lookup — the UI treats it as "don't claim either way".
 enum AlarmSetState: Equatable {
-    case set
+    case set(AlarmSnapshot)
     case notSet
     case unknown
+
+    var isSet: Bool {
+        if case .set = self { return true }
+        return false
+    }
 }
 
 actor AlarmService {
@@ -130,14 +176,19 @@ actor AlarmService {
         return outcome
     }
 
-    /// Replaces any existing alarm for `person` with one at `wake`.
+    /// Replaces any existing alarm for `person` with one at `wake`, ringing
+    /// once or every day.
     ///
     /// The destructive cancel and the replacement schedule deliberately run as
     /// ONE uncancelled unit inside an unstructured task: caller cancellation
     /// cannot land between them and leave zero alarms behind. If the first schedule
     /// fails after the old alarm was already removed (transient daemon error),
     /// one automatic retry runs before surfacing the failure.
-    func scheduleWakeAlarm(for person: Person, at resolved: ResolvedWake? = nil) async throws {
+    func scheduleWakeAlarm(
+        for person: Person,
+        at resolved: ResolvedWake? = nil,
+        repeatsDaily: Bool = false
+    ) async throws {
         switch await requestAuthorization() {
         case .authorized:
             break
@@ -149,7 +200,7 @@ actor AlarmService {
 
         let wake = resolved ?? person.resolvedWake()
         let id = Self.alarmID(for: person)
-        let config = Self.makeConfiguration(for: person, wake: wake)
+        let config = Self.makeConfiguration(for: person, wake: wake, repeatsDaily: repeatsDaily)
 
         let outcome = await performReplace(id: id, config: config, personName: person.name)
         if let failure = outcome {
@@ -171,10 +222,23 @@ actor AlarmService {
         let id = Self.alarmID(for: person)
         do {
             let alarms = try ops.fetchAll()
-            return alarms.contains { $0.id == id } ? .set : .notSet
+            return alarms.first { $0.id == id }.map(AlarmSetState.set) ?? .notSet
         } catch {
             alarmLog.warning("alarm lookup failed for \(id.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
             return .unknown
+        }
+    }
+
+    /// Every scheduled alarm keyed by id, for screens that show several people
+    /// at once. `nil` when the lookup fails, so callers keep what they had
+    /// instead of wiping every "alarm on" marker on a transient error.
+    func scheduledAlarms() async -> [UUID: AlarmSnapshot]? {
+        do {
+            let alarms = try ops.fetchAll()
+            return Dictionary(alarms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        } catch {
+            alarmLog.warning("alarm list lookup failed: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
@@ -191,7 +255,7 @@ actor AlarmService {
             alarmLog.info("remove cancel failed for \(id.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
         }
         let state = await alarmState(for: person)
-        if state == .set {
+        if state.isSet {
             alarmLog.fault("remove FAILED — alarm \(id.uuidString, privacy: .public) still scheduled")
         }
         return state
@@ -261,12 +325,21 @@ actor AlarmService {
         )
     }
 
+    /// A wall-clock schedule at the wake time. Daily means all seven weekdays.
+    static func makeSchedule(wake: ResolvedWake, repeatsDaily: Bool) -> Alarm.Schedule {
+        let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
+        let repeats: Alarm.Schedule.Relative.Recurrence = repeatsDaily
+            ? .weekly([.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday])
+            : .never
+        return .relative(.init(time: time, repeats: repeats))
+    }
+
     private static func makeConfiguration(
         for person: Person,
-        wake: ResolvedWake
+        wake: ResolvedWake,
+        repeatsDaily: Bool
     ) -> AlarmManager.AlarmConfiguration<CEOMetadata> {
-        let time = Alarm.Schedule.Relative.Time(hour: wake.hour, minute: wake.minute)
-        let schedule: Alarm.Schedule = .relative(.init(time: time, repeats: .never))
+        let schedule = makeSchedule(wake: wake, repeatsDaily: repeatsDaily)
 
         let title: LocalizedStringResource = "Wake up like \(person.name)"
         let alert = makeAlert(title: title)

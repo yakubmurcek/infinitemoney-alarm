@@ -4,6 +4,8 @@ import SwiftUI
 
 enum DefaultsKey {
     static let onboardingCompleted = "sleeplikeceo.onboarding.completed"
+    /// The last "Repeat every day" choice, used for the next alarm the user sets.
+    static let repeatsDaily = "sleeplikeceo.alarm.repeatsDaily"
 }
 
 // MARK: - Eyebrow
