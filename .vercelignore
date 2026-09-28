@@ -1,0 +1,7 @@
+# Vercel only needs the policy page sources; keep the app code out of uploads.
+/*
+!PRIVACY_POLICY.md
+!vercel.json
+!scripts
+scripts/*
+!scripts/build-legal-page.sh
