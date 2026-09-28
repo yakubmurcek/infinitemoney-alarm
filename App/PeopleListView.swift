@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import UIKit
 
 struct PeopleListView: View {
     @State private var people: [Person] = Person.loadAll()
@@ -176,7 +177,7 @@ struct PersonCard: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 14) {
-                AccentMoonBadge(accent: accent, person: person)
+                PersonAvatar(person: person, accent: accent)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
@@ -228,11 +229,69 @@ struct PersonCard: View {
     }
 }
 
+// MARK: - Person avatar
+
+extension Person {
+    /// Illustrated portrait bundled as `avatar_<id>` in
+    /// `Assets.xcassets/Avatars` (see `scripts/import-avatars.sh`); `nil` for
+    /// anyone who doesn't have one yet.
+    var avatarImage: UIImage? { UIImage(named: "avatar_\(id)") }
+}
+
+/// The person's portrait on an accent glow, or the moon badge when there is
+/// no portrait. `image` is injectable so snapshot tests don't depend on which
+/// avatars happen to be bundled.
+struct PersonAvatar: View {
+    let person: Person
+    let accent: AccentSignature
+    var size: CGFloat = 48
+    private let image: UIImage?
+
+    init(person: Person, accent: AccentSignature, size: CGFloat = 48, image: UIImage? = nil) {
+        self.person = person
+        self.accent = accent
+        self.size = size
+        self.image = image ?? person.avatarImage
+    }
+
+    var body: some View {
+        if let image {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [accent.primary.opacity(0.38), accent.primary.opacity(0.06)],
+                            center: .center,
+                            startRadius: size * 0.08,
+                            endRadius: size * 0.56
+                        )
+                    )
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(
+                Circle()
+                    .strokeBorder(accent.glow.opacity(0.35), lineWidth: 1)
+                    .blendMode(.plusLighter)
+            )
+            // The name is always rendered next to it, so VoiceOver would only
+            // hear it twice.
+            .accessibilityHidden(true)
+        } else {
+            AccentMoonBadge(accent: accent, person: person, size: size)
+        }
+    }
+}
+
 // MARK: - Moon badge
 
 struct AccentMoonBadge: View {
     let accent: AccentSignature
     let person: Person
+    var size: CGFloat = 48
 
     var body: some View {
         ZStack {
@@ -241,13 +300,13 @@ struct AccentMoonBadge: View {
                     RadialGradient(
                         colors: [accent.primary.opacity(0.30), accent.primary.opacity(0.04)],
                         center: .center,
-                        startRadius: 4,
-                        endRadius: 26
+                        startRadius: size / 12,
+                        endRadius: size * 26 / 48
                     )
                 )
-                .frame(width: 48, height: 48)
+                .frame(width: size, height: size)
             Image(systemName: iconName)
-                .font(.system(size: 20))
+                .font(.system(size: size * 20 / 48))
                 .foregroundStyle(accent.primary)
         }
     }

@@ -276,6 +276,13 @@ private struct Hero: View {
 
     var body: some View {
         VStack(spacing: 18) {
+            // Only a real portrait earns a spot here; the moon fallback would
+            // repeat what the clock face below already says.
+            if person.avatarImage != nil {
+                PersonAvatar(person: person, accent: accent, size: 92)
+                    .shadow(color: accent.glow.opacity(0.45), radius: 18)
+            }
+
             Text(person.role.uppercased())
                 .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(.white.opacity(0.55))
