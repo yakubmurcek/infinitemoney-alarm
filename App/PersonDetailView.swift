@@ -81,6 +81,12 @@ struct PersonDetailView: View {
                         SourceLine(text: source)
                             .padding(.top, 8)
                     }
+
+                    // Real people only; the diagnostic entry is generated.
+                    // App Review guideline 5.2 wants no implied endorsement.
+                    if person.dynamicOffsetMinutes == nil {
+                        AffiliationLine(name: person.name)
+                    }
                 }
                 .padding(.horizontal, 28)
                 // Room for the source line to clear the bar's fade. The bar's
@@ -591,6 +597,18 @@ private struct SourceLine: View {
             .foregroundStyle(.white.opacity(0.5))
             .tracking(1.8)
             .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+private struct AffiliationLine: View {
+    let name: String
+    var body: some View {
+        Text("Times are estimates from public interviews. Not affiliated with or endorsed by \(name).")
+            .font(.system(.caption2, design: .rounded))
+            .foregroundStyle(.white.opacity(0.5))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
     }
 }
