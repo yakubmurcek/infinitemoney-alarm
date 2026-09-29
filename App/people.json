@@ -10,15 +10,6 @@
     "dynamicOffsetMinutes": 2
   },
   {
-    "id": "tim_cook",
-    "name": "Tim Cook",
-    "role": "CEO, Apple",
-    "wakeTime": "03:45",
-    "sleepTime": "21:30",
-    "notes": "Reads work emails before sunrise, then heads to the gym before getting to the office.",
-    "source": "Time, Bloomberg interviews"
-  },
-  {
     "id": "bob_iger",
     "name": "Bob Iger",
     "role": "CEO, Disney",
@@ -26,15 +17,6 @@
     "sleepTime": "22:00",
     "notes": "Workout, music, news, and a quiet hour to think before the calls start.",
     "source": "Vogue, Fast Company"
-  },
-  {
-    "id": "indra_nooyi",
-    "name": "Indra Nooyi",
-    "role": "Former CEO, PepsiCo",
-    "wakeTime": "04:00",
-    "sleepTime": "00:00",
-    "notes": "At her desk before sunrise; said she got by on roughly four hours of sleep during her CEO years.",
-    "source": "CNBC, Fortune"
   },
   {
     "id": "howard_schultz",

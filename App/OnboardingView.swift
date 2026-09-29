@@ -254,7 +254,7 @@ private struct HowPage: View {
                 StepRow(
                     icon: "moon.stars.fill",
                     title: "Choose a routine",
-                    detail: "From founders, athletes, and other rare risers.",
+                    detail: "From CEOs, founders, and other rare risers.",
                     accent: .accentViolet,
                     visible: visible,
                     delay: 0.30
@@ -314,7 +314,7 @@ private struct BeginPage: View {
                     .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("When you continue, iOS will ask once for alarm permission. Manage them in the Clock app any time.")
+                Text("When you continue, iOS will ask once for alarm permission. You can change that later in Settings.")
                     .font(.system(.callout, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                     .multilineTextAlignment(.center)

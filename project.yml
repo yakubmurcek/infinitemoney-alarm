@@ -41,7 +41,7 @@ targets:
       properties:
         CFBundleDisplayName: Sleep Like CEO
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "2"
+        CFBundleVersion: "3"
         LSRequiresIPhoneOS: true
         # Paints the launch in the app's darkest nebula tone (`nebulaVoid`).
         # An empty dict gave a white launch screen before the dark UI.

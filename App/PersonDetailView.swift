@@ -66,38 +66,44 @@ struct PersonDetailView: View {
         ZStack {
             DetailNebulaBackground(accent: accent)
 
-            ScrollView {
-                VStack(spacing: 36) {
-                    Hero(person: person, wake: wake, accent: accent, ringTrim: ringTrim)
-                        .padding(.top, 12)
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 36) {
+                        Hero(person: person, wake: wake, accent: accent, ringTrim: ringTrim)
+                            .padding(.top, 12)
 
-                    StatsRow(person: person, wake: wake, accent: accent)
+                        StatsRow(person: person, wake: wake, accent: accent)
 
-                    if !person.notes.isEmpty {
-                        QuoteBlock(text: person.notes, accent: accent)
+                        if !person.notes.isEmpty {
+                            QuoteBlock(text: person.notes, accent: accent)
+                        }
+
+                        if let source = person.source {
+                            SourceLine(text: source)
+                                .padding(.top, 8)
+                        }
                     }
-
-                    if let source = person.source {
-                        SourceLine(text: source)
-                            .padding(.top, 8)
-                    }
-
-                    // Real people only; the diagnostic entry is generated.
-                    // App Review guideline 5.2 wants no implied endorsement.
-                    if person.dynamicOffsetMinutes == nil {
-                        AffiliationLine(name: person.name)
+                    .padding(.horizontal, 28)
+                    // Room for the source line to clear the fade below.
+                    .padding(.bottom, 32)
+                    .opacity(contentOpacity)
+                }
+                .scrollIndicators(.hidden)
+                // The content fades out above the bar rather than sliding under
+                // it: under the translucent bar, the source line and the
+                // disclaimer showed through the CTA and overlapped. Stacking the
+                // bar below the scroll view still tracks its real height as rows
+                // come and go and as Dynamic Type grows it.
+                .mask {
+                    VStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 28)
                     }
                 }
-                .padding(.horizontal, 28)
-                // Room for the source line to clear the bar's fade. The bar's
-                // own height is reserved by `safeAreaInset`, which tracks it as
-                // rows come and go and as Dynamic Type grows it — a hand-summed
-                // inset per row drifted from the real height.
-                .padding(.bottom, 56)
-                .opacity(contentOpacity)
+
+                bottomBar
             }
-            .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -178,6 +184,14 @@ struct PersonDetailView: View {
                 }
             )
             .disabled(isRemoving)
+
+            // Real people only; the diagnostic entry is generated. App Review
+            // guideline 5.2 wants no implied endorsement. It sits in the fixed
+            // bar, not the scroll: at the end of the scroll the CTA covered
+            // its first line and left "endorsed by <name>." showing alone.
+            if person.dynamicOffsetMinutes == nil {
+                AffiliationLine(name: person.name)
+            }
         }
         .padding(.horizontal, 28)
         .padding(.top, 24)
