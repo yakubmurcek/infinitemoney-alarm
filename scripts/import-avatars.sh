@@ -4,7 +4,7 @@
 # Usage: scripts/import-avatars.sh <dir>
 #
 # <dir> holds one square PNG per person, named after its `id` in
-# App/people.json (tim_cook.png, bob_iger.png, ...). Each one is downscaled to
+# App/people.json (bob_iger.png, jeff_bezos.png, ...). Each one is downscaled to
 # 384 px (the 92 pt detail avatar at @3x, with headroom) and written as
 # App/Assets.xcassets/Avatars/avatar_<id>.imageset, replacing any earlier one.
 # Files whose name matches no id are reported and skipped.
