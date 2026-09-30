@@ -37,7 +37,8 @@ Then in Xcode: pick a simulator running iOS 26+, hit ⌘R.
 - `scripts/app-store-screenshots.sh` — captures the 6.5" screenshots into `build/screenshots/`
 - `scripts/build-legal-page.sh` — renders `PRIVACY_POLICY.md` for https://sleeplikeceo.vercel.app (privacy + support URL)
 - `scripts/import-avatars.sh` — imports portrait PNGs (see Portraits below)
-- `docs/archive/` — pre-launch plans and research; out of date, see its README
+- `docs/execute-this.md` — the launch runbook (start here); copy in `docs/marketing-assets.md` and `docs/creator-outreach.md`, research in `docs/*-2026-06.md`
+- `docs/archive/` — snapshots that no longer describe the app
 
 ## Tests
 
