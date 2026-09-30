@@ -2,7 +2,7 @@
 
 Updated 2026-09-30 for 1.0 (in App Review). Facts checked against the code and App Store Connect.
 
-**What this file is:** the copy. Every block is meant to be pasted as is.
+**What this file is:** the copy. Every block is meant to be pasted as is once the campaign link is filled in.
 **What it is not:** the schedule. When to post what, and in which order, lives in
 [`docs/execute-this.md`](execute-this.md). Nothing here goes out before Day 0 (the day Apple
 approves the app); the App Store link 404s until then.
@@ -45,9 +45,9 @@ approves the app); the App Store link 404s until then.
 - App Store: `https://apps.apple.com/app/id6817108927`
 - Site (support and privacy): `https://sleeplikeceo.vercel.app`
 - Contact: `murcja812@gmail.com`
-- Per-channel campaign links: add `?ct=<name>` to the App Store link, with the names used below
-  (`reddit-sideproject`, `tiktok`, `producthunt`, ...). If App Store Connect > App Analytics >
-  Campaigns generates a longer link for the same name, use that one instead.
+- Per-channel campaign links: every `{{CAMPAIGN_LINK:<name>}}` below is one of these. Use only the
+  link App Store Connect > App Analytics > Campaigns generates (it includes pt=, your provider
+  token); a bare ?ct= is not tracked. Names are listed in execute-this.md.
 
 ---
 
@@ -60,7 +60,7 @@ sub's rules page before posting; only r/iOSProgramming and r/SwiftUI rules were 
 ### 1a. r/SideProject
 
 **Title:**
-> I put 10 CEOs' reported wake times in one list. Earliest is 4:15, latest is 8:00. Then I made each one a real alarm.
+> I put the reported wake times of 10 CEOs and founders in one list. Earliest is 4:15, latest is 8:00. Then I made each one a real alarm.
 
 **Body:**
 > Bob Iger reportedly gets up at 4:15. Mark Zuckerberg at 8:00. That's almost 4 hours between two people who run giant companies.
@@ -77,7 +77,7 @@ sub's rules page before posting; only r/iOSProgramming and r/SwiftUI rules were 
 >
 > The times are estimates from public interviews, not verified schedules. If you know a better source for any of them, tell me and I'll fix it.
 >
-> https://apps.apple.com/app/id6817108927?ct=reddit-sideproject
+> {{CAMPAIGN_LINK:reddit-sideproject}}
 >
 > Whose schedule would you actually try?
 
@@ -88,18 +88,20 @@ sub's rules page before posting; only r/iOSProgramming and r/SwiftUI rules were 
 Finding-first post. No personal claims in it, so it's postable as is.
 
 **Title:**
-> The CEOs who get up at 4am aren't sleeping less. They're going to bed at 10.
+> The CEOs who get up at 4am still sleep 6+ hours. They're in bed by 10.
 
 **Body:**
-> I went through the wake and bed times that 10 well-known CEOs have given in interviews. The pattern wasn't what I expected.
+> I went through the wake and bed times that 10 well-known CEOs and founders have given in interviews. The pattern wasn't what I expected.
 >
 > Bob Iger: up at 4:15, in bed at 22:00. Howard Schultz: up at 4:30, in bed at 22:00. Satya Nadella: up at 5:30, in bed at 22:00. Nobody on the list gets less than 6 hours, and the average is about 7.
 >
-> So the early start isn't willpower at 4am. It's a decision made at 21:30 the night before. If you set a 5:00 alarm and still go to bed at midnight, you're not copying their routine, you're copying half of it.
+> So the early start isn't willpower at 4am. It's a decision made the evening before. If you set a 5:00 alarm and still go to bed at midnight, you're not copying their routine, you're copying half of it.
 >
-> The one exception to "early bed" is the late risers: Bezos and Zuckerberg both get about 8 hours, they just shift the whole night later.
+> The late risers shift the whole night: Bezos and Zuckerberg get 8 hours, Musk goes to bed at 1:00 and gets 6.
 >
-> I built a small free iPhone app around this (it shows the bedtime next to the wake time and sets the alarm): https://apps.apple.com/app/id6817108927?ct=reddit-getdisciplined
+> I built a small free iPhone app around this (it shows the bedtime next to the wake time and sets the alarm): {{CAMPAIGN_LINK:reddit-getdisciplined}}
+>
+> iPhone, iOS 26+, free, no account, no tracking.
 >
 > Honest question: when you tried waking earlier, was it the morning that broke, or the evening?
 
@@ -108,7 +110,7 @@ times or results.
 
 > **Title:** I tried {{PERSON}}'s wake time ({{TIME}}) for {{N}} days. Here's what actually happened.
 >
-> **Body:** {{What you set, what happened each week, where it broke, what the bedtime did to your evenings. Real numbers only.}} I used an app I built for this, it's free: https://apps.apple.com/app/id6817108927?ct=reddit-getdisciplined
+> **Body:** {{What you set, what happened each week, where it broke, what the bedtime did to your evenings. Real numbers only.}} I used an app I built for this: {{CAMPAIGN_LINK:reddit-getdisciplined}} iPhone, iOS 26+, free, no account, no tracking.
 
 ---
 
@@ -129,7 +131,9 @@ times or results.
 >
 > None of them get under 6 hours. The early ones just stop earlier.
 >
-> I made a free iPhone app that puts the bedtime, the wake time and the hours of sleep on one screen for each person, then sets a real alarm at their wake time. No account, no ads: https://apps.apple.com/app/id6817108927?ct=reddit-productivity
+> I made a free iPhone app that puts the bedtime, the wake time and the hours of sleep on one screen for each person, then sets a real alarm at their wake time. No ads: {{CAMPAIGN_LINK:reddit-productivity}}
+>
+> iPhone, iOS 26+, free, no account, no tracking.
 >
 > What time do you actually have to be in bed for the wake time you want?
 
@@ -141,7 +145,7 @@ Frame it as a question about sleep, not a product post. Read the rules first; if
 app links, post without the link.
 
 **Title:**
-> I looked at 10 CEOs' reported sleep. Nobody under 6 hours, and the 4am risers are in bed by 10.
+> I looked at the reported sleep of 10 CEOs and founders. Nobody under 6 hours, and the 4am risers are in bed by 10.
 
 **Body:**
 > These are the times they've given in interviews, so estimates, not tracked data:
@@ -158,7 +162,7 @@ app links, post without the link.
 >
 > Does that match what you've found: that a consistent bedtime matters more than the alarm?
 >
-> (I put these in a free iPhone app that shows each night and sets the alarm, if anyone wants to browse them: https://apps.apple.com/app/id6817108927?ct=reddit-sleep)
+> (I put these in a free iPhone app that shows each night and sets the alarm, if anyone wants to browse them: {{CAMPAIGN_LINK:reddit-sleep}}. iPhone, iOS 26+, free, no account, no tracking.)
 
 ---
 
@@ -172,17 +176,15 @@ not an app showcase, and the app is one line at the end. Don't turn it into a li
 > AlarmKit permission prompt never appears on the iOS 27 simulator. It resolves straight to denied.
 
 **Body:**
-> Spent too long on this, so posting in case it saves someone an afternoon.
+> Verified on 2026-09-17 with Xcode 27.0: on the iOS 27 simulator, `AlarmManager.shared.requestAuthorization()` never shows the system prompt and comes back `.denied`; a cabled iPhone on iOS 27 shows it.
 >
-> On the iOS 27 simulator, `AlarmManager.shared.requestAuthorization()` never shows the system prompt. It comes back `.denied` on a fresh install. On a real iPhone the same build shows the prompt normally. I confirmed this on 2026-09-17.
+> So if your onboarding seems to skip the alarm permission prompt on the simulator, check on a device before you debug the flow.
 >
-> Why it cost me time: my onboarding asks for alarm permission on the last page, and a denied state shows an "Open Settings" button on the person screen. On the simulator it looked like my flow was broken and was skipping the prompt. It wasn't; the simulator just never asks.
->
-> What I do now: test the permission flow only on a device, and in code treat `.notDetermined` after the request as "unknown" instead of "denied", so nobody gets sent to Settings for no reason.
+> Separately, I treat `.notDetermined` after the request as unknown, not denied.
 >
 > Has anyone found a way to get the prompt on the simulator, or is there a known issue for it?
 >
-> (Found while building a free alarm app, Sleep Like CEO: https://apps.apple.com/app/id6817108927?ct=reddit-iosprogramming)
+> (Found while building an alarm app, Sleep Like CEO: {{CAMPAIGN_LINK:reddit-iosprogramming}}. iPhone, iOS 26+, free, no account, no tracking.)
 
 **If someone asks how re-scheduling works (paste as a reply, not in the post):**
 
@@ -200,7 +202,7 @@ right in it, and **no App Store link**. Never mention the Starter Kit in this su
 > A slowly drifting night sky with a 3x3 MeshGradient and TimelineView (code inside)
 
 **Body:**
-> The background in my alarm app is a 3x3 `MeshGradient` whose inner points drift a few percent on slow sine and cosine waves. It's cheap and it never looks like a loop because every point has its own period.
+> The background in my alarm app is a 3x3 `MeshGradient` whose inner points drift a few percent on slow sine and cosine waves. It never looks like a loop because every point has its own period.
 >
 > ```swift
 > TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
@@ -235,7 +237,7 @@ right in it, and **no App Store link**. Never mention the Starter Kit in this su
 > Two details that mattered:
 >
 > - `paused: reduceMotion` plus `t = 0` means Reduce Motion gets a still sky, not a stutter.
-> - On the detail screen the bottom-centre colour is the person's accent, so each person's screen has its own tint while the rest of the mesh stays the same.
+> - On the detail screen the bottom-centre colour follows the wake hour (three bands), so an early riser's screen is tinted differently from a late one.
 >
 > Has anyone measured the battery cost of a full-screen `TimelineView(.animation)` like this? I left `minimumInterval` at nil and I'm not sure that's wise.
 
@@ -245,8 +247,9 @@ right in it, and **no App Store link**. Never mention the Starter Kit in this su
 
 **Format:** 9:16 vertical, about 15s, no voice, text overlay only, screen recording of the real app.
 Only film what the app actually shows (list, person screen, "Wake at" button, "Repeat every day",
-countdown). No app TikTok or Instagram account is known to exist yet: create one or post from your
-own. The same file works as an Instagram Reel.
+countdown). Post from your personal TikTok / Instagram. No new brand account (execute-this.md rule 2).
+The same file works as an Instagram Reel. Bio link: `{{CAMPAIGN_LINK:tiktok-<n>}}` (n = clip
+number; on Instagram `reels-<n>`), swapped when you post the next clip.
 
 Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #productivity #sleep #habits #iphone`
 
@@ -263,7 +266,7 @@ Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #p
 - 13.0s: "Sleep Like CEO, free on iPhone"
 
 **Caption:**
-> Same job, almost 4 hours apart. Iger reportedly gets up at 4:15, Zuckerberg at 8:00. 10 CEOs, sorted by wake time. Free on iPhone, link in bio.
+> Same job, almost 4 hours apart. Iger reportedly gets up at 4:15, Zuckerberg at 8:00. 10 CEOs and founders, sorted by wake time. Link in bio. iPhone, iOS 26+, free, no account, no tracking.
 
 ### Video 2: Bob Iger, 4:15
 
@@ -278,7 +281,7 @@ Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #p
 - 12.0s: "Sleep Like CEO, free on iPhone"
 
 **Caption:**
-> Bob Iger reportedly gets up at 4:15 and spends the first hour on a workout, music, news and time to think before the calls start. The catch: he's in bed by 22:00. One tap sets his alarm. Link in bio.
+> Bob Iger reportedly gets up at 4:15 and spends the first hour on a workout, music, news and time to think before the calls start. The catch: he's in bed by 22:00. One tap sets his alarm. Link in bio. iPhone, iOS 26+, free, no account, no tracking.
 
 ### Video 3: Anna Wintour, 5:00
 
@@ -293,7 +296,7 @@ Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #p
 - 12.0s: "Sleep Like CEO, free on iPhone"
 
 **Caption:**
-> Anna Wintour reportedly plays tennis at 5:45 with a coach before hair and makeup. Bedtime 22:15, about 6h 45m of sleep. Link in bio.
+> Anna Wintour reportedly plays tennis at 5:45 with a coach before hair and makeup. Bedtime 22:15, about 6h 45m of sleep. Link in bio. iPhone, iOS 26+, free, no account, no tracking.
 
 ### Video 4: Mark Zuckerberg, 8:00
 
@@ -309,7 +312,7 @@ Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #p
 - 13.0s: "Sleep Like CEO, free on iPhone"
 
 **Caption:**
-> The latest riser of the 10 CEOs in the app: Zuckerberg, 8:00, after a full 8 hours. Not everyone at the top is a 4am person. Link in bio.
+> The latest riser of the 10 CEOs and founders in the app: Zuckerberg, 8:00, after a full 8 hours. Not everyone at the top is a 4am person. Link in bio. iPhone, iOS 26+, free, no account, no tracking.
 
 ### Video 5: Three billionaires, one alarm
 
@@ -325,7 +328,7 @@ Hashtags for all five (pick up to 8): `#morningroutine #wakeupearly #5am #ceo #p
 - 13.0s: "Sleep Like CEO, free on iPhone"
 
 **Caption:**
-> Gates, Bezos and Musk all reportedly wake at 7:00. Bezos gets 8 hours, Musk gets 6. Bezos also says he doesn't set an alarm. Link in bio.
+> Gates, Bezos and Musk all reportedly wake at 7:00. Bezos gets 8 hours, Musk gets 6. Bezos also says he doesn't set an alarm. Link in bio. iPhone, iOS 26+, free, no account, no tracking.
 
 ---
 
@@ -384,8 +387,8 @@ for upvotes; ask them to try it and comment.
 
 ## 4. Newsletter pitch
 
-Send only once the app is live and you have real numbers from App Store Connect > App Analytics.
-If a number is small, leave it out rather than inflate it. Who to send to is in
+Send only once the app is live. Real numbers are optional; if you have none, leave the line out.
+Who to send to is in
 `docs/creator-outreach.md` section 3; when is in `docs/execute-this.md`.
 
 ### 4a. Indie Hackers / The Hustle / Morning Brew / similar: short pitch
@@ -394,13 +397,13 @@ If a number is small, leave it out rather than inflate it. Who to send to is in
 >
 > Hi {{FIRST_NAME}},
 >
-> A small data point your readers might like: of 10 well-known CEOs who've shared their schedules in interviews, the earliest (Bob Iger, 4:15) and the latest (Mark Zuckerberg, 8:00) are almost 4 hours apart. None of them sleeps under 6 hours; the early risers are simply in bed by 22:00.
+> A small data point your readers might like: of 10 well-known CEOs and founders who've shared their schedules in interviews, the earliest (Bob Iger, 4:15) and the latest (Mark Zuckerberg, 8:00) are almost 4 hours apart. None of them sleeps under 6 hours; the early risers are simply in bed by 22:00.
 >
 > I put the 10 schedules, with sources, into a free iPhone app, Sleep Like CEO. You pick a person, see their night, and set a real alarm at their wake time. It uses Apple's AlarmKit, so it rings through silent mode like the Clock app. No account, no ads, no tracking.
 >
 > {{OPTIONAL: one line with real numbers from App Analytics, e.g. downloads in the first N days. Delete this line if you have none.}}
 >
-> App Store: https://apps.apple.com/app/id6817108927?ct=newsletter
+> App Store: {{CAMPAIGN_LINK:newsletter-<name>}} (iPhone, iOS 26+, free, no account, no tracking)
 > Screenshots and press kit: attached
 >
 > Not asking for paid placement. Happy to answer anything.
@@ -410,7 +413,7 @@ If a number is small, leave it out rather than inflate it. Who to send to is in
 
 ### 4b. Tim Ferriss: long-shot listener pitch
 
-> **Subject:** 10 CEOs' mornings as real alarms
+> **Subject:** 10 CEOs' and founders' mornings as real alarms
 >
 > Hi Tim,
 >
@@ -418,7 +421,7 @@ If a number is small, leave it out rather than inflate it. Who to send to is in
 >
 > The finding I didn't expect: none of the 10 sleeps under 6 hours. The 4am risers are in bed by 22:00, and Gates, Bezos and Musk all wake at 7:00 with bedtimes two hours apart.
 >
-> App Store: https://apps.apple.com/app/id6817108927?ct=ferriss
+> App Store: {{CAMPAIGN_LINK:newsletter-ferriss}} (iPhone, iOS 26+, free, no account, no tracking)
 >
 > No ask beyond a look. Thanks for reading.
 >
@@ -438,21 +441,23 @@ If a number is small, leave it out rather than inflate it. Who to send to is in
    clubs, CEO habits or sleep, and reply with one finding that fits the thread. No link in the reply
    unless someone asks; your profile carries it. Reply templates:
    - "For what it's worth, Bob Iger's reported wake time is 4:15, but he's in bed at 22:00. The early start is really an early bedtime."
-   - "Of 10 CEOs who've shared their schedules, nobody sleeps under 6 hours. The spread is in when, not how much."
+   - "Of 10 CEOs and founders who've shared their schedules, nobody sleeps under 6 hours. The spread is in when, not how much."
    - "Gates, Bezos and Musk all reportedly wake at 7:00. Bezos is in bed at 23:00, Musk at 1:00."
    - "Zuckerberg is the latest riser I found, 8:00, with a full 8 hours. Not everyone at the top is a 4am person."
 2. **Own posts (a short series from your personal account).** One finding per post, a screenshot
-   of the app, and the link in the first reply under it, not in the post. Same text works on Threads.
+   of the app, and the link in the first reply under it, not in the post:
+   `{{CAMPAIGN_LINK:x-<n>}}` (n = post number; on Threads `threads-<n>`) followed by "iPhone, iOS 26+,
+   free, no account, no tracking." Same text works on Threads.
 
 ### Own-post series (post 1 is the launch post; order and timing are in `docs/execute-this.md`)
 
-> 1. "Bob Iger gets up at 4:15. Mark Zuckerberg at 8:00. Almost 4 hours apart, same job. I put 10 CEOs' reported schedules into a free iPhone app that sets a real alarm at any of them." [screenshot: the list] (link in reply)
-> 2. "The CEOs who get up at 4am aren't sleeping less. Iger, Schultz and Nadella are all in bed by 22:00. The early start is decided the night before." [screenshot: Iger's screen]
+> 1. "Bob Iger gets up at 4:15. Mark Zuckerberg at 8:00. Almost 4 hours apart, same job. I put the reported schedules of 10 CEOs and founders into a free iPhone app that sets a real alarm at any of them." [screenshot: the list] (link in reply)
+> 2. "The CEOs who get up at 4am still get over 6 hours. Iger, Schultz and Nadella are all in bed by 22:00. The early start is decided the evening before." [screenshot: Iger's screen]
 > 3. "Gates, Bezos and Musk all reportedly wake at 7:00. Bedtimes: 00:00, 23:00, 01:00. Same alarm, two hours' difference in sleep." [screenshot: Bezos's screen]
-> 4. "Of the 10 CEOs in my app, nobody sleeps under 6 hours. Average is about 7. Musk is the shortest at 6, Bezos and Zuckerberg the longest at 8." [screenshot]
-> 5. "Anna Wintour reportedly plays tennis at 5:45 every morning, with a coach. Bedtime 22:15." [screenshot: Wintour's screen]
+> 4. "Of the 10 CEOs and founders in my app, nobody sleeps under 6 hours. Average is about 7. Musk is the shortest at 6, Bezos and Zuckerberg the longest at 8." [screenshot]
+> 5. "Anna Wintour reportedly plays tennis at 5:45 with a coach. Bedtime 22:15." [screenshot: Wintour's screen]
 > 6. "Jeff Bezos says he doesn't set an alarm. I built an alarm app anyway. His wake time is 7:00, bed at 23:00, 8 hours." [screenshot]
-> 7. Build note, for the dev crowd: "The iOS 27 simulator never shows the AlarmKit permission prompt; it resolves straight to denied. A real iPhone shows it fine. Lost an afternoon to that." (link to the app only if asked)
+> 7. Build note, for the dev crowd: "The iOS 27 simulator never shows the AlarmKit permission prompt; it resolves straight to denied. A real iPhone shows it. Worth knowing before you debug your onboarding." (link to the app only if asked)
 
 ---
 

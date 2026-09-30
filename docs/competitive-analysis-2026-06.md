@@ -34,7 +34,7 @@ Updated 2026-09-30. Research dated as marked; facts about Sleep Like CEO checked
 
 The 2026 wave has hardened into a real category. **Wayk** (4.76★, 18.3K ratings), **Erly** (4.79★, 15.7K ratings), **SuperAlarm** (4.59★, 4.5K) and **Unbed** (4.7★, 640 + a physical hardware block) now all ship routine-framed or accountability-framed alarms. Behind them, **~10 mission-alarm clones launched between June and August 2026** alone. None has celebrity content.
 
-**Open white space — still open, re-tested 2026-08-12.** Searches for `celebrity alarm`, `celebrity voice alarm`, `celebrity morning routine` and `ceo morning routine` return **no celebrity-led alarm app**. The prior attempts are gone or dead: **The 5AM Club is delisted in every storefront checked (US/GB/CZ/DE)**, and no Robin Sharma / Forlogis app remains listed. **Sleep Like CEO is still first-mover in the celebrity-led alarm category — but the "streak" and "morning brief" wedges are being taken (see §6).**
+**Open white space — still open, re-tested 2026-08-12.** Searches for `celebrity alarm`, `celebrity voice alarm`, `celebrity morning routine` and `ceo morning routine` return **no celebrity-led alarm app**. The prior attempts are gone or dead: **The 5AM Club is delisted in every storefront checked (US/GB/CZ/DE)**, and no Robin Sharma / Forlogis app remains listed. **No competitor found in the August scan pairs a named person's schedule with an alarm — but the "streak" and "morning brief" wedges are being taken (see §6).**
 
 ---
 
@@ -158,7 +158,7 @@ The 2026 wave has hardened into a real category. **Wayk** (4.76★, 18.3K rating
 - "Constantly pushes you to upgrade to Premium; free tier is essentially a 7-day trial." — 2★
 - "Great content, but notifications are spammy and the app feels like a funnel to the subscription." — 3★
 
-**Takeaway:** Calm owns sleep-CONTENT but doesn't own the wake-up moment. The "Calm Sleep" sister app signals they're moving toward a separate sleep-tracking product. **Two gaps: (1) Calm has zero MORNING/ROUTINE content — all sleep-stories, meditation, breath. (2) Lifetime at $399.99 is a luxury ceiling. A celebrity-morning-routine app can split the difference: morning motivation where Calm is silent, and a friendlier price point.**
+(August view, only relevant if a paid tier comes back; 1.0 is free.) **Takeaway:** Calm owns sleep-CONTENT but doesn't own the wake-up moment. The "Calm Sleep" sister app signals they're moving toward a separate sleep-tracking product. **Two gaps: (1) Calm has zero MORNING/ROUTINE content — all sleep-stories, meditation, breath. (2) Lifetime at $399.99 is a luxury ceiling. A celebrity-morning-routine app can split the difference: morning motivation where Calm is silent, and a friendlier price point.**
 
 ---
 
@@ -184,7 +184,7 @@ The 2026 wave has hardened into a real category. **Wayk** (4.76★, 18.3K rating
 - "2.5★ rating is brutal — the Clock app is functional but boring, and a surprising number of users have complaints." — 2★
 - "It's fine. That's the problem — it's just fine." — 3★
 
-**Takeaway:** Apple Clock is the 800-pound gorilla in installs (default on every iPhone) but is so minimalist that mission/sleep/celebrity apps barely compete on features — they compete on MOTIVATION. **The 2.5★ rating itself is a marketing gift: people WANT a better alarm app.** (2026-09-30: the live 1.0 screenshots have no captions, so this line would go in launch copy, not screenshot #1. Re-check the rating first.)
+**Takeaway:** Apple Clock is the 800-pound gorilla in installs (default on every iPhone) but is so minimalist that mission/sleep/celebrity apps barely compete on features — they compete on MOTIVATION. **The 2.5★ rating itself is a marketing gift: people WANT a better alarm app.** (2026-09-30: the 1.0 screenshots have no captions, so this line would go in launch copy, not screenshot #1. Re-check the rating first.)
 
 ---
 
@@ -372,7 +372,7 @@ Two adjacent sub-categories also appeared: **morning app blockers** (Bed Lock 20
 
 ## 2. Updated competitive matrix
 
-This matrix is the one to use in the press kit, the App Store description, and the positioning work. It's built from the actual evidence above.
+Internal positioning only; not for public copy (August figures, not re-checked). It's built from the actual evidence above.
 
 ✅ **All competitor rows verified 2026-08-12** against the iTunes lookup API and live App Store IAP listings.
 
@@ -427,7 +427,7 @@ The August options, kept for if monetization comes back later (none is built or 
 - **Price drop if conversion is low.** Only meaningful once there is something to buy.
 - **Subscription for a v1.1 voice feature.** ⚠️ June proposed "celebrity-voice morning briefs", but **Awake (unorderly GmbH) already ships a Morning Briefing** (weather, calendar, Structured-app tasks). The brief is not novel; only the celebrity voice would be.
 
-**The gap in the market:** unchanged in shape but narrower in price — **$5–$15/mo for a soft, narrative-led, identity-driven wake-up with celebrity content.** No one occupies it. But the *entry* price to be taken seriously has dropped to roughly $20–$40/yr.
+(August view, only relevant if a paid tier comes back; 1.0 is free.) **The gap in the market:** unchanged in shape but narrower in price — **$5–$15/mo for a soft, narrative-led, identity-driven wake-up with celebrity content.** No one occupies it. But the *entry* price to be taken seriously has dropped to roughly $20–$40/yr.
 
 ---
 
@@ -440,7 +440,7 @@ The 12 real screenshots linked in §1.1 (Alarmy) and §1.3 (Calm) are the visual
 - **Headspace's screenshots** are bright orange/yellow, illustrated-character-forward, friendly. The hero is the greeting card.
 - **Apple Clock's** is black, monospaced, brutalist, four-tab navigation. The hero is just a clock.
 
-**Sleep Like CEO's design wedge:** nebula gradients + glassmorphic cards + serif italics + an accent colour that follows the wake time. The closest analog is Calm's dark blue serenity. **This is a soft, story-driven onboarding that no current competitor offers.** The live 1.0 screenshots (onboarding, the list, Bob Iger, Jeff Bezos; no captions) show this look.
+**Sleep Like CEO's design wedge:** nebula gradients + glassmorphic cards + serif italics + an accent colour that follows the wake time. The closest analog is Calm's dark blue serenity. **This is a soft, story-driven onboarding that no current competitor offers.** The 1.0 screenshots (onboarding, the list, Bob Iger, Jeff Bezos; no captions) show this look.
 
 > **How the accent works (checked in `App/NightTheme.swift`, 2026-09-30):** `personAccent(for:)` picks the colour by **wake-hour bucket, not by person**: violet before 04:00, rose before 05:30, amber before 07:00, peach from 07:00. In 1.0 that gives rose for Iger, Schultz and Wintour; amber for Nadella, Branson and Pichai; peach for Gates, Bezos, Musk and Zuckerberg. Nobody in 1.0 wakes before 04:00, so violet only appears in onboarding. Describe it as "the colour tracks the hour", never as a per-person colour.
 
@@ -467,7 +467,7 @@ Based on the August evidence, with our side updated to 1.0 (2026-09-30):
 
 1. **Lead with the people and their sleep window.** No competitor has it: re-tested 2026-08-12 across four search terms, zero celebrity-led alarm apps. Apple Clock has neither. Alarmy has neither. Calm has voices but no morning content. **This is the one wedge that got stronger since June, because it is the only one nobody copied.**
 2. **Free is the price position.** 1.0 is free with no in-app purchase. Against a category where every rival sells subscriptions and runs price tests (§3), "free, no account, no subscription" is the line. The August "$2.99 as anti-subscription stance" argument only matters if a paid tier comes back.
-3. **Differentiate on aesthetic.** The nebula-gradient + glassmorphic + serif-italic design language is genuinely distinct from Alarmy (dark blue, mission icons), Calm (dark blue, nature), and Headspace (orange/yellow, illustrated). The live screenshots show it without captions.
+3. **Differentiate on aesthetic.** The nebula-gradient + glassmorphic + serif-italic design language is genuinely distinct from Alarmy (dark blue, mission icons), Calm (dark blue, nature), and Headspace (orange/yellow, illustrated). The 1.0 screenshots show it without captions.
 4. **The 2.5★ Apple Clock fact is a strong marketing line.** As of 2026-08-12 it was 2.5★ (2.498 from 19,152 ratings) with no update since 2025-12-12. ⚠️ Re-check both numbers on the day you use them; "eight months" was true on 2026-08-12 and will have changed.
 5. **Position against Wayk and Erly, not Alarmy.** Wayk is the closest *routine* positioning; **Erly is the closest *behavioural* positioning** and was missed in June. Alarmy remains the indirect competitor.
 6. **⚠️ The streak is NOT the moat.** Erly is a 15.7K-rating app whose entire pitch is *"build unstoppable morning streaks"* + *"accountability + gamification"*, and Routinery ships streaks too. We don't have a streak in 1.0 anyway. **The real moat is the identity layer: the named person, their sourced schedule, and the sleep window that follows from it.** Nobody else can ship "wake up when Bob Iger does" without doing the research first.
@@ -482,14 +482,14 @@ Based on the August evidence, with our side updated to 1.0 (2026-09-30):
 
 The 1.0 roster, by wake time: **Bob Iger 04:15 · Howard Schultz 04:30 · Anna Wintour 05:00 · Satya Nadella 05:30 · Richard Branson 05:45 · Sundar Pichai 06:30 · Bill Gates 07:00 · Jeff Bezos 07:00 · Elon Musk 07:00 · Mark Zuckerberg 08:00.** Notes below are quoted from `App/people.json`.
 
-1. **Bob Iger (wake 04:15, sleep 22:00)**, the anchor. *"Workout, music, news, and a quiet hour to think before the calls start."* (Vogue, Fast Company). The earliest riser in 1.0 and a recognisable name. He is already one of the live screenshots.
+1. **Bob Iger (wake 04:15, sleep 22:00)**, the anchor. *"Workout, music, news, and a quiet hour to think before the calls start."* (Vogue, Fast Company). The earliest riser in 1.0 and a recognisable name. He is already one of the 1.0 screenshots.
 2. **Anna Wintour (wake 05:00, sleep 22:15)**, the memeable one. *"Tennis at 5:45am with a coach, then hair-and-makeup before heading to the office."* A specific, visual, much-quoted ritual that breaks out of the all-tech-CEO frame.
-3. **Jeff Bezos (wake 07:00, sleep 23:00)**, the counter-programming pick. *"Prioritizes 8 hours of sleep. No important meetings before 10am; doesn't set an alarm."* Every rival in §1.6 sells 5AM hustle. A billionaire who protects eight hours is a contrarian hook no mission-alarm clone can run, and it softens the app for people put off by grind culture. Also a live screenshot.
+3. **Jeff Bezos (wake 07:00, sleep 23:00)**, the counter-programming pick. *"Prioritizes 8 hours of sleep. No important meetings before 10am; doesn't set an alarm."* Every rival in §1.6 sells 5AM hustle. A billionaire who protects eight hours is a contrarian hook no mission-alarm clone can run, and it softens the app for people put off by grind culture. Also a 1.0 screenshot.
 4. **Mark Zuckerberg (wake 08:00, sleep 00:00)**, the punchline. *"Checks Facebook, Messenger, and WhatsApp first thing. Same gray T-shirt to cut decisions."* An 8AM wake-up in a "Sleep Like CEO" app is shareable on its own. The finding to lead with: "Bob Iger gets up at 4:15. Zuckerberg at 8. The spread is almost 4 hours."
 
 **Why this set:** it spans the full 1.0 range (04:15 to 08:00), covers both extremes, and every claim is sourced in `people.json`. Iger and Wintour carry aspiration; Bezos and Zuckerberg carry reach and defuse the hustle-culture objection.
 
-**Tim Cook:** planned to return in 1.0.1 after approval (ClickUp). Mention him at most as "coming in the next update"; don't lead launch copy with him.
+**Tim Cook:** planned to return in 1.0.1 after approval (ClickUp). Don't mention him publicly until 1.0.1 is live (see execute-this.md finding table).
 
 **Gap in the roster:** 10 business figures, 9 of them men, all corporate. Athletes, artists and scientists would widen it. These are possible future people only, unbuilt; don't name any of them in copy until they ship.
 
@@ -501,7 +501,7 @@ The 1.0 roster, by wake time: **Bob Iger 04:15 · Howard Schultz 04:30 · Anna W
 
 ### Closed
 
-- **Goggins, Murakami, Huberman in launch copy:** they are not in the app and won't be written into 1.0 copy. The 2026-09-30 docs refresh is removing them from the launch docs; check with `grep -rn 'Goggins\|Murakami\|Huberman' docs/` once it lands.
+- **Goggins, Murakami, Huberman in launch copy:** they are not in the app and won't be written into 1.0 copy. Removed from all launch copy on 2026-09-30; the remaining mentions only say they are not in the app.
 - **Press kit persona count and paywall:** 1.0 is 10 people, free, no in-app purchase.
 - **Revenue math on a $2.99 purchase:** the app is free and earns $0 as shipped. No revenue model for 1.0.
 - **Pricing-section fixes ($1.99 drop, v1.1 subscription):** not applicable to a free app.
@@ -509,10 +509,13 @@ The 1.0 roster, by wake time: **Bob Iger 04:15 · Howard Schultz 04:30 · Anna W
 
 ### Still open
 
-1. **Add Erly to every competitor comparison** in the launch copy. It is the closest behavioural competitor (§1.6).
-2. **Use the Apple Clock 2.5★ line** in the press kit and one Reddit post, but only after re-checking the rating and last-update date that day (§6 point 4).
-3. **Use the "free" line.** *"Free. No account, no subscription."* is true for 1.0 and contrasts with Wayk paywalling the first alarm. Don't write "free forever": nobody has decided that.
-4. **Optional: App Store promotional text** could lead with the 2.5★ fact. It can be changed without a new review. The live text is fine as is.
+1. **Use the "free" line.** *"Free. No account, no subscription."* is true for 1.0 and contrasts with Wayk paywalling the first alarm. Don't write "free forever": nobody has decided that.
+2. **Optional: App Store promotional text** could lead with the 2.5★ fact. It can be changed without a new review. The 1.0 text is fine as is.
+
+### Not planned for 1.0 launch copy
+
+- **Add Erly to every competitor comparison** in the launch copy. It is the closest behavioural competitor (§1.6).
+- **Use the Apple Clock 2.5★ line** in the press kit and one Reddit post, but only after re-checking the rating and last-update date that day (§6 point 4).
 
 ---
 
@@ -527,11 +530,11 @@ The 1.0 roster, by wake time: **Bob Iger 04:15 · Howard Schultz 04:30 · Anna W
 - **Which Alarmy/Erly/Wayk price tier is actually live for a new US user — and whether Erly's five "Unlimited" tiers are all yearly.** The App Store lists all historical and A/B tiers at once; it does not say which one a fresh install sees. Only a clean-device install would tell you.
 - **Awake's IAP pricing** (unorderly GmbH, id 6747604910) — profiled from its description only; tiers not fetched.
 - **Unbed's release history.** The lookup API reports both original release and current version as 2026-07-31 at "V3.0", which is self-inconsistent — the app likely predates that. Its 640 ratings are real; the timeline isn't clear.
-- **ASO keyword competitiveness** for "alarm", "wake up", "5am", "morning routine". About ten new apps are fighting over the generic alarm keywords (§1.6), and the live 1.0 keywords are generic (no person names). Paid tools (AppFollow, Sensor Tower, AppTweak) were suggested in June; not done.
+- **ASO keyword competitiveness** for "alarm", "wake up", "5am", "morning routine". About ten new apps are fighting over the generic alarm keywords (§1.6), and the 1.0 keywords are generic (no person names). Paid tools (AppFollow, Sensor Tower, AppTweak) were suggested in June; not done.
 
 **Closed since August:**
 
-- **Privacy as a wedge vs Sleep Cycle:** done. The live listing says no account, no ads, no tracking, the app collects no data and works offline.
+- **Privacy as a wedge vs Sleep Cycle:** done. The 1.0 listing says no account, no ads, no tracking, the app collects no data and works offline.
 - **$2.99 price and trial length:** not applicable; 1.0 is free.
 
 **Can't be done as written:**
@@ -552,4 +555,4 @@ The August 2026 research **confirmed the core idea and broke two supporting argu
 
 **The price floor fell** to roughly $7–$40/yr with rivals running price tests. For 1.0 this is moot: the app is free.
 
-**Where we are (2026-09-30):** 1.0 is in App Review with 10 people, free, daily repeat, no streak and no share card. The August blocker ("the launch docs describe an app that doesn't exist") is closed by decision, and the 2026-09-30 refresh is bringing the launch docs in line with 1.0. The runbook is [`execute-this.md`](execute-this.md); strategy notes are in [`market-research-2026-06.md`](market-research-2026-06.md).
+**Where we are (2026-09-30):** 1.0 is in App Review with 10 people, free, daily repeat, no streak and no share card. The August blocker ("the launch docs describe an app that doesn't exist") was closed by decision, and the 2026-09-30 refresh brought the launch docs in line with 1.0. The runbook is [`execute-this.md`](execute-this.md); strategy notes are in [`market-research-2026-06.md`](market-research-2026-06.md).

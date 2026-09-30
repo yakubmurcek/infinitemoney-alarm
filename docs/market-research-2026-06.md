@@ -64,9 +64,9 @@ The June competitor table was replaced by the August refresh, which has more app
 ## App Store listing
 
 The June doc said "the current listing has nothing optimized" and proposed a subtitle `Wake as Tim Cook, Bezos, Jobs` and keywords with Tim Cook, Elon and Indra. That is superseded:
-- The live listing is in the table above (subtitle "Wake up on a CEO's schedule", no person names in keywords).
+- The 1.0 listing is in the table above (subtitle "Wake up on a CEO's schedule", no person names in keywords).
 - Tim Cook, Indra Nooyi and Steve Jobs are not in 1.0, so they don't belong in the listing.
-- The live screenshots are 4 shots at 6.5" with no captions: onboarding, the list, Bob Iger's screen, Jeff Bezos's screen (made by `scripts/app-store-screenshots.sh`). The June 6-slot plan (streak card, Polaroid, premium pack) showed features that don't exist.
+- The 1.0 screenshots are 4 shots at 6.5" with no captions: onboarding, the list, Bob Iger's screen, Jeff Bezos's screen (made by `scripts/app-store-screenshots.sh`). The June 6-slot plan (streak card, Polaroid, premium pack) showed features that don't exist.
 
 Still open from June: keyword competitiveness was never measured (competitive analysis §9). Localization: the June advice (English only for now) still stands.
 
@@ -134,7 +134,7 @@ Current copy and the launch sequence live in `execute-this.md`. The June reasoni
 - **Newsletters / podcasts:** slow, long half-life. The June note that Huberman "is one of your personas" was wrong; he was never in the app.
 - **Skip paid ads** (social ads, Apple Search Ads, big YouTube sponsors): still true at this size.
 
-Measurement: the app has no analytics by design. App Store Connect App Analytics (impressions, product page views, downloads) and per-channel campaign links (`?ct=<campaign>`) are the only tracking.
+Measurement: the app has no analytics by design. App Store Connect App Analytics (impressions, product page views, downloads) and per-channel campaign links (generated in App Analytics > Campaigns, names in `execute-this.md`) are the only tracking.
 
 ---
 

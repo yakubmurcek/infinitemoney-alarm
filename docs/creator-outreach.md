@@ -11,17 +11,16 @@ Updated 2026-09-30 for 1.0 (in App Review). Facts checked against the code and A
 ## 1. Before you send anything
 
 - Send nothing before Day 0 (the day Apple approves the app). The App Store link 404s until then.
-- The app is free, so there are no promo codes to hand out and no TestFlight to offer. Send the
-  App Store link.
+- Send the App Store link. TestFlight is only for a creator who wants it before Day 0 (execute-this.md checklist).
 - Every follower count and email address in sections 2 and 3 comes from the June 2026 draft and
   was **not re-checked**. Confirm each address on the person's own site before sending.
 - Lead every message with a finding (Iger 04:15, Zuckerberg 08:00, almost 4 hours apart; nobody
   on the list sleeps under 6 hours), then the app. Never "I built an app, would you share it".
-- App Store: `https://apps.apple.com/app/id6817108927?ct=creator` · Contact: `murcja812@gmail.com`
+- App Store: `{{CAMPAIGN_LINK:creator-<handle>}}` (one per creator, names in execute-this.md) · Contact: `murcja812@gmail.com`
 
 ---
 
-## 2. The 12 creators to DM
+## 2. Creators to DM
 
 Nine left of the original twelve. Three were dropped because their pitch no longer works:
 
@@ -37,19 +36,19 @@ Counts are June 2026 estimates.
 - **Why:** writes about habits and routines; shares tools.
 - **Channel:** X DM, plus the newsletter contact on his site (June draft had `sahil@sahilbloom.com`, unverified).
 - **DM:**
-> Hi Sahil. I collected the wake and bed times 10 CEOs have given in interviews. Iger gets up at 4:15, Zuckerberg at 8:00, and none of them sleeps under 6 hours; the early ones are just in bed by 22:00. I made it into a free iPhone app that sets a real alarm at any of their wake times: https://apps.apple.com/app/id6817108927?ct=creator. Thought the bedtime angle might fit something you write. No ask beyond a look.
+> Hi Sahil. I collected the wake and bed times 10 CEOs and founders have given in interviews. Iger gets up at 4:15, Zuckerberg at 8:00, and none of them sleeps under 6 hours; the early ones are just in bed by 22:00. I made it into a free iPhone app that sets a real alarm at any of their wake times: {{CAMPAIGN_LINK:creator-sahilbloom}} (iPhone, iOS 26+, free, no account, no tracking). Thought the bedtime angle might fit something you write. No ask beyond a look.
 
 **2. Ali Abdaal** (~6M YouTube, ~2M Instagram)
 - **Why:** productivity and morning-routine content; iPhone user.
 - **Channel:** Instagram DM, then X DM. His team usually handles pitches.
 - **DM:**
-> Hi Ali. Small thing you might enjoy: of 10 CEOs who've shared their schedules, the earliest riser (Bob Iger, 4:15) and the latest (Zuckerberg, 8:00) are almost 4 hours apart, and nobody sleeps under 6 hours. I put them in a free iPhone app that shows each night and sets a real alarm at their wake time: https://apps.apple.com/app/id6817108927?ct=creator. Would love your read on it.
+> Hi Ali. Small thing you might enjoy: of 10 CEOs and founders who've shared their schedules, the earliest riser (Bob Iger, 4:15) and the latest (Zuckerberg, 8:00) are almost 4 hours apart, and nobody sleeps under 6 hours. I put them in a free iPhone app that shows each night and sets a real alarm at their wake time: {{CAMPAIGN_LINK:creator-aliabdaal}} (iPhone, iOS 26+, free, no account, no tracking). Would love your read on it.
 
 **3. Matt D'Avella** (~3M YouTube, ~1M Instagram)
 - **Why:** morning routines, minimalism, habit experiments.
 - **Channel:** Instagram DM.
 - **DM:**
-> Hi Matt. I went through 10 CEOs' reported schedules and the surprise was the evenings: Iger, Schultz and Nadella are all in bed by 22:00. The early start is really an early bedtime. I built a free iPhone app that puts bedtime and wake time side by side and sets the alarm: https://apps.apple.com/app/id6817108927?ct=creator. Could make a fun "I tried Iger's schedule" episode if that's ever your thing.
+> Hi Matt. I went through the reported schedules of 10 CEOs and founders and the surprise was the evenings: Iger, Schultz and Nadella are all in bed by 22:00. The early start is really an early bedtime. I built a free iPhone app that puts bedtime and wake time side by side and sets the alarm: {{CAMPAIGN_LINK:creator-mattdavella}} (iPhone, iOS 26+, free, no account, no tracking). Could make a fun "I tried Iger's schedule" episode if that's ever your thing.
 
 ### Tier 2
 
@@ -115,7 +114,7 @@ the press kit PDF and the 4 screenshots (section 5).
 ```
 FOR IMMEDIATE RELEASE
 
-Sleep Like CEO: an iPhone alarm set to the wake times of 10 well-known CEOs
+Sleep Like CEO: an iPhone alarm set to the wake times of 10 well-known CEOs and founders
 
 {{DAY0_DATE}}. Independent developer Jakub Murcek has released Sleep Like CEO, a free iPhone app that collects the wake and bed times 10 well-known CEOs and founders have given in interviews and sets a real alarm at any of them in one tap.
 
@@ -127,7 +126,7 @@ The times are estimates from public interviews. The app is not affiliated with o
 
 Sleep Like CEO is free on the App Store for iPhone, iOS 26 or later.
 
-App Store: https://apps.apple.com/app/id6817108927?ct=press
+App Store: {{CAMPAIGN_LINK:press}}
 Website: https://sleeplikeceo.vercel.app
 Contact: Jakub Murcek, murcja812@gmail.com
 ```
@@ -147,7 +146,7 @@ screen. They are 1284x2778 PNGs, generated by `scripts/app-store-screenshots.sh`
 **Released:** {{DAY0_DATE}}
 **Developer:** Jakub Murcek, independent, solo
 **Contact:** murcja812@gmail.com
-**App Store:** https://apps.apple.com/app/id6817108927?ct=press
+**App Store:** {{CAMPAIGN_LINK:press}}
 **Website:** https://sleeplikeceo.vercel.app
 **Price:** Free. No in-app purchases, no ads, no subscription.
 **Requires:** iPhone, iOS 26 or later
@@ -202,7 +201,7 @@ review. Don't ask for 5 stars.
 ## 7. Prep checklist before Day 0
 
 - [ ] Check App Store Connect > App Analytics shows the app (impressions, product page views, downloads). The app itself has no analytics.
-- [ ] Create a campaign link per channel (`?ct=creator`, `?ct=press`, `?ct=newsletter`, ...) in App Analytics > Campaigns.
+- [ ] Create a campaign link per channel (`creator-<handle>`, `press`, `newsletter-<name>`, ...) in App Analytics > Campaigns; the full name list is in execute-this.md.
 - [ ] Run `scripts/app-store-screenshots.sh` and keep the 4 PNGs ready to attach.
 - [ ] Build the press kit PDF from section 5 once `{{DAY0_DATE}}` and the quote are filled.
 - [ ] Verify each creator and newsletter address on their own site.

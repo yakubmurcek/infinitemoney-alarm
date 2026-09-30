@@ -44,15 +44,21 @@ From the launch record (`ai-brain/knowledge/reference/launching.md`). They shape
 
 Every fact here is from the 1.0 roster (the app shows the source for each person). Times are estimates from public interviews; say so when asked.
 
+Findings 1 to 7 are X posts 1 to 7 in marketing-assets.md "## 5. X / Threads content calendar", in the same order.
+
 | # | Finding | Best fit |
 |---|---|---|
-| 1 | Bob Iger 4:15, Mark Zuckerberg 8:00. Almost 4 hours between the earliest and the latest. | X, r/SideProject, TikTok clip |
-| 2 | Half of them (Iger, Schultz, Wintour, Nadella, Branson) are up before 6. Gates, Bezos and Musk all get up at 7:00, Zuckerberg at 8. | X, r/productivity |
-| 3 | Iger's night: in bed 22:00, up 04:15, a 6h 15m window. The early alarm is really an early bedtime. | r/sleep, r/getdisciplined, TikTok clip |
-| 4 | The 5am club is small: Iger 4:15, Schultz 4:30, Wintour 5:00. | X, TikTok clip |
-| 5 | Tech CEOs alone span 2.5 hours: Nadella 5:30, Pichai 6:30, Gates / Bezos / Musk 7:00, Zuckerberg 8:00. | X, r/SideProject follow-up |
-| 6 (dev) | AlarmKit gotcha: the iOS 27 simulator never shows the AlarmKit permission prompt (it resolves to denied); a real iPhone does. | r/iOSProgramming, r/SwiftUI |
-| 7 (later) | When 1.0.1 is live: Tim Cook and Indra Nooyi are in. Before that, don't mention them publicly. | X, r/SideProject follow-up |
+| 1 | Bob Iger 4:15, Mark Zuckerberg 8:00. Almost 4 hours between the earliest and the latest. | X, r/SideProject, TikTok clip 1 |
+| 2 | The 4am risers still get over 6 hours: Iger, Schultz and Nadella are all in bed by 22:00. The early alarm is really an early bedtime. | X, r/getdisciplined, TikTok clip 2 |
+| 3 | Gates, Bezos and Musk all wake at 7:00. Bedtimes 00:00, 23:00, 01:00: two hours' difference in sleep. | X, TikTok clip 5 |
+| 4 | Nobody on the list sleeps under 6 hours; the average is about 7. Musk is the shortest at 6, Bezos and Zuckerberg the longest at 8. | X, r/sleep |
+| 5 | Anna Wintour: tennis at 5:45 with a coach, bedtime 22:15. | X, TikTok clip 3 |
+| 6 | Jeff Bezos says he doesn't set an alarm: up at 7:00, bed at 23:00, 8 hours. | X, TikTok clip 5 |
+| 7 (dev) | AlarmKit gotcha: the iOS 27 simulator never shows the AlarmKit permission prompt (it resolves to denied); a real iPhone does. | X, r/iOSProgramming |
+
+Also usable in replies and follow-ups, not a numbered post: half of them (Iger, Schultz, Wintour, Nadella, Branson) are up before 6; tech founders and CEOs span 2.5 hours (Nadella 5:30, Pichai 6:30, Gates / Bezos / Musk 7:00, Zuckerberg 8:00).
+
+Later, not numbered: when 1.0.1 is live, Tim Cook and Indra Nooyi are in (X, r/SideProject follow-up). Before that, don't mention them publicly.
 
 Every post that links the app says **iPhone, iOS 26+, free, no account, no tracking**.
 
@@ -64,17 +70,17 @@ Fill "Reach" from the page itself when you read the rules (member count, followe
 
 | Channel | Who sees it | Reach | Copy |
 |---|---|---|---|
-| r/SideProject | Indie makers | {{members, read on the sub}} | marketing-assets.md "1a r/SideProject" |
-| r/iOSProgramming | iOS devs, care about AlarmKit | {{members}} | marketing-assets.md "1e r/iOSProgramming" |
-| r/SwiftUI | SwiftUI devs | {{members}} | marketing-assets.md "1f r/SwiftUI" |
-| r/getdisciplined | Discipline / routine crowd | {{members}} | marketing-assets.md "1b r/getdisciplined" |
-| r/productivity | Productivity crowd | {{members}} | marketing-assets.md "1c r/productivity" |
-| r/sleep | People with sleep problems | {{members}} | marketing-assets.md "1d r/sleep" |
+| r/SideProject | Indie makers | {{members, read on the sub}} | marketing-assets.md "1a. r/SideProject" |
+| r/iOSProgramming | iOS devs, care about AlarmKit | {{members}} | marketing-assets.md "1e. r/iOSProgramming" |
+| r/SwiftUI | SwiftUI devs | {{members}} | marketing-assets.md "1f. r/SwiftUI" |
+| r/getdisciplined | Discipline / routine crowd | {{members}} | marketing-assets.md "1b. r/getdisciplined" |
+| r/productivity | Productivity crowd | {{members}} | marketing-assets.md "1c. r/productivity" |
+| r/sleep | People with sleep problems | {{members}} | marketing-assets.md "1d. r/sleep" |
 | TikTok / Reels | Morning-routine viewers | Starts near 0; reach comes from the algorithm, not followers | marketing-assets.md "## 2. TikTok / Reels — 5 clips" |
 | Product Hunt | Makers, early adopters | {{check PH homepage traffic on launch day}} | marketing-assets.md "## 3. Product Hunt — launch" |
 | X / Threads (personal) | Own followers (~55 on X) plus readers of the big posts you reply under | Replies borrow the big post's audience | marketing-assets.md "## 5. X / Threads content calendar" |
 | Newsletters | Their subscribers | {{subscriber count per newsletter}} | creator-outreach.md "## 3. The 5 newsletters that matter", pitch in marketing-assets.md "## 4. Newsletter pitch" |
-| Creators | Their followers | {{follower count per creator}} | creator-outreach.md "## 2. The 12 creators to DM" |
+| Creators | Their followers | {{follower count per creator}} | creator-outreach.md "## 2. Creators to DM" |
 | Press (9to5Mac, MacStories, long shots) | Apple readers | Only if they write about it | creator-outreach.md "## 4. Press release" and "## 5. Press kit" |
 | Friends and family | 10 or so people with iPhones | ~10 | No copy needed: a personal text with the link |
 
@@ -86,10 +92,11 @@ Only what is still needed. Nothing here needs code.
 
 - [ ] **Release timing.** Version 1.0 is set to release automatically after approval (`releaseType: AFTER_APPROVAL`, App Store Connect API, 2026-09-30), so Day 0 is whenever Apple approves, not a day you pick. To choose the day instead, switch it to manual release in App Store Connect before approval, then release on a weekday morning when you have 4 free hours to answer comments.
 - [ ] **Campaign links, one per channel.** Make them with the campaign link generator in App Store Connect Analytics (it adds your provider token). Shape: `https://apps.apple.com/app/apple-store/id6817108927?pt={{PROVIDER_TOKEN}}&ct=<campaign>&mt=8`. Campaign names to use:
-  `reddit-sideproject`, `reddit-iosprogramming`, `reddit-swiftui`, `reddit-getdisciplined`, `reddit-productivity`, `reddit-sleep`, `tiktok`, `reels`, `producthunt`, `x`, `threads`, `newsletter-<name>`, `creator-<name>`, `press`, `friends`. Keep them in one note so every post uses the right one.
+  `reddit-sideproject`, `reddit-iosprogramming`, `reddit-getdisciplined`, `reddit-productivity`, `reddit-sleep`, `tiktok-<n>` and `reels-<n>` (n = clip number), `producthunt`, `x-<n>` and `threads-<n>` (n = post number), `newsletter-<name>` (e.g. `newsletter-indiehackers`, `newsletter-ferriss`), `creator-<handle>` (e.g. `creator-sahilbloom`), `press`, `friends`. r/SwiftUI gets no link. Keep them in one note; the copy has a `{{CAMPAIGN_LINK:<name>}}` placeholder wherever one goes.
 - [ ] **Know where the numbers are.** App Store Connect Analytics: impressions, product page views, downloads, filterable by campaign. The app has no analytics of its own by design, so this is the only scoreboard.
 - [ ] **Read each subreddit's rules** before Day 0. Where self-promotion is banned, drop that sub from the schedule instead of bending the post.
-- [ ] **Review the copy** in marketing-assets.md and creator-outreach.md against this file's Status and roster (10 people, free, no Tim Cook until 1.0.1). Replace every link with the campaign link for that channel.
+- [ ] **Reddit account history.** Check your account has prior comments in r/iOSProgramming (the sub expects prior activity); if not, comment there for a week first or drop the sub.
+- [ ] **Review the copy** in marketing-assets.md and creator-outreach.md against this file's Status and roster (10 people, free, no Tim Cook until 1.0.1). Fill every `{{CAMPAIGN_LINK:<name>}}` with the campaign link for that channel.
 - [ ] **Press kit ready to send in one reply** (creator-outreach.md "## 5. Press kit"): the 4 App Store screenshots (1284x2778, from `scripts/app-store-screenshots.sh`), the app icon, and a short demo clip. The screen recording already sent to App Review is the base for the clip. {{Where the press kit files will be hosted, e.g. a shared folder link}}
 - [ ] **Record the TikTok / Reels clips** from marketing-assets.md "## 2. TikTok / Reels — 5 clips" on the real iPhone, so they are ready to post on Day 1 onward.
 - [ ] **Friends list.** Pick about 10 people with an iPhone on iOS 26. You text them on Day 0.
@@ -107,22 +114,22 @@ One subreddit per day at most. For the first 4 hours after each post, reply to e
 | Day | Main act | Also |
 |---|---|---|
 | **Day 0** | Open the store link on your iPhone, install from the App Store, set one alarm, check it rings. Then post **r/SideProject** (finding 1). | Text the friends list. X: finding 1, plus 3 to 5 replies under big morning-routine or founder posts that day. |
-| Day 1 | **Creator DMs** (creator-outreach.md "## 2. The 12 creators to DM"), with the live link, no TestFlight needed. | TikTok / Reels clip 1. X: finding 2. |
-| Day 2 | **r/iOSProgramming** dev post (finding 6). | X replies. Schedule Product Hunt for the next weekday, 12:01am PT. |
+| Day 1 | **Creator DMs** (creator-outreach.md "## 2. Creators to DM"), with the live link, no TestFlight needed. | TikTok / Reels clip 1. X: finding 2. |
+| Day 2 | **r/iOSProgramming** dev post (finding 7). | X: finding 7 (build note). X replies. Schedule Product Hunt for the next weekday, 12:01am PT. |
 | Day 3 | **Product Hunt** (if Day 3 falls on a weekend, move it to the next weekday). Maker comment first. | **Numbers check 1** (decision tree). |
 | Day 4 | **Newsletter pitches** (creator-outreach.md "## 3. The 5 newsletters that matter", pitch text in marketing-assets.md "## 4. Newsletter pitch"). | TikTok / Reels clip 2. X: finding 3. |
-| Day 5 | **r/getdisciplined** (finding 3), if its rules allow it. | Follow up on creators who replied. |
-| Day 6 | **r/productivity** (finding 2), if its rules allow it. | TikTok / Reels clip 3. X: finding 4. |
+| Day 5 | **r/getdisciplined** (finding 2), if its rules allow it. | Follow up on creators who replied. |
+| Day 6 | **r/productivity** (1c. r/productivity, bedtime cost), if its rules allow it. | TikTok / Reels clip 3. X: finding 4. |
 | Day 7 | **Press release** to 9to5Mac, MacStories and the long shots (creator-outreach.md "## 4. Press release"). | **Numbers check 2.** |
-| Day 8 | **r/sleep** (finding 3, bedtime angle), if its rules allow it. | X: finding 5. |
-| Day 9 | TikTok / Reels clip 4. | X replies. |
-| Day 10 | **r/SwiftUI** (finding 6 from the SwiftUI side, or the MeshGradient / `ContentUnavailableView` details). | One follow-up to creators and newsletters that didn't answer. |
+| Day 8 | **r/sleep** (finding 4), if its rules allow it. | X: finding 5. |
+| Day 9 | TikTok / Reels clip 4. | X: finding 6. X replies. |
+| Day 10 | **r/SwiftUI** (1f. r/SwiftUI MeshGradient post, code only, no link). | One follow-up to creators and newsletters that didn't answer. |
 | Day 11 | TikTok / Reels clip 5. | X: best-performing finding again, new angle. |
 | Day 12 | Repeat the format of the best channel so far (from the numbers). | |
 | Day 13 | r/SideProject follow-up only if there is news (1.0.1 with Tim Cook live, or real numbers to share). | |
 | Day 14 | **Post-mortem** (template below). Decide what happens next. | |
 
-When 1.0.1 goes live (any day): post finding 7 on X and update the promotional text (can change without a new version).
+When 1.0.1 goes live (any day): post the Tim Cook and Indra Nooyi news on X and update the promotional text (can change without a new version).
 
 ---
 
@@ -146,7 +153,7 @@ When 1.0.1 goes live (any day): post finding 7 on X and update the promotional t
 
 ## App Store listing
 
-### Live now (1.0, en-US, from App Store Connect)
+### Submitted with 1.0 (en-US, from App Store Connect)
 
 | Field | Value |
 |---|---|
