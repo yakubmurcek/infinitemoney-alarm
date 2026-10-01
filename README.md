@@ -32,7 +32,13 @@ Then in Xcode: pick a simulator running iOS 26+, hit ⌘R.
 - `App/AlarmService.swift` — the AlarmKit wrapper (scheduling, removal, authorization)
 - `App/NightTheme.swift` — gradient + starfield + glass card
 - `App/people.json` — curated routine data (edit to add more people)
-- `Tests/` — unit tests (AlarmService, Person, NightTheme) + snapshot tests
+- `Tests/` — unit tests (AlarmService, Person, NightTheme) + snapshot tests (screens, alarm states)
+- `UITests/AppStoreScreenshots.swift` — drives the app for App Store screenshots (scheme `AppStoreScreenshots`)
+- `scripts/app-store-screenshots.sh` — captures the 6.5" screenshots into `build/screenshots/`
+- `scripts/build-legal-page.sh` — renders `PRIVACY_POLICY.md` for https://sleeplikeceo.vercel.app (privacy + support URL)
+- `scripts/import-avatars.sh` — imports portrait PNGs (see Portraits below)
+- `docs/execute-this.md` — the launch runbook (start here); copy in `docs/marketing-assets.md` and `docs/creator-outreach.md`, research in `docs/*-2026-06.md`
+- `docs/archive/` — snapshots that no longer describe the app
 
 ## Tests
 
