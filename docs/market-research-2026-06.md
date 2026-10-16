@@ -7,7 +7,7 @@ Updated 2026-09-30. Research dated as marked; facts about Sleep Like CEO checked
 > - **What this is:** a market research pass from **2026-06-12**, written for a "$1,000 in June" goal. The competitor part was redone on **2026-08-12** in [`competitive-analysis-2026-06.md`](competitive-analysis-2026-06.md), which replaces the competitor table that used to be here.
 > - **Still holds:** the category read (alarm apps sell function, sleep apps sell wind-down, nobody sells "borrow a real person's morning"), the advice to stay narrow, and "no paid ads at this size". The August refresh confirmed the white space as of 2026-08-12; it was not re-checked since.
 > - **Expired:** the June $1,000 plan, the $2.99 premium pack and tip jar, the plan to merge the June feature branch, and every persona count it used (12, 16, 20). They are kept below under "June plan (expired)" for the thinking only.
-> - **Our app as of 2026-09-30:** version 1.0 in App Review (Apple asked for more information on 2026-09-30; the reply went out the same day). Free, no in-app purchase. 10 people. Alarms can repeat daily. Not live yet.
+> - **Our app as of 2026-09-30:** version 1.0 in App Review (Apple asked for more information on 2026-09-30; the reply went out the same day). Free, no in-app purchase. 10 people. Alarms can repeat daily. (Went live 2026-10-07.)
 > - **Current runbook:** [`execute-this.md`](execute-this.md).
 
 ---

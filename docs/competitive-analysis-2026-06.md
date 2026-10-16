@@ -7,7 +7,7 @@ Updated 2026-09-30. Research dated as marked; facts about Sleep Like CEO checked
 > - **What this is:** competitor research from **2026-06-12**, refreshed on **2026-08-12**. Competitor figures are as of 2026-08-12 and were **not** re-checked for this update. Review quotes and screenshot URLs are older still (June) and flagged in §9.
 > - **Still holds:** no celebrity-led alarm app existed as of 2026-08-12; streaks and mission alarms are commodity (Erly, the clone wave); the identity layer is the moat; Apple Clock sat at 2.5★ with no update since 2025-12-12 (re-check before quoting).
 > - **Fixed in this update:** everything about our own app (people count, roster, price, features, colours, branch status). The June/August pricing advice for a $2.99 pack no longer applies to 1.0.
-> - **Our app as of 2026-09-30:** version 1.0 in App Review, free, 10 people, daily repeat. Not live yet.
+> - **Our app as of 2026-09-30:** version 1.0 in App Review, free, 10 people, daily repeat. (Went live 2026-10-07.)
 > - **Current runbook:** [`execute-this.md`](execute-this.md). The strategy notes are in [`market-research-2026-06.md`](market-research-2026-06.md).
 
 **Date:** 2026-06-12 · **Refreshed:** 2026-08-12 (competitor figures re-verified live that day)

@@ -16,9 +16,9 @@ Background and "later" ideas: [launch-plan.md](launch-plan.md). June research ([
 | | |
 |---|---|
 | App | Sleep Like CEO 1.0 (build 3), iPhone only, iOS 26+ (AlarmKit). App ID 6817108927 |
-| Review | Submitted 2026-09-29. Apple asked for more info on 2026-09-30 (Guideline 2.1, normal for new developer accounts). Reply with a device screen recording sent the same day. **Not live yet.** |
+| Review | Submitted 2026-09-29. Apple asked for more info on 2026-09-30 (Guideline 2.1, normal for new developer accounts). Reply with a device screen recording sent the same day. **Live since 2026-10-07** (iTunes lookup API, checked 2026-10-16; 0 ratings then). |
 | Price | Free. No in-app purchase, no tip jar, no ads, no subscription. Earns $0 by design. |
-| Store link (once live) | https://apps.apple.com/app/id6817108927 |
+| Store link | https://apps.apple.com/app/id6817108927 |
 | Support / privacy | https://sleeplikeceo.vercel.app |
 | Contact for press | murcja812@gmail.com (there is no press@ address and no owned domain) |
 | Social | No @sleeplikeceo accounts exist. Personal X had about 55 followers in Sep 2026. |
@@ -162,7 +162,7 @@ When 1.0.1 goes live (any day): post the Tim Cook and Indra Nooyi news on X and 
 | Category | Lifestyle |
 | Keywords | alarm,wake up,morning routine,early riser,sleep schedule,bedtime,5am,habits,productivity,alarm clock |
 | Promotional text | Pick a famous founder or CEO, see when they reportedly wake and sleep, and set a real alarm for their wake time in one tap. |
-| Screenshots | 4, 6.5" (1284x2778), no caption overlays: onboarding, the list, Bob Iger's screen, Jeff Bezos's screen. Made by `scripts/app-store-screenshots.sh`. |
+| Screenshots | 4, 6.5" (1284x2778), no caption overlays: onboarding, the list, Bob Iger's screen, Jeff Bezos's screen. Made by `scripts/app-store-screenshots.sh`. Captioned versions for the next upload: `scripts/app-store-frames.sh` (see below). |
 
 Description (verbatim):
 
@@ -186,10 +186,12 @@ The times come from public interviews and articles. They are estimates, not veri
 
 Ideas from the June plan that still fit what the app does. None is needed for launch.
 
-- **Caption overlays on the first 2 to 3 screenshots.** The June plan's reasoning: most visitors only see the first two or three. Drafts built from real 1.0 data:
-  - List: "Wake up like Bob Iger." / "A real alarm at 4:15."
-  - Iger's screen: "Up at 4:15? In bed by 22:00." / "The bedtime is the part nobody tells you."
-  - List scrolled: "10 people. One tap. One alarm."
+- **Captioned screenshots: built, not uploaded.** `scripts/app-store-frames.sh` turns the raw captures in `build/screenshots/` into 4 captioned frames in `build/store-frames/` (1284x2778, no alpha, warm cream background, New York italic headlines). Order and copy, every claim from the facts list in marketing-assets.md:
+  1. Iger's screen: "Up at 04:15. In bed by 22:00." / "One tap sets their wake time as your alarm."
+  2. List: "Pick whose morning to borrow." / "10 founders and leaders, from 04:15 to 08:00."
+  3. Bezos's screen: "Nobody here sleeps under 6 hours." / "See the bedtime behind every wake time."
+  4. Onboarding: "No ads. No account. No tracking." / "Rings through silent mode and Focus."
+  Rules behind it (research 2026-10-16): the first 3 frames show in search results, so they carry the sale; no person's name in a headline (implied endorsement, Guideline 2.3.9 / 5.2.1), names stay inside the app screens with the "Not affiliated" line uncropped; no "Free" or prices in captions (2.3.7); "real wake times" is false (they are reported estimates), "real alarm" is true. Screenshots can't change on the live 1.0 version: they go up with 1.0.1, or now as a Product Page Optimization test (no new build needed). If `build/screenshots/` is empty, the live listing's originals download at full size from the iTunes lookup API's `screenshotUrls` with the size part replaced by `1284x2778bb.png`. Known break (2026-10-16): `app-store-screenshots.sh` pins the iOS 26.3 simulator runtime, which is no longer installed, and it empties `build/screenshots/` before it fails.
 - **Promotional text** once Tim Cook is back: mention him by name. Promo text can change without a review.
 - **Secondary category** Health & Fitness (June plan). Currently set: Utilities (App Store Connect API, 2026-09-30); primary is Lifestyle.
 - **Keywords.** The June keywords were guesses, never checked with a keyword tool. Keep people's names out of the keyword field (the June list had Tim Cook and Goggins; Goggins isn't in the app, and naming real people in keywords is a review risk).
