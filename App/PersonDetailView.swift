@@ -58,10 +58,13 @@ struct PersonDetailView: View {
             get: { repeatsDaily },
             set: { newValue in
                 repeatsDaily = newValue
-                prefersDaily = newValue
-                if alarmState.isSet {
+                switch alarmState {
+                case .set:
+                    // Saved only once the alarm really changed; see `schedule()`.
                     scheduleTask?.cancel()
                     scheduleTask = Task { await schedule() }
+                case .notSet, .unknown:
+                    prefersDaily = newValue
                 }
             }
         )
@@ -305,6 +308,7 @@ struct PersonDetailView: View {
                     ? "Alarm set for \(resolved.display), every day"
                     : "Alarm set for \(resolved.display)")
                 needsSettingsLink = false
+                prefersDaily = daily
                 alarmState = .set(AlarmSnapshot(
                     id: AlarmService.alarmID(for: person),
                     hour: resolved.hour,
@@ -335,7 +339,11 @@ struct PersonDetailView: View {
                 alarmState = state
                 // A failed flip of the switch may leave the old alarm in place;
                 // the switch must show what that alarm actually does.
-                if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
+                if let scheduledAlarm {
+                    repeatsDaily = scheduledAlarm.repeats
+                } else {
+                    repeatsDaily = prefersDaily
+                }
             }
         }
     }
