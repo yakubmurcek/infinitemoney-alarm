@@ -92,17 +92,21 @@ struct PersonTests {
         #expect(minute != nil && (0...59).contains(minute!))
     }
 
+    /// Resolves against a fixed instant. Reading the clock twice, once for
+    /// the expectation and once inside `wakeComponents`, flaked whenever the
+    /// two reads straddled an hour (the hour differed) or :59 -> :00 (the
+    /// one-minute slack saw a difference of 59).
     @Test func dynamicEntryReflectsCurrentTimePlusOffset() {
         let p = makePerson(wakeTime: "00:00", offset: 60)
-        let cal = Calendar.current
-        let target = Date().addingTimeInterval(60 * 60)
-        let expectedHour = cal.component(.hour, from: target)
-        let expectedMinute = cal.component(.minute, from: target)
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 11
+        comps.hour = 23; comps.minute = 59; comps.second = 30
+        let now = Calendar.current.date(from: comps)!
 
-        let comps = p.wakeComponents
-        // Allow 1 minute of slack to avoid flakes around minute boundaries.
-        #expect(comps.hour == expectedHour)
-        #expect(abs(comps.minute - expectedMinute) <= 1)
+        let wake = p.resolvedWake(now: now)
+        #expect(wake.hour == 0)
+        #expect(wake.minute == 59)
+        #expect(wake.display == "00:59")
     }
 
     // MARK: - wakeComponents
