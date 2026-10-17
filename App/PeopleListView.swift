@@ -156,6 +156,7 @@ struct SearchField: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
+                .accessibilityLabel("Search routines")
 
             if !text.isEmpty {
                 Button {
@@ -166,6 +167,9 @@ struct SearchField: View {
                         .foregroundStyle(.white.opacity(0.40))
                 }
                 .buttonStyle(.plain)
+                // Without a label VoiceOver reads the symbol's name, which
+                // does not say what the button does.
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.vertical, 11)
