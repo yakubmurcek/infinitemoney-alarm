@@ -167,12 +167,15 @@ struct PersonTests {
         let people = try JSONDecoder().decode([Person].self, from: data)
         #expect(people.count > 0)
 
-        for p in people {
-            if p.dynamicOffsetMinutes == nil {
-                let comps = p.wakeComponents
-                #expect((0...23).contains(comps.hour))
-                #expect((0...59).contains(comps.minute))
-            }
+        // The alarm slot is derived from the id, so two entries sharing one
+        // would overwrite each other's alarms.
+        #expect(Set(people.map(\.id)).count == people.count, "Duplicate ids in people.json")
+
+        // The strict parse, not `wakeComponents`: that one falls back to 07:00
+        // on a typo, so a range check on its result could never fail.
+        for p in people where p.dynamicOffsetMinutes == nil {
+            #expect(Person.components(from: p.wakeTime) != nil, "\(p.id): wakeTime \(p.wakeTime)")
+            #expect(Person.components(from: p.sleepTime) != nil, "\(p.id): sleepTime \(p.sleepTime)")
         }
     }
 
