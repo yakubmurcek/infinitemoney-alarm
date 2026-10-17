@@ -16,6 +16,11 @@ struct PersonDetailView: View {
     @State private var needsSettingsLink = false
     @State private var statusDismissTask: Task<Void, Never>?
     @State private var refreshTask: Task<Void, Never>?
+    /// Bumped whenever the user's own action takes over `alarmState`. A
+    /// lookup started before the bump is stale and must not land: it could
+    /// have read the alarms before a schedule or remove that has since
+    /// finished, and would put back what the user just changed.
+    @State private var alarmStateEpoch = 0
     /// What the switch shows: the scheduled alarm's own recurrence when there
     /// is one, otherwise the last choice (`prefersDaily`).
     @State private var repeatsDaily = false
@@ -114,7 +119,10 @@ struct PersonDetailView: View {
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
         .task {
-            alarmState = await AlarmService.shared.alarmState(for: person)
+            let epoch = alarmStateEpoch
+            let state = await AlarmService.shared.alarmState(for: person)
+            guard epoch == alarmStateEpoch, !isScheduling, !isRemoving else { return }
+            alarmState = state
             if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
         }
         .onReceive(stateClock) { _ in
@@ -219,10 +227,11 @@ struct PersonDetailView: View {
     /// evidence the alarm is gone.
     private func refreshAlarmState() {
         guard !isScheduling, !isRemoving, refreshTask == nil else { return }
+        let epoch = alarmStateEpoch
         refreshTask = Task {
             let state = await AlarmService.shared.alarmState(for: person)
             defer { refreshTask = nil }
-            guard !Task.isCancelled, !isScheduling, !isRemoving else { return }
+            guard !Task.isCancelled, epoch == alarmStateEpoch, !isScheduling, !isRemoving else { return }
             guard state != .unknown, state != alarmState else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 alarmState = state
@@ -256,6 +265,7 @@ struct PersonDetailView: View {
 
     private func removeAlarm() async {
         isRemoving = true
+        alarmStateEpoch += 1
         defer { isRemoving = false }
         let state = await AlarmService.shared.removeAlarm(for: person)
         guard !Task.isCancelled else { return }
@@ -280,6 +290,7 @@ struct PersonDetailView: View {
 
     private func schedule() async {
         isScheduling = true
+        alarmStateEpoch += 1
         defer { isScheduling = false }
         // Re-stamp `now` first so the alarm, the button and the status line
         // cannot name three different minutes.
