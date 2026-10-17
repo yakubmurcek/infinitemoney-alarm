@@ -271,6 +271,9 @@ struct PersonDetailView: View {
     /// something.
     private func showStatus(_ text: String, sticky: Bool = false) {
         status = text
+        // The pill is the only confirmation besides a haptic, and VoiceOver
+        // does not read text that merely appears.
+        AccessibilityNotification.Announcement(text).post()
         statusDismissTask?.cancel()
         statusDismissTask = nil
         guard !sticky else { return }
