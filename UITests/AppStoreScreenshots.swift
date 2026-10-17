@@ -25,7 +25,9 @@ final class AppStoreScreenshots: XCTestCase {
             let skip = app.buttons["Skip onboarding"]
             if skip.exists { skip.tap() }
             if springboardAlert.waitForExistence(timeout: 5) {
-                let allow = springboardAlert.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Allow'")).firstMatch
+                // An exact match: "Don't Allow" also contains "Allow", and it
+                // comes first, so a substring match denied the permission.
+                let allow = springboardAlert.buttons.matching(NSPredicate(format: "label ==[c] 'Allow'")).firstMatch
                 (allow.exists ? allow : springboardAlert.buttons.element(boundBy: 1)).tap()
             }
             _ = iger.waitForExistence(timeout: 8)
