@@ -350,7 +350,10 @@ struct PersonDetailView: View {
             let state = await AlarmService.shared.alarmState(for: person)
             guard !Task.isCancelled else { return }
             withAnimation {
-                alarmState = state
+                // A failed lookup is not evidence the alarm is gone. Wiping
+                // the state here hid the Remove row for an alarm that may
+                // still ring; the poll corrects it once a lookup succeeds.
+                if state != .unknown { alarmState = state }
                 // A failed flip of the switch may leave the old alarm in place;
                 // the switch must show what that alarm actually does.
                 if let scheduledAlarm {
