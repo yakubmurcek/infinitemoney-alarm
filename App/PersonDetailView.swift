@@ -62,7 +62,7 @@ struct PersonDetailView: View {
                 case .set:
                     // Saved only once the alarm really changed; see `schedule()`.
                     scheduleTask?.cancel()
-                    scheduleTask = Task { await schedule() }
+                    scheduleTask = Task { await schedule(savingChoice: true) }
                 case .notSet:
                     prefersDaily = newValue
                 case .unknown:
@@ -74,7 +74,7 @@ struct PersonDetailView: View {
                         guard !Task.isCancelled else { return }
                         if state != .unknown { alarmState = state }
                         if state.isSet {
-                            await schedule()
+                            await schedule(savingChoice: true)
                         } else {
                             prefersDaily = newValue
                         }
@@ -323,7 +323,10 @@ struct PersonDetailView: View {
         }
     }
 
-    private func schedule() async {
+    /// `savingChoice` is set only when the switch asked for this: the wake
+    /// button reuses whatever the switch shows, which for a person with an
+    /// alarm mirrors that alarm rather than the user's saved choice.
+    private func schedule(savingChoice: Bool = false) async {
         isScheduling = true
         alarmStateEpoch += 1
         defer { isScheduling = false }
@@ -336,7 +339,7 @@ struct PersonDetailView: View {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
             // Before the cancellation check: the alarm changed even if the
             // user has already left the screen.
-            prefersDaily = daily
+            if savingChoice { prefersDaily = daily }
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 showStatus(daily
@@ -378,7 +381,7 @@ struct PersonDetailView: View {
                 // the switch must show what that alarm actually does.
                 if let scheduledAlarm {
                     repeatsDaily = scheduledAlarm.repeats
-                } else {
+                } else if savingChoice {
                     repeatsDaily = prefersDaily
                 }
             }
