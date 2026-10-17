@@ -334,13 +334,15 @@ struct PersonDetailView: View {
         let daily = repeatsDaily
         do {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
+            // Before the cancellation check: the alarm changed even if the
+            // user has already left the screen.
+            prefersDaily = daily
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 showStatus(daily
                     ? "Alarm set for \(resolved.display), every day"
                     : "Alarm set for \(resolved.display)")
                 needsSettingsLink = false
-                prefersDaily = daily
                 alarmState = .set(AlarmSnapshot(
                     id: AlarmService.alarmID(for: person),
                     hour: resolved.hour,
