@@ -63,8 +63,22 @@ struct PersonDetailView: View {
                     // Saved only once the alarm really changed; see `schedule()`.
                     scheduleTask?.cancel()
                     scheduleTask = Task { await schedule() }
-                case .notSet, .unknown:
+                case .notSet:
                     prefersDaily = newValue
+                case .unknown:
+                    // The first lookup failed, so there may well be an alarm
+                    // this flip has to change. Look again before deciding.
+                    scheduleTask?.cancel()
+                    scheduleTask = Task {
+                        let state = await AlarmService.shared.alarmState(for: person)
+                        guard !Task.isCancelled else { return }
+                        if state != .unknown { alarmState = state }
+                        if state.isSet {
+                            await schedule()
+                        } else {
+                            prefersDaily = newValue
+                        }
+                    }
                 }
             }
         )
