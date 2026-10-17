@@ -151,6 +151,7 @@ struct PersonDetailView: View {
             if phase == .active {
                 now = Date()
                 refreshAlarmState()
+                clearPermissionPromptIfGranted()
             }
         }
         .onDisappear {
@@ -277,6 +278,20 @@ struct PersonDetailView: View {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.30)) { status = nil }
+        }
+    }
+
+    /// Coming back from Settings with alarms now allowed: the sticky "turn
+    /// them on in Settings" error and the link under it no longer apply, yet
+    /// they stayed until the next tap.
+    private func clearPermissionPromptIfGranted() {
+        guard needsSettingsLink else { return }
+        Task {
+            guard await AlarmService.shared.currentAuthorization() == .authorized else { return }
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+                needsSettingsLink = false
+                if status == AlarmServiceError.notAuthorized.errorDescription { status = nil }
+            }
         }
     }
 
