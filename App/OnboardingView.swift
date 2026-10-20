@@ -369,11 +369,8 @@ private struct StepRow: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                // `.body` is 17pt at the default size, and unlike a fixed size
-                // it grows with Dynamic Type alongside the detail line below,
-                // which used to end up larger than its own title.
                 Text(title)
-                    .font(.system(.body, design: .serif).italic())
+                    .font(.system(size: 17, design: .serif).italic())
                     .foregroundStyle(.white)
                 Text(detail)
                     .font(.system(.subheadline, design: .rounded))

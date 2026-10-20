@@ -210,11 +210,12 @@ struct PersonCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     // `.body` is 17pt at the default size and scales with
                     // Dynamic Type like the role line; a fixed 17 left the
-                    // role larger than the name at big text sizes.
+                    // role larger than the name at big text sizes. Two lines
+                    // so a scaled-up name wraps instead of truncating.
                     Text(person.name)
                         .font(.system(.body, design: .serif).italic())
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.tail)
                     Text(person.role)
                         .font(.system(.subheadline, design: .rounded))
