@@ -208,8 +208,11 @@ struct PersonCard: View {
                 PersonAvatar(person: person, accent: accent)
 
                 VStack(alignment: .leading, spacing: 2) {
+                    // `.body` is 17pt at the default size and scales with
+                    // Dynamic Type like the role line; a fixed 17 left the
+                    // role larger than the name at big text sizes.
                     Text(person.name)
-                        .font(.system(size: 17, design: .serif).italic())
+                        .font(.system(.body, design: .serif).italic())
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .truncationMode(.tail)

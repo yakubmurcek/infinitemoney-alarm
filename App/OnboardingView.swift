@@ -32,6 +32,10 @@ struct OnboardingView: View {
                 Spacer()
                 bottomBar
             }
+            // Skip and the bottom bar dim together once either one starts
+            // finishing; only the bottom bar used to, so Skip still looked live.
+            .opacity(isFinishing ? 0.55 : 1)
+            .animation(.easeOut(duration: 0.25), value: isFinishing)
             .opacity(hasAppeared ? 1 : 0)
             .animation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.9), value: hasAppeared)
         }
@@ -87,8 +91,6 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 38)
-        .opacity(isFinishing ? 0.55 : 1)
-        .animation(.easeOut(duration: 0.25), value: isFinishing)
     }
 
     private var continueButton: some View {
@@ -205,7 +207,7 @@ private struct WelcomePage: View {
                     .font(.system(.callout, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                     .multilineTextAlignment(.center)
-                    .lineSpacing(2)
+                    .lineSpacing(3)
                     .padding(.top, 6)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -314,7 +316,7 @@ private struct BeginPage: View {
                     .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("When you continue, iOS will ask once for alarm permission. You can change that later in Settings.")
+                Text("When you tap Begin, iOS will ask once for alarm permission. You can change that later in Settings.")
                     .font(.system(.callout, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                     .multilineTextAlignment(.center)
@@ -367,8 +369,11 @@ private struct StepRow: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
+                // `.body` is 17pt at the default size, and unlike a fixed size
+                // it grows with Dynamic Type alongside the detail line below,
+                // which used to end up larger than its own title.
                 Text(title)
-                    .font(.system(size: 17, design: .serif).italic())
+                    .font(.system(.body, design: .serif).italic())
                     .foregroundStyle(.white)
                 Text(detail)
                     .font(.system(.subheadline, design: .rounded))

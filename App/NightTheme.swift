@@ -71,9 +71,27 @@ struct PressStyle: ButtonStyle {
     var damping: Double = 0.75
 
     func makeBody(configuration: Configuration) -> some View {
+        PressBody(configuration: configuration, scale: scale, response: response, damping: damping)
+    }
+}
+
+/// A `ButtonStyle` can't read the environment itself. Disabled buttons used to
+/// look exactly like live ones (the CTA while an alarm was being removed, the
+/// Remove button while one was being set), because every label sets its own
+/// explicit colors and so never picks up the system's disabled dimming.
+private struct PressBody: View {
+    let configuration: ButtonStyleConfiguration
+    let scale: CGFloat
+    let response: Double
+    let damping: Double
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(isEnabled ? 1 : 0.5)
             .animation(.spring(response: response, dampingFraction: damping), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.2), value: isEnabled)
     }
 }
 
@@ -503,7 +521,10 @@ struct HourBar: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
+            // The dot travels inside the track: flush left at 00:00, flush
+            // right at 23:59. Centering it on `w * wakeFrac` clamped only the
+            // left end, so late risers' dots poked past the end of the track.
+            let dotX = max(0, geo.size.width - 6) * min(max(wakeFrac, 0), 1)
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(Color.white.opacity(0.08))
@@ -517,13 +538,13 @@ struct HourBar: View {
                             endPoint: .trailing
                         )
                     )
-                    .frame(width: max(0, w * wakeFrac), height: 4)
+                    .frame(width: dotX + 3, height: 4)
 
                 Circle()
                     .fill(accent.primary)
                     .frame(width: 6, height: 6)
                     .shadow(color: accent.glow, radius: 4)
-                    .offset(x: max(0, w * wakeFrac - 3))
+                    .offset(x: dotX)
             }
         }
         .frame(height: 6)
