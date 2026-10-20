@@ -773,7 +773,10 @@ private struct AlarmCTA: View {
             .shadow(color: accent.glow.opacity(0.45), radius: 24, x: 0, y: 12)
             .shadow(color: Color.black.opacity(0.45), radius: 6, x: 0, y: 3)
         }
-        .disabled(isScheduling)
+        // Blocks taps rather than disabling: disabled buttons now dim, and a
+        // dim on every quick schedule would read as a blink. The spinner
+        // already says it's busy. Removing still disables (and dims) it.
+        .allowsHitTesting(!isScheduling)
         .buttonStyle(PressStyle(scale: 0.97, damping: 0.70))
     }
 }
