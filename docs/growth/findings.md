@@ -121,3 +121,28 @@ X is not in this pass yet (Chrome was disconnected).
 21. **X and Product Hunt rarely worked for apps** (X 2 / 8, PH 2 / 8), consistent with his own launch record.
 22. **Monetize after traffic:** the paywall wins in the corpus added it after thousands of free users, or priced a
     niche app at $5-7/month with a lifetime option.
+
+## X (his Chrome, read-only, 2026-11-03)
+
+185 posts from 6 searches (Sensor Tower/AppMagic, TikTok slideshows, Apple Ads, "my app" marketing, UGC, vibe-coded
+apps; min 30-100 likes, since 2025-09-01). Qualitative: X is where the playbooks are shared, not where numbers can be
+counted. Raw posts were not saved (export limit); URLs below.
+
+23. **What "Sensor Tower" means on X: idea validation, not tracking.** The repeated recipe is "sort Sensor Tower by
+    revenue, find 2-3 apps doing $50-100k/month, build your version, post UGC". Developers checking their own apps say
+    it **underestimates revenue by 30-60%** ($8-9k real vs ~$5k shown,
+    [post](https://x.com/alexcooldev/status/2008076167585362117)); others call it "wildly inaccurate". Since about
+    2026-10-20 Sensor Tower **stopped showing free estimates** and shows AppMagic-style ranges unless you pay
+    ([post](https://x.com/lukecarry_/status/2112300525681258608), [post](https://x.com/NicoleMeta3/status/2117203626716504373)).
+    *For us:* estimates are good for "is this niche worth $50k+/month" (order of magnitude), useless for small apps.
+24. **TikTok slideshows at volume are the dominant organic playbook, and it's a numbers game.** Flame (couples app):
+    250K downloads, 58M organic views, 15-20 TikTok accounts on 4-5 physical phones posting daily
+    ([post](https://x.com/starter_story/status/2116623432377086285)). One team: 69,674 videos in a year, 0.3% of them
+    drove 64.6% of 755M views ([post](https://x.com/alexishedley_/status/2115830155113365927)). The flip side: a
+    slideshow with 3,400 views and 99 profile visits gave 0 downloads
+    ([post](https://x.com/MSiekmoeller/status/2018298345156993155)). "Slide 4" format (app as one item of a listicle)
+    is called the highest-ROI format ([post](https://x.com/alexxgrowth/status/1999071912928907471)).
+25. **Apple Ads on X: the standard advice is "spend the $100 credit on exact-match keywords".** One dev: $60 in 7 days
+    -> 36 installs, 12 trials, 4 paid at $39.99/yr ([post](https://x.com/kedytcom/status/2058523098974969970)); same
+    dev saw organic ranks drop after pausing ads (anecdote, [post](https://x.com/kedytcom/status/2059937988180652503)).
+    Known trap: campaigns that never spend at the suggested bid ([post](https://x.com/justddev/status/2071253653172715930)).
