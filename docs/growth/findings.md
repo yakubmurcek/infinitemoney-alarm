@@ -58,8 +58,23 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
     (untested). [docs](https://developer.apple.com/documentation/apple-ads-platform-api/query-app-search-term-popularity-data).
     *For us:* we can build our own "Astro" once he has an Apple Ads account, which the $100-credit test needs anyway.
     Difficulty = how strong the top 10 are (rating counts from the iTunes Search API), which we already compute.
-14. **Paid keyword tools if the API route stalls:** App Sprint $9/mo (yearly), Astro $9/mo, Sonar Indie $29/mo
-    (has an API and a free 5-lookups-a-day tier), Mobile Action Lite $15/mo.
+14. **Astro vs building our own (audit 2026-11-03): don't pay yet.** Every tool's popularity is Apple's number;
+    nobody has better data for long-tail terms (Apple shows 5 for anything small). Astro's only hard-to-copy asset is
+    a shared keyword-suggestion database, which its own docs say is sparse for niche new apps. Difficulty scores
+    (Astro "proprietary", App Sprint unstated) have never been independently tested. No independent accuracy review
+    of Astro or App Sprint exists; r/iOSAppsMarketing praise is reposted promotion. Apple's popularity data broke
+    from 2025-09-29 (-77% of US terms above 5) and has been recovering since ~2026-10-23
+    ([aso.dev](https://aso.dev/blog/apple-ads-popularity-recovery/)).
+    - Per-term lookup: `POST /v1/suggestions/phrases/query` (queryType SEARCH), no app id. The
+      `search-term-popularity` endpoint only lists each genre's top ~500 terms (popularity 46+).
+    - Free now: **RespectASO** (open-source Mac app on his own Apple Ads account).
+    - Decide after one test call with ~20 sleep/alarm terms: real values below 35 -> one-day script; only 5s -> use
+      App Store autocomplete as the signal. If paying: Astro over App Sprint (Astro names its source).
+    - Changes the call: running Apple Ads with RevenueCat (App Sprint's per-keyword ROAS), or traction needing daily
+      multi-country rank history without upkeep (Astro).
+15. **Free download/revenue estimates are untested for small apps.** Test set: `docs/growth/data/estimate-ground-truth.jsonl`
+    (10 apps whose devs posted real numbers, plus ours). Run AppTweak free, App Sprint free and Appfigures free
+    against it before trusting any of them.
 
 ## Channels (corpus analysis)
 
