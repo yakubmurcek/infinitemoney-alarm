@@ -59,9 +59,10 @@ Changing the listing or answering a review is outward-facing: ask Jakub, then ru
 ## Campaign links (downloads by channel)
 
 The launch runbook ([execute-this.md](execute-this.md)) measures each channel with its own App Store campaign link:
-`https://apps.apple.com/app/apple-store/id6817108927?pt=<provider token>&ct=<campaign>&mt=8`. The provider token is on
-App Store Connect > Analytics > Acquisition > Campaigns > Generate Campaign Link. Campaign names are listed in the
-runbook's pre-launch checklist. A link without `pt` counts as a plain web referrer, not as a campaign.
+`https://apps.apple.com/app/apple-store/id6817108927?pt=128516145&ct=<campaign>&mt=8` (128516145 is the provider
+token, from App Store Connect > Apps > Sleep Like CEO > Analytics > Acquisition > Campaigns > Generate a Campaign Link).
+Campaign names are listed in the runbook's pre-launch checklist. A link without `pt` counts as a plain web referrer, not
+as a campaign, and Apple shows a campaign only once at least 5 Apple Accounts installed through it.
 
 ## Reading small numbers
 
