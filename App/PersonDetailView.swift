@@ -90,19 +90,20 @@ struct PersonDetailView: View {
 
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 36) {
+                    VStack(spacing: 28) {
                         Hero(person: person, wake: wake, accent: accent, ringTrim: ringTrim)
-                            .padding(.top, 12)
+                            .padding(.top, 4)
 
-                        StatsRow(person: person, wake: wake, accent: accent)
-
-                        if !person.notes.isEmpty {
-                            QuoteBlock(text: person.notes, accent: accent)
-                        }
-
-                        if let source = person.source {
-                            SourceLine(text: source)
-                                .padding(.top, 8)
+                        // The routine sits right under the dial, above the
+                        // fold: it is the story the screen is selling, and
+                        // below the old stats card it never showed at all.
+                        VStack(alignment: .leading, spacing: 12) {
+                            if !person.notes.isEmpty {
+                                MorningNotes(text: person.notes, accent: accent)
+                            }
+                            if let source = person.source {
+                                SourceLine(text: source)
+                            }
                         }
                     }
                     .padding(.horizontal, 28)
@@ -180,14 +181,15 @@ struct PersonDetailView: View {
                 Link(destination: url) {
                     HStack(spacing: 6) {
                         Image(systemName: "gearshape.fill")
-                            .font(.system(size: 11))
+                            .font(.caption)
                         Text("Open Settings")
-                            .font(.system(.footnote, design: .rounded).weight(.medium))
+                            .font(.footnote.weight(.semibold))
                     }
-                    .foregroundStyle(.white.opacity(0.88))
+                    .foregroundStyle(.white.opacity(0.9))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
-                    .glassSurface(cornerRadius: 18, materialOpacity: 0.65, borderOpacity: 0.18)
+                    .background(Capsule(style: .continuous).fill(Color.nebulaCoal.opacity(0.8)))
+                    .glassSurface(cornerRadius: 20, materialOpacity: 0.65, borderOpacity: 0.16)
                 }
                 .accessibilityHint("Opens iOS Settings to allow alarms")
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -206,6 +208,7 @@ struct PersonDetailView: View {
             AlarmCTA(
                 time: wake.display,
                 isScheduling: isScheduling,
+                isSet: scheduledAlarm != nil,
                 accent: accent,
                 action: {
                     scheduleTask?.cancel()
@@ -232,7 +235,7 @@ struct PersonDetailView: View {
             // nebula showed through as a lighter band under the CTA — and
             // the band grew when the Alarm set row appeared.
             LinearGradient(
-                colors: [.clear, Color.black.opacity(0.35), Color.black.opacity(0.55)],
+                colors: [.clear, Color.nebulaCoal.opacity(0.30), Color.nebulaCoal.opacity(0.50)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -399,40 +402,38 @@ private struct Hero: View {
     let wake: ResolvedWake
     let accent: AccentSignature
     let ringTrim: CGFloat
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(spacing: 18) {
-            // Only a real portrait earns a spot here; the moon fallback would
-            // repeat what the clock face below already says.
+        VStack(spacing: 8) {
+            // Only a real portrait earns a spot here; the monogram would
+            // repeat the name right under it.
             if person.avatarImage != nil {
-                PersonAvatar(person: person, accent: accent, size: 92)
+                PersonAvatar(person: person, accent: accent, size: 84)
                     .shadow(color: accent.glow.opacity(0.45), radius: 18)
+                    .padding(.bottom, 6)
             }
 
-            Text(person.role.uppercased())
-                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white.opacity(0.55))
-                .tracking(2.6)
+            Eyebrow(text: person.role.uppercased(), size: 11, tracking: 2.6, opacity: 0.6)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
 
             Text(person.name)
-                .font(.system(size: 34, design: .serif).italic())
+                .scaledFont(38, relativeTo: .largeTitle, design: .serif)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.85)
-                .lineLimit(1)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
 
-            ZStack {
-                Aurora(accent: accent)
-                    .frame(width: 320, height: 320)
-                    .scaleEffect(1.05)
-                    .opacity(0.22)
-
-                SleepClockFace(person: person, wake: wake, accent: accent, trim: ringTrim)
-                    .frame(width: 260, height: 260)
-            }
-            .frame(width: 320, height: 320)
+            SleepClockFace(
+                person: person,
+                wake: wake,
+                accent: accent,
+                trim: ringTrim,
+                showsSummary: !typeSize.isAccessibilitySize
+            )
+            .frame(width: 272, height: 272)
+            .padding(.top, 14)
             .visualEffect { content, geo in
                 let minY = geo.frame(in: .scrollView).minY
                 let scrolled = max(0, -minY)
@@ -442,76 +443,154 @@ private struct Hero: View {
                     .blur(radius: min(scrolled / 40, 6))
             }
 
+            // At accessibility sizes the line no longer fits inside the
+            // dial, so it moves under it.
+            if typeSize.isAccessibilitySize, let summary = person.nightSummary(wake: wake) {
+                Text(summary)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 6)
+            }
+
             if person.dynamicOffsetMinutes != nil {
-                Text("DYNAMIC TEST")
-                    .font(.system(.caption2, design: .rounded).weight(.semibold))
-                    .foregroundStyle(accent.primary.opacity(0.7))
-                    .tracking(2.0)
-                    .padding(.top, -4)
+                Eyebrow(text: "DYNAMIC TEST", size: 10, tracking: 2.0, opacity: 0.7)
+                    .padding(.top, 4)
             }
         }
     }
+}
 
+extension Person {
+    /// "Bed 22:00 · 6h 15m sleep", or nil when no bedtime was reported.
+    /// Falling back to 22:00 here would print a confident duration for a
+    /// profile that never stated one.
+    func nightSummary(wake: ResolvedWake) -> String? {
+        guard let s = Person.components(from: sleepTime) else { return nil }
+        var minutes = (wake.hour * 60 + wake.minute) - (s.hour * 60 + s.minute)
+        if minutes <= 0 { minutes += 24 * 60 }
+        let h = minutes / 60
+        let m = minutes % 60
+        let window = m == 0 ? "\(h)h" : "\(h)h \(m)m"
+        return "Bed \(sleepTime) · \(window) sleep"
+    }
 }
 
 // MARK: - Sleep clock face
 
+/// A 24-hour dial, midnight at the top. The lit arc runs from bedtime (the
+/// moon) to the wake time (the star).
 private struct SleepClockFace: View {
     let person: Person
     let wake: ResolvedWake
     let accent: AccentSignature
     let trim: CGFloat
+    let showsSummary: Bool
+
+    private let lineWidth: CGFloat = 6
 
     var body: some View {
         GeometryReader { geo in
-            let radius = min(geo.size.width, geo.size.height) / 2
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let ring = min(geo.size.width, geo.size.height) / 2 - lineWidth
 
             ZStack {
                 Circle()
-                    .stroke(accent.primary.opacity(0.10), lineWidth: 1)
+                    .fill(
+                        RadialGradient(
+                            colors: [accent.primary.opacity(0.12), accent.primary.opacity(0.02), .clear],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: ring
+                        )
+                    )
+
+                Circle()
+                    .stroke(Color.white.opacity(0.06), lineWidth: lineWidth)
+                    .padding(lineWidth)
 
                 ForEach(0..<24, id: \.self) { h in
                     Rectangle()
-                        .fill(accent.primary.opacity(h % 6 == 0 ? 0.55 : 0.12))
-                        .frame(width: 1, height: h % 6 == 0 ? 9 : 4)
-                        .offset(y: -(radius - 1))
+                        .fill(Color.white.opacity(h % 6 == 0 ? 0.45 : 0.14))
+                        .frame(width: h % 6 == 0 ? 1.5 : 1, height: h % 6 == 0 ? 8 : 4)
+                        .offset(y: -(ring - 16))
                         .rotationEffect(.degrees(Double(h) / 24 * 360))
                 }
+
+                ForEach([0, 6, 12, 18], id: \.self) { h in
+                    let a = Double(h) / 24 * 2 * .pi - .pi / 2
+                    Text(String(format: "%02d", h))
+                        .font(.system(size: 9, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.35))
+                        .position(x: center.x + cos(a) * (ring - 30), y: center.y + sin(a) * (ring - 30))
+                }
+                .accessibilityHidden(true)
+
+                // The arc's own glow, under the crisp stroke.
+                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                    .stroke(accent.primary.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth + 6, lineCap: .round))
+                    .blur(radius: 8)
+                    .padding(lineWidth)
 
                 SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
                     .stroke(
                         AngularGradient(
                             gradient: Gradient(stops: [
-                                .init(color: accent.primary.opacity(0.0), location: 0.0),
-                                .init(color: accent.primary.opacity(0.55), location: 0.5),
-                                .init(color: accent.primary, location: 1.0)
+                                .init(color: accent.secondary.opacity(0.35), location: 0.0),
+                                .init(color: accent.primary.opacity(0.75), location: 0.55),
+                                .init(color: accent.primary.mix(with: .white, by: 0.35), location: 1.0)
                             ]),
                             center: .center,
                             startAngle: .degrees(sleepFrac * 360 - 90),
                             endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees)
                         ),
-                        style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
+                    .padding(lineWidth)
 
                 if trim > 0.05 {
-                    let angle = wakeFrac * 2 * .pi - .pi / 2
-                    let cx = geo.size.width / 2 + cos(angle) * radius
-                    let cy = geo.size.height / 2 + sin(angle) * radius
+                    let sleepAngle = sleepFrac * 2 * .pi - .pi / 2
+                    ZStack {
+                        Circle()
+                            .fill(Color.nebulaVoid)
+                            .frame(width: 20, height: 20)
+                        Circle()
+                            .strokeBorder(accent.primary.opacity(0.5), lineWidth: 0.75)
+                            .frame(width: 20, height: 20)
+                        Image(systemName: "moon.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(accent.primary.mix(with: .white, by: 0.3))
+                    }
+                    .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
+                    .opacity(Double(trim))
+
+                    let wakeAngle = wakeFrac * 2 * .pi - .pi / 2
                     PulsingStar(accent: accent)
-                        .position(x: cx, y: cy)
+                        .position(x: center.x + cos(wakeAngle) * ring, y: center.y + sin(wakeAngle) * ring)
                         .opacity(Double(trim))
                 }
 
-                VStack(spacing: 8) {
-                    Text("RISES AT")
-                        .font(.system(.caption2, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .tracking(3.0)
+                VStack(spacing: 4) {
+                    Eyebrow(text: "WAKES AT", size: 10, tracking: 3.0, opacity: 0.6)
                     Text(wake.display)
-                        .font(.system(size: 60, weight: .ultraLight, design: .rounded).monospacedDigit())
+                        .scaledFont(62, relativeTo: .largeTitle, weight: .light, design: .serif)
+                        .monospacedDigit()
                         .foregroundStyle(.white)
-                        .shadow(color: accent.glow, radius: 16)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .shadow(color: accent.glow.opacity(0.7), radius: 18)
+                    if showsSummary, let summary = person.nightSummary(wake: wake) {
+                        Text(summary)
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.65))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
+                .frame(maxWidth: ring * 1.25)
             }
         }
     }
@@ -564,104 +643,30 @@ private struct SleepArc: Shape {
     }
 }
 
-// MARK: - Stats row
+// MARK: - Morning notes
 
-private struct StatsRow: View {
-    let person: Person
-    let wake: ResolvedWake
-    let accent: AccentSignature
-
-    var body: some View {
-        HStack(spacing: 0) {
-            StatColumn(label: "Sleep", value: sleepDisplay)
-            VerticalHairline()
-            StatColumn(label: "Wake", value: wake.display)
-            VerticalHairline()
-            StatColumn(label: "Window", value: sleepWindow)
-        }
-        .padding(.vertical, 26)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(accent.primary.opacity(0.05))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-        )
-    }
-
-    /// Same placeholder as the window: a missing sleep time printed its raw
-    /// "--:--" next to a window of "--".
-    private var sleepDisplay: String {
-        Person.components(from: person.sleepTime) == nil ? "--" : person.sleepTime
-    }
-
-    private var sleepWindow: String {
-        // No sleep time means no window. Falling back to 22:00 here printed a
-        // confident duration for a profile that never stated one.
-        guard let s = Person.components(from: person.sleepTime) else { return "--" }
-        var minutes = (wake.hour * 60 + wake.minute) - (s.hour * 60 + s.minute)
-        if minutes <= 0 { minutes += 24 * 60 }
-        let h = minutes / 60
-        let m = minutes % 60
-        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
-    }
-}
-
-private struct StatColumn: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(label.uppercased())
-                .font(.system(size: 10, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white.opacity(0.5))
-                .tracking(1.8)
-            Text(value)
-                .font(.system(size: 20, design: .rounded).weight(.medium).monospacedDigit())
-                .foregroundStyle(.white)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct VerticalHairline: View {
-    var body: some View {
-        Rectangle()
-            .fill(Color.white.opacity(0.10))
-            .frame(width: 0.5, height: 36)
-    }
-}
-
-// MARK: - Quote
-
-private struct QuoteBlock: View {
+/// The routine as an editorial paragraph. Not set in quotation marks: these
+/// are descriptions from interviews, not the person's own words.
+private struct MorningNotes: View {
     let text: String
     let accent: AccentSignature
 
     var body: some View {
-        HStack(alignment: .top, spacing: 18) {
-            Rectangle()
-                .fill(accent.primary.opacity(0.30))
-                .frame(width: 1)
-                .frame(maxHeight: .infinity)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\u{201C}")
-                    .font(.custom("Georgia", size: 56))
-                    .foregroundStyle(accent.primary.opacity(0.55))
-                    .offset(y: 8)
-                    .frame(height: 28)
-
-                Text(text)
-                    .font(.custom("Georgia", size: 19))
-                    .italic()
-                    .foregroundStyle(.white.opacity(0.92))
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Capsule()
+                    .fill(accent.primary)
+                    .frame(width: 14, height: 1.5)
+                Eyebrow(text: "THEIR MORNING", size: 10, tracking: 2.6, opacity: 0.6)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            Text(text)
+                .scaledFont(20, relativeTo: .title3, design: .serif)
+                .foregroundStyle(.white.opacity(0.92))
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -672,14 +677,13 @@ private struct QuoteBlock: View {
 private struct SourceLine: View {
     let text: String
     var body: some View {
-        Text("— \(text.uppercased())")
-            .font(.system(.caption2, design: .rounded).weight(.medium))
-            // Deliberately dim attribution line. Reads ~5:1 on the dark base
-            // areas; kept subtle by design over the brighter mesh floor.
+        Text("Source: \(text)")
+            .font(.caption)
+            // Deliberately dim attribution line, still above 4.5:1 on the
+            // dark sky.
             .foregroundStyle(.white.opacity(0.5))
-            .tracking(1.8)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -687,8 +691,8 @@ private struct AffiliationLine: View {
     let name: String
     var body: some View {
         Text("Times are estimates from public interviews. Not affiliated with or endorsed by \(name).")
-            .font(.system(.caption2, design: .rounded))
-            .foregroundStyle(.white.opacity(0.5))
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.55))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
@@ -697,8 +701,8 @@ private struct AffiliationLine: View {
 
 // MARK: - CTA
 
-/// One glass panel above the CTA: the scheduled alarm (when there is one) and
-/// the "Repeat every day" switch. Internal, not private, for snapshot tests.
+/// One panel above the CTA: the scheduled alarm (when there is one) and the
+/// "Repeat every day" switch. Internal, not private, for snapshot tests.
 struct AlarmPanel: View {
     let alarm: AlarmSnapshot?
     let now: Date
@@ -711,34 +715,45 @@ struct AlarmPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             if let alarm {
-                HStack(spacing: 8) {
-                    Image(systemName: "bell.badge.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(accent.primary)
-                        // Same slot as the repeat icon below, so both labels
-                        // start on one line; the glyphs differ in width.
-                        .frame(width: 16)
-                        .accessibilityHidden(true)
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(accent.primary.opacity(0.18))
+                        Image(systemName: "bell.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(accent.primary)
+                    }
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
 
-                    Text(alarm.countdownText(now: now) ?? "Alarm set")
-                        .font(.system(.footnote, design: .rounded).weight(.medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.85))
-                        .contentTransition(.numericText())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(alarm.countdownText(now: now) ?? "Alarm set")
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .contentTransition(.numericText())
+                        Text(alarm.repeats ? "Every day" : "Once")
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
 
                     Spacer(minLength: 8)
 
                     Button(action: onRemove) {
                         Text(isRemoving ? "Removing…" : "Remove")
-                            .font(.system(.footnote, design: .rounded).weight(.medium))
-                            .foregroundStyle(.white.opacity(0.55))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.08)))
+                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
                     }
                     .buttonStyle(PressStyle(scale: 0.96))
                     .disabled(isBusy)
                     .accessibilityLabel("Remove alarm")
                     .accessibilityHint("Cancels this person's scheduled wake-up")
                 }
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .transition(.opacity)
 
                 Rectangle()
@@ -747,40 +762,45 @@ struct AlarmPanel: View {
             }
 
             Toggle(isOn: $repeatsDaily) {
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
                     Image(systemName: "repeat")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .frame(width: 16)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.6))
+                        // Same slot as the bell above, so both labels start
+                        // on one line.
+                        .frame(width: 30)
                         .accessibilityHidden(true)
                     Text("Repeat every day")
-                        .font(.system(.footnote, design: .rounded).weight(.medium))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
             }
             .tint(accent.primary)
             .disabled(isBusy)
-            .padding(.vertical, 7)
+            .padding(.vertical, 8)
             .accessibilityHint(alarm == nil
                 ? "Makes the next alarm you set ring every morning"
                 : "Changes this alarm right away")
         }
-        .padding(.horizontal, 18)
-        .glassSurface(cornerRadius: 18, materialOpacity: 0.5, borderOpacity: 0.12)
-        // Solid like the CTA's coal fill. The panel is always on screen
-        // and the scroll content passes under it, so plain glass let the
-        // quote text read through the switch.
+        .padding(.horizontal, 14)
+        .glassSurface(cornerRadius: 22, materialOpacity: 0.5, borderOpacity: 0.10)
+        // Solid underneath. The panel is always on screen and the scroll
+        // content passes under it, so plain glass let the notes read
+        // through the switch.
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(Color.nebulaCoal)
         )
         .animation(.spring(response: 0.50, dampingFraction: 0.85), value: alarm)
     }
 }
 
+/// Lit while there is something to do; once the alarm is on it turns into a
+/// quiet confirmation. Tapping it then sets the same alarm again.
 private struct AlarmCTA: View {
     let time: String
     let isScheduling: Bool
+    let isSet: Bool
     let accent: AccentSignature
     let action: () -> Void
 
@@ -789,54 +809,39 @@ private struct AlarmCTA: View {
             HStack(spacing: 10) {
                 if isScheduling {
                     Image(systemName: "circle.dotted")
-                        .font(.system(size: 16, weight: .semibold))
                         .symbolEffect(.rotate, options: .repeating)
                 } else {
-                    Image(systemName: "sun.horizon.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                    Image(systemName: isSet ? "checkmark" : "alarm.fill")
                 }
-                Text(isScheduling ? "Scheduling…" : "Wake at \(time)")
-                    .font(.system(.headline, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
+                Text(isScheduling ? "Setting alarm…" : isSet ? "Alarm on for \(time)" : "Wake at \(time)")
             }
-            .foregroundStyle(.white)
+            .font(.headline)
+            .monospacedDigit()
+            .foregroundStyle(isSet ? Color.white : Color.nebulaVoid)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
-            .background(
-                ZStack {
+            .background {
+                if isSet {
                     Capsule(style: .continuous)
                         .fill(Color.nebulaCoal)
-
-                    LinearGradient(
-                        colors: [
-                            accent.primary.opacity(0.22),
-                            accent.secondary.opacity(0.10),
-                            .clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.06), .clear],
-                        startPoint: .top,
-                        endPoint: .center
-                    )
+                        .overlay(Capsule(style: .continuous).fill(accent.primary.opacity(0.14)))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(accent.primary.opacity(0.65), lineWidth: 1)
+                        )
+                } else {
+                    LitCapsuleFill(accent: accent)
                 }
-            )
-            .clipShape(Capsule(style: .continuous))
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(accent.primary.opacity(0.45), lineWidth: 0.8)
-            )
-            .shadow(color: accent.glow.opacity(0.45), radius: 24, x: 0, y: 12)
-            .shadow(color: Color.black.opacity(0.45), radius: 6, x: 0, y: 3)
+            }
+            .shadow(color: accent.glow.opacity(isSet ? 0.25 : 0.55), radius: 24, x: 0, y: 10)
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: isSet)
         }
         // Blocks taps rather than disabling: disabled buttons now dim, and a
         // dim on every quick schedule would read as a blink. The spinner
         // already says it's busy. Removing still disables (and dims) it.
         .allowsHitTesting(!isScheduling)
         .buttonStyle(PressStyle(scale: 0.97, damping: 0.70))
+        .accessibilityHint(isSet ? "Sets this alarm again" : "Sets a wake-up alarm for this time")
     }
 }
 
@@ -844,22 +849,15 @@ private struct StatusPill: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(.footnote, design: .rounded).weight(.medium))
-            .foregroundStyle(.white.opacity(0.9))
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.white.opacity(0.92))
             // The permission error wraps to two lines; left-aligned lines
             // looked lopsided inside a centered capsule.
             .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .opacity(0.85)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
-            )
+            .background(Capsule(style: .continuous).fill(Color.nebulaCoal.opacity(0.85)))
+            .glassSurface(cornerRadius: 22, materialOpacity: 0.6, borderOpacity: 0.12)
     }
 }
 

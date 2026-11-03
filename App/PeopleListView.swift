@@ -41,19 +41,18 @@ struct PeopleListView: View {
                     .foregroundStyle(.white.opacity(0.7))
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Header()
-                                .padding(.top, 32)
-                                .padding(.bottom, 14)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Header(count: people.filter { $0.dynamicOffsetMinutes == nil }.count)
+                                .padding(.top, 28)
+                                .padding(.bottom, 10)
 
                             SearchField(text: $searchText)
                                 .padding(.bottom, 4)
 
                             if filteredPeople.isEmpty && !searchText.isEmpty {
-                                Text("NO MATCHES")
-                                    .font(.system(size: 11, design: .rounded).weight(.semibold))
-                                    .foregroundStyle(.white.opacity(0.45))
-                                    .tracking(2.4)
+                                Text("No one by that name yet.")
+                                    .font(.system(.callout, design: .serif).italic())
+                                    .foregroundStyle(.white.opacity(0.55))
                                     .frame(maxWidth: .infinity)
                                     .padding(.top, 28)
                             } else {
@@ -77,7 +76,7 @@ struct PeopleListView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 22)
+                        .padding(.horizontal, 20)
                         .padding(.bottom, 40)
                     }
                     .scrollIndicators(.hidden)
@@ -116,24 +115,29 @@ extension PeopleListView {
 // MARK: - Header
 
 private struct Header: View {
+    let count: Int
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("WAKE LIKE")
-                .font(.system(size: 12, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white.opacity(0.50))
-                .tracking(3.8)
+            Eyebrow(text: "WAKE LIKE")
 
             Text("the ones who\nbuilt the future")
-                .font(.system(size: 40, weight: .regular, design: .serif))
+                .scaledFont(42, relativeTo: .largeTitle, design: .serif)
                 .italic()
-                .foregroundStyle(.white)
-                .lineSpacing(4)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [.white, Color.accentPeach.mix(with: .white, by: 0.55)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .lineSpacing(0)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Rectangle()
-                .fill(Color.white.opacity(0.10))
-                .frame(width: 36, height: 1)
-                .padding(.top, 6)
+            Text("\(count) morning routines from public interviews. Earliest riser first.")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -147,12 +151,13 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white.opacity(0.45))
 
-            TextField("", text: $text, prompt: Text("Find a routine").foregroundColor(.white.opacity(0.40)))
-                .font(.system(.body, design: .rounded))
+            TextField("", text: $text, prompt: Text("Search a name or company").foregroundColor(.white.opacity(0.40)))
+                .font(.body)
                 .foregroundStyle(.white.opacity(0.92))
+                .tint(.accentPeach)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
@@ -163,7 +168,7 @@ struct SearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.40))
                 }
                 .buttonStyle(.plain)
@@ -172,21 +177,9 @@ struct SearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.vertical, 11)
-        .padding(.horizontal, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(0.55)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(0.02))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
-        )
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .glassSurface(cornerRadius: 24, materialOpacity: 0.5, borderOpacity: 0.08)
     }
 }
 
@@ -205,76 +198,71 @@ struct PersonCard: View {
     private var wakeFrac: Double {
         Double(wake.hour * 60 + wake.minute) / 1440.0
     }
+    private var sleepFrac: Double? {
+        Person.components(from: person.sleepTime).map { Double($0.hour * 60 + $0.minute) / 1440.0 }
+    }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             HStack(spacing: 14) {
                 PersonAvatar(person: person, accent: accent)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    // `.body` is 17pt at the default size and scales with
-                    // Dynamic Type like the role line; a fixed 17 left the
-                    // role larger than the name at big text sizes. Two lines
-                    // so a scaled-up name wraps instead of truncating.
+                VStack(alignment: .leading, spacing: 3) {
+                    // Scales with Dynamic Type like the role line, and wraps
+                    // to two lines rather than truncating at big sizes.
                     Text(person.name)
-                        .font(.system(.body, design: .serif).italic())
+                        .scaledFont(20, relativeTo: .body, design: .serif)
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .truncationMode(.tail)
                     Text(person.role)
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.footnote)
                         .foregroundStyle(.white.opacity(0.55))
                         .lineLimit(1)
                 }
+                .layoutPriority(1)
 
                 Spacer(minLength: 6)
 
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: 4) {
                     Text(wake.display)
-                        .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
-                        .foregroundStyle(accent.primary)
+                        .scaledFont(28, relativeTo: .title2, weight: .light, design: .serif)
+                        .monospacedDigit()
+                        .foregroundStyle(accent.primary.mix(with: .white, by: 0.2))
+                        .lineLimit(1)
+                        .fixedSize()
                     if let alarm {
                         HStack(spacing: 4) {
                             Image(systemName: "bell.fill")
-                                .font(.system(size: 8, weight: .semibold))
+                                .font(.system(size: 8, weight: .bold))
                             Text(alarm.repeats ? "DAILY" : "ON")
-                                .font(.system(size: 10, design: .rounded).weight(.semibold))
-                                .tracking(1.6)
+                                .scaledFont(9, relativeTo: .caption2, weight: .bold)
+                                .tracking(1.4)
                         }
-                        .foregroundStyle(accent.primary.opacity(0.85))
+                        .foregroundStyle(Color.nebulaVoid)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(accent.primary))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(alarm.repeats ? "Alarm on, every day" : "Alarm on")
                     } else {
-                        Text("WAKE")
-                            .font(.system(size: 10, design: .rounded).weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.40))
-                            .tracking(1.6)
+                        Eyebrow(text: "WAKES", size: 9, tracking: 1.8, opacity: 0.40)
                     }
                 }
             }
 
-            HourBar(wakeFrac: wakeFrac, accent: accent)
+            HourBar(wakeFrac: wakeFrac, accent: accent, sleepFrac: sleepFrac)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 14)
+        .padding(.top, 16)
+        .padding(.bottom, 14)
         .padding(.horizontal, 16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(0.55)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.02))
-        )
+        .glassSurface(cornerRadius: 24, materialOpacity: 0.5, borderOpacity: 0.08)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(accent.primary.opacity(alarm == nil ? 0.0 : 0.65), lineWidth: 1)
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(accent.glow.opacity(alarm == nil ? 0.18 : 0.55), lineWidth: 1)
-                .blendMode(.plusLighter)
-        )
+        .shadow(color: alarm == nil ? .clear : accent.glow.opacity(0.35), radius: 18)
     }
 }
 
@@ -285,9 +273,18 @@ extension Person {
     /// `Assets.xcassets/Avatars` (see `scripts/import-avatars.sh`); `nil` for
     /// anyone who doesn't have one yet.
     var avatarImage: UIImage? { UIImage(named: "avatar_\(id)") }
+
+    /// "Bob Iger" -> "BI". Two letters at most, so a middle name never
+    /// crowds the badge.
+    var initials: String {
+        let letters = name.split(separator: " ").compactMap(\.first)
+        guard let first = letters.first else { return "" }
+        guard letters.count > 1, let last = letters.last else { return String(first) }
+        return String(first) + String(last)
+    }
 }
 
-/// The person's portrait on an accent glow, or the moon badge when there is
+/// The person's portrait on an accent glow, or their monogram when there is
 /// no portrait. `image` is injectable so snapshot tests don't depend on which
 /// avatars happen to be bundled.
 struct PersonAvatar: View {
@@ -330,14 +327,16 @@ struct PersonAvatar: View {
             // hear it twice.
             .accessibilityHidden(true)
         } else {
-            AccentMoonBadge(accent: accent, person: person, size: size)
+            MonogramBadge(accent: accent, person: person, size: size)
         }
     }
 }
 
-// MARK: - Moon badge
+// MARK: - Monogram badge
 
-struct AccentMoonBadge: View {
+/// Serif initials in a fine ring, like a signet. Tells people apart at a
+/// glance without a likeness; every card used to carry the same moon.
+struct MonogramBadge: View {
     let accent: AccentSignature
     let person: Person
     var size: CGFloat = 48
@@ -347,21 +346,36 @@ struct AccentMoonBadge: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [accent.primary.opacity(0.30), accent.primary.opacity(0.04)],
-                        center: .center,
-                        startRadius: size / 12,
-                        endRadius: size * 26 / 48
+                        colors: [accent.primary.opacity(0.26), accent.primary.opacity(0.04)],
+                        center: UnitPoint(x: 0.35, y: 0.25),
+                        startRadius: 0,
+                        endRadius: size * 0.75
                     )
                 )
-                .frame(width: size, height: size)
-            Image(systemName: iconName)
-                .font(.system(size: size * 20 / 48))
-                .foregroundStyle(accent.primary)
-        }
-    }
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [accent.primary.opacity(0.85), accent.primary.opacity(0.15)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
 
-    private var iconName: String {
-        person.dynamicOffsetMinutes != nil ? "sparkles" : "moon.stars.fill"
+            if person.dynamicOffsetMinutes != nil {
+                Image(systemName: "sparkles")
+                    .font(.system(size: size * 0.38))
+                    .foregroundStyle(accent.primary)
+            } else {
+                Text(person.initials)
+                    .font(.system(size: size * 0.36, weight: .regular, design: .serif))
+                    .foregroundStyle(accent.primary.mix(with: .white, by: 0.35))
+                    .tracking(0.5)
+            }
+        }
+        .frame(width: size, height: size)
+        // The name sits right next to it.
+        .accessibilityHidden(true)
     }
 }
 
