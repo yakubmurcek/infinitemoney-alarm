@@ -76,6 +76,48 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
     (10 apps whose devs posted real numbers, plus ours). Run AppTweak free, App Sprint free and Appfigures free
     against it before trusting any of them.
 
-## Channels (corpus analysis)
+## Channels (corpus analysis, 2026-11-03)
 
-Pending: first pass of the Reddit + Hacker News + X corpus (see `tools/growth/corpus.py`, schema in `tools/growth/schema.md`).
+Data: 216k Reddit posts (17 app and indie subs, 2025-09 to 2026-11, via Arctic Shift) + 1.7k Hacker News stories;
+1,680 posts that report a channel and a result number were read by Claude Sonnet into the schema; 655 first-hand
+reports about iOS or cross-platform apps kept, 132 promotional posts left out. Table: `data/channels-2026-11-03.md`,
+records: `data/extracted.jsonl`. **Survivor bias:** people post wins more than flops, so "worked" counts run high
+and medians describe posted outcomes, not typical ones. Compare channels against each other, not against zero.
+X is not in this pass yet (Chrome was disconnected).
+
+| channel | reports | worked / failed | median downloads | median spend | median cost per install |
+|---|---|---|---|---|---|
+| ASO (keywords, screenshots) | 241 | 87 / 55 | 150 (n=112) | $0 | - |
+| Reddit posts | 170 | 85 / 13 | 900 (n=68) | $0 | - |
+| TikTok organic | 95 | 43 / 21 | 814 (n=16) | $0 | - |
+| Apple Ads | 94 | 17 / 51 | 11 (n=33) | $100 (n=31) | $4.00 (n=27) |
+| Instagram Reels | 40 | 12 / 12 | 82 (n=8) | $0 | - |
+| Meta ads | 31 | 3 / 20 | 2 (n=7) | $300 | $1.84 (n=6) |
+| X / Twitter | 21 | 2 / 8 | - | $0 | - |
+| TikTok ads | 19 | 0 / 15 | 200 (n=3) | $240 | $5.00 (n=5) |
+| Product Hunt | 11 | 2 / 8 | - | $0 | - |
+| App Store featuring | 11 | 6 / 1 | 538 (n=5) | $0 | - |
+
+16. **Organic short-form slideshows are the most repeatable free channel with real numbers** (TikTok organic 95
+    reports, Reels 40). The detailed ones share a method: many posts a day (one did ~10 image carousels/day, best
+    220k views, ~$3k revenue in 23 days, [post](https://www.reddit.com/r/AppBusiness/comments/1vw950q/)); hook-first
+    slides, myth-bust or listicle format, app shown only on the last slide or as item #3-4 of a list
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1usio9p/)); several fresh accounts posting by hand
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1vbyf5r/), 100-300 downloads/day). One-off posts fail.
+    *For us:* "What time 10 billionaires wake up" is a native listicle carousel; the app is the last slide. Best fit
+    of any channel to the product.
+17. **Reddit posts help, but mostly for feedback and a first spike** (170 reports, 85 worked, median 900 downloads
+    but only 68 state a number). Failures: "AI slop / cash grab" pile-ons on self-promo
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1tqwlvx/)). r/iosapps reliably gives testers and reviews.
+    *For us:* one honest r/iosapps post, finding-first, plus the launch record's subreddit rules.
+18. **Apple Ads: more reports failed than worked (51 vs 17), median $100 for 11 downloads, ~$4 per install.** The
+    wins run it on a few exact keywords that already convert, at $30-40/day
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1uepqwe/)), or used only the $100 credit
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1rb8ggz/)). *For us:* spend the free $100 credit as a test
+    on exact keywords (and to unlock Apple's keyword popularity API); no own money until the page converts.
+19. **Paid social for a free app without a paywall: avoid.** TikTok ads 0 worked / 15 failed, Meta ads 3 / 20.
+20. **ASO is what everyone does and few can attribute** (241 reports, median 150 downloads, many "unclear").
+    Long-tail keywords you can win beat popular ones held by big apps. *For us:* necessary, not sufficient.
+21. **X and Product Hunt rarely worked for apps** (X 2 / 8, PH 2 / 8), consistent with his own launch record.
+22. **Monetize after traffic:** the paywall wins in the corpus added it after thousands of free users, or priced a
+    niche app at $5-7/month with a lifetime option.
