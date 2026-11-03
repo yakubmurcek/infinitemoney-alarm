@@ -125,6 +125,9 @@ struct PersonDetailView: View {
                 }
 
                 bottomBar
+                    // Arrives with the content; it used to pop in at full
+                    // strength while everything above was still fading in.
+                    .opacity(contentOpacity)
             }
         }
         .navigationTitle("")
@@ -570,7 +573,7 @@ private struct StatsRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            StatColumn(label: "Sleep", value: person.sleepTime)
+            StatColumn(label: "Sleep", value: sleepDisplay)
             VerticalHairline()
             StatColumn(label: "Wake", value: wake.display)
             VerticalHairline()
@@ -586,6 +589,12 @@ private struct StatsRow: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
         )
+    }
+
+    /// Same placeholder as the window: a missing sleep time printed its raw
+    /// "--:--" next to a window of "--".
+    private var sleepDisplay: String {
+        Person.components(from: person.sleepTime) == nil ? "--" : person.sleepTime
     }
 
     private var sleepWindow: String {
@@ -706,6 +715,9 @@ struct AlarmPanel: View {
                     Image(systemName: "bell.badge.fill")
                         .font(.system(size: 12))
                         .foregroundStyle(accent.primary)
+                        // Same slot as the repeat icon below, so both labels
+                        // start on one line; the glyphs differ in width.
+                        .frame(width: 16)
                         .accessibilityHidden(true)
 
                     Text(alarm.countdownText(now: now) ?? "Alarm set")
@@ -739,6 +751,7 @@ struct AlarmPanel: View {
                     Image(systemName: "repeat")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.55))
+                        .frame(width: 16)
                         .accessibilityHidden(true)
                     Text("Repeat every day")
                         .font(.system(.footnote, design: .rounded).weight(.medium))
@@ -819,7 +832,10 @@ private struct AlarmCTA: View {
             .shadow(color: accent.glow.opacity(0.45), radius: 24, x: 0, y: 12)
             .shadow(color: Color.black.opacity(0.45), radius: 6, x: 0, y: 3)
         }
-        .disabled(isScheduling)
+        // Blocks taps rather than disabling: disabled buttons now dim, and a
+        // dim on every quick schedule would read as a blink. The spinner
+        // already says it's busy. Removing still disables (and dims) it.
+        .allowsHitTesting(!isScheduling)
         .buttonStyle(PressStyle(scale: 0.97, damping: 0.70))
     }
 }
@@ -830,6 +846,9 @@ private struct StatusPill: View {
         Text(text)
             .font(.system(.footnote, design: .rounded).weight(.medium))
             .foregroundStyle(.white.opacity(0.9))
+            // The permission error wraps to two lines; left-aligned lines
+            // looked lopsided inside a centered capsule.
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)
             .background(
