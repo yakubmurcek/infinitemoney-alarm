@@ -19,8 +19,9 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
    [ads.apple.com/app-store/basic](https://ads.apple.com/app-store/basic). AppTweak's 2025 US medians for search
    results (third-party): Lifestyle $1.18 per tap, **$2.62 per install**; Health & Fitness $3.77; Productivity $3.58
    ([AppTweak](https://www.apptweak.com/en/aso-blog/apple-ads-benchmarks)).
-   *For us:* the $100 credit buys roughly 40 installs from people who searched for something close. That's the
-   cheapest real test of whether strangers download, and downloads feed the ranking.
+   *For us:* at the benchmark $2.62 the $100 credit buys roughly 40 installs; indie reports in the corpus that state
+   both spend and installs (n=21) paid a median $5 per install, so expect 20-40. That's the cheapest real test of
+   whether strangers download, and downloads feed the ranking.
 4. **Featuring nomination is free**, in App Store Connect, at least 2 weeks before the version ships. Criteria
    include uniqueness and design. [developer.apple.com/app-store/getting-featured](https://developer.apple.com/app-store/getting-featured/).
    *For us:* nominate 1.0.1 (redesign + Tim Cook) the day it's submitted.
@@ -52,10 +53,11 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
     revenue estimates for any app), App Sprint's free web revenue checker. Enough for niche spotting at our stage.
 13. **Keyword popularity is Apple's own number, and it's free through Apple's API.** Astro ($9/mo) says its
     popularity "comes directly from Apple Ads". Apple's new **Apple Ads Platform API 1.0** (Aug 2026) has
-    `POST /v1/insights/apps/search-term-popularity/query`: search popularity 1-100 per term, per country and genre
-    (incl. LIFESTYLE), and `POST /v1/suggestions/keywords/query`: suggested keywords with popularity for our app.
+    `POST /v1/suggestions/phrases/query` (queryType SEARCH): popularity for any term we give it;
+    `POST /v1/insights/apps/search-term-popularity/query`: only each genre's top ~500 terms per country (popularity
+    46+), not a per-term lookup; and `POST /v1/suggestions/keywords/query`: suggested keywords for our app.
     Access: an Apple Ads account, an API user invited by its admin, an OAuth key. No spend requirement in the docs
-    (untested). [docs](https://developer.apple.com/documentation/apple-ads-platform-api/query-app-search-term-popularity-data).
+    (untested). [docs](https://developer.apple.com/documentation/apple-ads-platform-api/query-phrase-suggestions).
     *For us:* we can build our own "Astro" once he has an Apple Ads account, which the $100-credit test needs anyway.
     Difficulty = how strong the top 10 are (rating counts from the iTunes Search API), which we already compute.
 14. **Astro vs building our own (audit 2026-11-03): don't pay yet.** Every tool's popularity is Apple's number;
@@ -83,14 +85,15 @@ Data: 216k Reddit posts (17 app and indie subs, 2025-09 to 2026-11, via Arctic S
 reports about iOS or cross-platform apps kept, 132 promotional posts left out. Table: `data/channels-2026-11-03.md`,
 records: `data/extracted.jsonl`. **Survivor bias:** people post wins more than flops, so "worked" counts run high
 and medians describe posted outcomes, not typical ones. Compare channels against each other, not against zero.
-X is not in this pass yet (Chrome was disconnected).
+X is in a separate qualitative section below. **Source bias:** the corpus is Reddit, so Reddit as a channel is
+over-represented (r/iosapps posts are partly about posting on r/iosapps); read its rank with that in mind.
 
 | channel | reports | worked / failed | median downloads | median spend | median cost per install |
 |---|---|---|---|---|---|
 | ASO (keywords, screenshots) | 241 | 87 / 55 | 150 (n=112) | $0 | - |
 | Reddit posts | 170 | 85 / 13 | 900 (n=68) | $0 | - |
 | TikTok organic | 95 | 43 / 21 | 814 (n=16) | $0 | - |
-| Apple Ads | 94 | 17 / 51 | 11 (n=33) | $100 (n=31) | $4.00 (n=27) |
+| Apple Ads | 94 | 17 / 51 | 11 (n=33) | $100 (n=31) | $4.00 (n=27); $5 paired (n=21) |
 | Instagram Reels | 40 | 12 / 12 | 82 (n=8) | $0 | - |
 | Meta ads | 31 | 3 / 20 | 2 (n=7) | $300 | $1.84 (n=6) |
 | X / Twitter | 21 | 2 / 8 | - | $0 | - |
@@ -110,7 +113,8 @@ X is not in this pass yet (Chrome was disconnected).
     but only 68 state a number). Failures: "AI slop / cash grab" pile-ons on self-promo
     ([post](https://www.reddit.com/r/AppBusiness/comments/1tqwlvx/)). r/iosapps reliably gives testers and reviews.
     *For us:* one honest r/iosapps post, finding-first, plus the launch record's subreddit rules.
-18. **Apple Ads: more reports failed than worked (51 vs 17), median $100 for 11 downloads, ~$4 per install.** The
+18. **Apple Ads: more reports failed than worked (51 vs 17).** In the 21 reports that state both spend and installs,
+    the median cost per install is $5 (4,066 dollars bought 1,158 installs in total). The
     wins run it on a few exact keywords that already convert, at $30-40/day
     ([post](https://www.reddit.com/r/AppBusiness/comments/1uepqwe/)), or used only the $100 credit
     ([post](https://www.reddit.com/r/AppBusiness/comments/1rb8ggz/)). *For us:* spend the free $100 credit as a test

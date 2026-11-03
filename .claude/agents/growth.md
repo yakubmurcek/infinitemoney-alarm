@@ -34,21 +34,30 @@ format (first line = result, then 3-5 short lines, no jargon), one question at a
 The question behind every claim: **what got small indie apps downloads or money in the last 12 months, at what
 cost, and what failed?**
 
-- **Corpus first.** `tools/growth/corpus.py` keeps tens of thousands of posts in one SQLite file
-  (Reddit via the Arctic Shift archive, Hacker News via Algolia, X posts saved from Chrome). It lives on atlas:
-  `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`. Refresh with
-  `corpus.py reddit` / `hn` (resumes where it stopped), list posts that report a channel and a number with
-  `corpus.py candidates`, count tool or channel names with `corpus.py mentions appmagic "sensor tower"`.
-- **Extract with one schema** (`tools/growth/schema.md`) so posts can be counted: channel, spend, result,
-  timeframe, app category, account size, selling something, reports failure. Run batches through subagents,
-  merge into `docs/growth/data/extracted.jsonl`, then aggregate with a script, not by eye.
+- **Corpus first.** `tools/growth/corpus.py` keeps ~216k Reddit posts (17 app and indie subs, via the Arctic Shift
+  archive) and ~1.7k Hacker News stories in one SQLite file on atlas (`~/projects/infinitemoney-alarm/research/`,
+  gitignored). Run everything there: `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
+  `candidates` lists posts that report a channel and a result number; `mentions appmagic "sensor tower"` counts names.
+- **Arctic Shift is one community dev's free server and our only free Reddit source.** One pull process at a time,
+  never parallel. The pull halves its window on a 422 "Timeout" and stops after 3 failures in a row: when it stops,
+  tell Jakub, don't loop. To read a thread's comments use `https://arctic-shift.photon-reddit.com/api/comments/search?link_id=<post id>`
+  (the `reddit` command's RSS dies 2026-11-13).
+- **Extract with one schema** (`tools/growth/schema.md`). `tools/growth/extract.py CANDIDATES OUT` runs headless
+  Claude (Sonnet) in batches of 10 on atlas (`export PATH=/root/.local/bin:$PATH`); it resumes by id, so split big
+  runs into 3 shards with `setsid nohup`. Then `tools/growth/aggregate.py docs/growth/data/extracted.jsonl --ios-only`.
+  Copy new records into `docs/growth/data/extracted.jsonl`.
+- **X:** through his Chrome, read-only searches (`f=top`, `min_faves:`), human pace. `get_page_text` truncates at 50k
+  characters, so export collected posts in chunks and load them with `corpus.py x-import FILE.jsonl` so they reach the DB.
+  Hundreds of searches = ask about Apify instead.
+- **Estimate tools** (App Sprint `/apps/<id>`, AppTweak free, Sensor Tower): free tiers allow ~10 lookups, so don't
+  loop fetches. Test them against `docs/growth/data/estimate-ground-truth.jsonl` before trusting a number.
 - **Report counts, medians and ranges per channel, never "success rates".** Win posts outnumber flops and many
   "how I got 10k downloads" posts sell a course, agency or tool: tag them `promo` and keep them out of the
   numbers. Say how many reports a number rests on; under 10 is an anecdote, label it.
 - **Primary sources beat summaries.** Apple's own pages for App Store mechanics, vendor pricing pages for tool
   prices, the company report itself for benchmarks. A blog quoting a competitor's price is "unverified".
-- A detailed first-hand X thread or Reddit post with real numbers is worth reading in full (`reddit <url>` for
-  comments); an engagement-bait one-liner is not data.
+- A detailed first-hand X thread or Reddit post with real numbers is worth reading in full (Arctic Shift
+  comments endpoint above); an engagement-bait one-liner is not data.
 
 ## Outputs
 
