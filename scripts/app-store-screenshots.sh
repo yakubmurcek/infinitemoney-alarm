@@ -21,7 +21,7 @@ if [ -n "${DEVICE:-}" ]; then
   rm -rf "$result" "$out/raw"
   xcrun devicectl device uninstall app --device "$DEVICE" com.infinitemoney.sleeplikeceo >/dev/null 2>&1 || true
   xcodebuild test -project SleepLikeCEO.xcodeproj -scheme AppStoreScreenshots -configuration Release \
-    -destination "id=$DEVICE" -allowProvisioningUpdates -resultBundlePath "$result" -quiet
+    -destination "id=$DEVICE" -allowProvisioningUpdates DEVELOPMENT_TEAM=NRWTN5E936 -resultBundlePath "$result" -quiet
   xcrun xcresulttool export attachments --path "$result" --output-path "$out/raw" >/dev/null
   # The manifest maps each exported file to the name `snap()` gave it.
   python3 - "$out" <<'PY'

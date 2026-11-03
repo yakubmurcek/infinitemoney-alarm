@@ -201,6 +201,7 @@ private struct WelcomePage: View {
             Spacer()
         }
         .padding(.horizontal, 28)
+        .scrollsAtLargeText()
         .onChange(of: isActive, initial: true) { _, new in
             if new { visible = true }
         }
@@ -261,6 +262,7 @@ private struct HowPage: View {
             Spacer(minLength: 60)
         }
         .padding(.horizontal, 30)
+        .scrollsAtLargeText()
         .onChange(of: isActive, initial: true) { _, new in
             if new { visible = true }
         }
@@ -314,10 +316,37 @@ private struct BeginPage: View {
             Spacer()
         }
         .padding(.horizontal, 28)
+        .scrollsAtLargeText()
         .onChange(of: isActive, initial: true) { _, new in
             if new { visible = true }
         }
     }
+}
+
+// MARK: - Large text
+
+private struct ScrollsAtLargeText: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        // At accessibility sizes a page is taller than the screen, and the
+        // Skip and Continue buttons sit on top of it. Scrolling, with room
+        // for both, keeps every line readable.
+        if typeSize.isAccessibilitySize {
+            ScrollView {
+                content
+                    .padding(.top, 60)
+                    .padding(.bottom, 190)
+            }
+            .scrollIndicators(.hidden)
+        } else {
+            content
+        }
+    }
+}
+
+private extension View {
+    func scrollsAtLargeText() -> some View { modifier(ScrollsAtLargeText()) }
 }
 
 // MARK: - Step row
@@ -336,31 +365,16 @@ private struct StepRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
-            VStack(spacing: 0) {
-                ZStack {
-                    Circle()
-                        .fill(accent.opacity(0.14))
-                    Circle()
-                        .strokeBorder(accent.opacity(0.7), lineWidth: 1)
-                    Text("\(number)")
-                        .font(.system(size: 17, weight: .regular, design: .serif))
-                        .foregroundStyle(accent.mix(with: .white, by: 0.3))
-                }
-                .frame(width: 38, height: 38)
-
-                if !isLast {
-                    Rectangle()
-                        .fill(
-                            LinearGradient(
-                                colors: [accent.opacity(0.4), Color.white.opacity(0.05)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .frame(width: 1)
-                        .frame(minHeight: 24, maxHeight: .infinity)
-                }
+            ZStack {
+                Circle()
+                    .fill(accent.opacity(0.14))
+                Circle()
+                    .strokeBorder(accent.opacity(0.7), lineWidth: 1)
+                Text("\(number)")
+                    .font(.system(size: 17, weight: .regular, design: .serif))
+                    .foregroundStyle(accent.mix(with: .white, by: 0.3))
             }
+            .frame(width: 38, height: 38)
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 5) {
@@ -374,7 +388,25 @@ private struct StepRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 7)
-            .padding(.bottom, isLast ? 0 : 24)
+            .padding(.bottom, isLast ? 0 : 26)
+        }
+        // The connector runs down to the next step. As a background it is as
+        // tall as this row; as a sibling it stretched the rows down the page.
+        .background(alignment: .topLeading) {
+            if !isLast {
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [accent.opacity(0.4), Color.white.opacity(0.05)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 1)
+                    .padding(.top, 38)
+                    .offset(x: 18.5)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .combine)
         .opacity(on ? 1 : 0)

@@ -90,7 +90,7 @@ struct PersonDetailView: View {
 
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 28) {
+                    VStack(spacing: 24) {
                         Hero(person: person, wake: wake, accent: accent, ringTrim: ringTrim)
                             .padding(.top, 4)
 
@@ -126,6 +126,10 @@ struct PersonDetailView: View {
                 }
 
                 bottomBar
+                    // Its own height first. At accessibility sizes the bar
+                    // was squeezed and its labels truncated mid-word; the
+                    // scroll view above can shrink instead.
+                    .fixedSize(horizontal: false, vertical: true)
                     // Arrives with the content; it used to pop in at full
                     // strength while everything above was still fading in.
                     .opacity(contentOpacity)
@@ -432,8 +436,8 @@ private struct Hero: View {
                 trim: ringTrim,
                 showsSummary: !typeSize.isAccessibilitySize
             )
-            .frame(width: 272, height: 272)
-            .padding(.top, 14)
+            .frame(width: 256, height: 256)
+            .padding(.top, 10)
             .visualEffect { content, geo in
                 let minY = geo.frame(in: .scrollView).minY
                 let scrolled = max(0, -minY)
@@ -712,46 +716,64 @@ struct AlarmPanel: View {
     let accent: AccentSignature
     let onRemove: () -> Void
 
+    private func alarmSummary(_ alarm: AlarmSnapshot) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(accent.primary.opacity(0.18))
+                Image(systemName: "bell.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(accent.primary)
+            }
+            .frame(width: 30, height: 30)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(alarm.countdownText(now: now) ?? "Alarm set")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .contentTransition(.numericText())
+                Text(alarm.repeats ? "Every day" : "Once")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var removeButton: some View {
+        Button(action: onRemove) {
+            Text(isRemoving ? "Removing…" : "Remove")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.08)))
+                .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
+        }
+        .buttonStyle(PressStyle(scale: 0.96))
+        .disabled(isBusy)
+        .accessibilityLabel("Remove alarm")
+        .accessibilityHint("Cancels this person's scheduled wake-up")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let alarm {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(accent.primary.opacity(0.18))
-                        Image(systemName: "bell.fill")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(accent.primary)
+                // Side by side when it fits; at large text sizes the Remove
+                // button drops under the countdown instead of truncating.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        alarmSummary(alarm)
+                        Spacer(minLength: 8)
+                        removeButton
                     }
-                    .frame(width: 30, height: 30)
-                    .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(alarm.countdownText(now: now) ?? "Alarm set")
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                            .contentTransition(.numericText())
-                        Text(alarm.repeats ? "Every day" : "Once")
-                            .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.6))
+                    VStack(alignment: .leading, spacing: 10) {
+                        alarmSummary(alarm)
+                        removeButton
                     }
-
-                    Spacer(minLength: 8)
-
-                    Button(action: onRemove) {
-                        Text(isRemoving ? "Removing…" : "Remove")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.85))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.08)))
-                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
-                    }
-                    .buttonStyle(PressStyle(scale: 0.96))
-                    .disabled(isBusy)
-                    .accessibilityLabel("Remove alarm")
-                    .accessibilityHint("Cancels this person's scheduled wake-up")
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.vertical, 12)
                 .transition(.opacity)
@@ -773,6 +795,7 @@ struct AlarmPanel: View {
                     Text("Repeat every day")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .tint(accent.primary)
@@ -855,6 +878,7 @@ private struct StatusPill: View {
         Text(text)
             .font(.footnote.weight(.medium))
             .foregroundStyle(.white.opacity(0.92))
+            .fixedSize(horizontal: false, vertical: true)
             // The permission error wraps to two lines; left-aligned lines
             // looked lopsided inside a centered capsule.
             .multilineTextAlignment(.center)
