@@ -1,10 +1,10 @@
 import XCTest
 
 /// Captures the App Store screenshots. Not part of the normal test run; run
-/// `scripts/app-store-screenshots.sh`. On a simulator it freezes the status bar
-/// and collects the PNGs from `SCREENSHOT_DIR`; on a cabled iPhone the runner
-/// can't write to the Mac, so every shot is also attached to the result bundle
-/// and the app hides its status bar.
+/// `scripts/app-store-screenshots.sh`. The app is launched with
+/// `-AppStoreScreenshots`, which hides its status bar. On a simulator the PNGs
+/// land in `SCREENSHOT_DIR`; on a cabled iPhone the runner can't write to the
+/// Mac, so every shot is also attached to the result bundle.
 final class AppStoreScreenshots: XCTestCase {
     private var outputDir: URL {
         URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] ?? NSTemporaryDirectory())

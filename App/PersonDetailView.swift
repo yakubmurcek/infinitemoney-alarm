@@ -569,6 +569,7 @@ private struct SleepClockFace: View {
                     }
                     .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
                     .opacity(Double(trim))
+                    .accessibilityHidden(true)
 
                     let wakeAngle = wakeFrac * 2 * .pi - .pi / 2
                     PulsingStar(accent: accent)
