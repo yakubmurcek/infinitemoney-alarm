@@ -17,8 +17,8 @@ Sources (all free, no login):
   corpus.py mentions WORD...                             how many posts name each tool/channel
 
 The DB defaults to research/corpus.sqlite next to the repo root (gitignored); GROWTH_DB overrides.
-Arctic Shift is one community dev's free server: run ONE pull at a time, 1.5 s between requests, and back off
-60 s+ (and space out for the rest of the run) whenever it refuses. For years of history use its bulk dumps, not the API.
+Arctic Shift is one community dev's free server: run ONE pull at a time, 2 s between requests. Its 422 + "Timeout"
+means the query was too heavy (not a ban): the pull halves the window and stops after 3 failures in a row.
 """
 import argparse
 import json
@@ -87,7 +87,7 @@ def connect():
     return db
 
 
-PAUSE = [1.5]  # seconds between Arctic Shift requests; widens for the rest of the run after any refusal
+PAUSE = 2  # seconds between Arctic Shift requests
 
 
 def get(url, tries=4):
@@ -95,12 +95,11 @@ def get(url, tries=4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
                 return json.load(r)
-        except Exception as e:  # timeouts, 422 and 429 mean "slow down": wait a minute or more, then space out
+        except Exception as e:
             if i == tries - 1:
                 raise
-            PAUSE[0] = min(PAUSE[0] * 2, 30)
-            print(f"  retry {i + 1} after {e}; pause now {PAUSE[0]} s", file=sys.stderr)
-            time.sleep(60 * (i + 1))
+            print(f"  retry {i + 1} after {e}", file=sys.stderr)
+            time.sleep(10 * (i + 1))
 
 
 def upsert(db, rows):
@@ -113,38 +112,50 @@ def iso(ts):
 
 
 def pull_reddit(db, subs, since):
+    """Arctic Shift answers 422 + "Timeout" when a query is too heavy, so a busy week is split: on a failure
+    the window halves (7 -> 3 -> 1 day) and is retried once; three failures in a row stop the run."""
     fields = "id,title,selftext,author,score,num_comments,created_utc,url,link_flair_text,subreddit"
+    fails = 0
     for sub in subs:
         key = f"reddit:{sub}"
         row = db.execute("SELECT until FROM progress WHERE key = ?", (key,)).fetchone()
         start = date.fromisoformat(row[0]) if row else since
-        total = 0
+        total, days = 0, 7
         while start < date.today():
-            end = min(start + timedelta(days=7), date.today())
-            after = start.isoformat()
-            while True:  # page inside the week: 100 per request, oldest first
-                q = urllib.parse.urlencode({"subreddit": sub, "after": after, "before": end.isoformat(),
-                                            "limit": 100, "sort": "asc", "fields": fields})
-                try:
-                    data = get(f"https://arctic-shift.photon-reddit.com/api/posts/search?{q}").get("data") or []
-                except Exception as e:
-                    print(f"{sub} {start}: gave up ({e}); rerun to resume", file=sys.stderr)
-                    return
-                upsert(db, [("reddit", p["id"], p.get("subreddit") or sub, p.get("title") or "",
-                             p.get("selftext") or "", p.get("author") or "", p.get("score") or 0,
-                             p.get("num_comments") or 0, iso(p["created_utc"]),
-                             f"https://www.reddit.com/r/{p.get('subreddit') or sub}/comments/{p['id']}/",
-                             json.dumps({"flair": p.get("link_flair_text"), "link": p.get("url")}))
-                            for p in data])
-                total += len(data)
-                time.sleep(PAUSE[0])
-                if len(data) < 100:
-                    break
-                after = str(int(data[-1]["created_utc"]) + 1)
+            end = min(start + timedelta(days=days), date.today())
+            after, rows = start.isoformat(), []
+            try:
+                while True:  # page inside the window: 100 per request, oldest first
+                    q = urllib.parse.urlencode({"subreddit": sub, "after": after, "before": end.isoformat(),
+                                                "limit": 100, "sort": "asc", "fields": fields})
+                    data = get(f"https://arctic-shift.photon-reddit.com/api/posts/search?{q}", tries=1).get("data") or []
+                    rows += data
+                    time.sleep(PAUSE)
+                    if len(data) < 100:
+                        break
+                    after = str(int(data[-1]["created_utc"]) + 1)
+            except Exception as e:
+                fails += 1
+                print(f"  r/{sub} {start}+{days}d: {e} ({fails} in a row)", file=sys.stderr)
+                if fails >= 3:
+                    print(f"STOPPED: 3 failures in a row at r/{sub} {start}; rerun to resume", file=sys.stderr)
+                    return False
+                days = max(days // 2, 1)
+                time.sleep(PAUSE * 5)
+                continue
+            fails = 0
+            upsert(db, [("reddit", p["id"], p.get("subreddit") or sub, p.get("title") or "",
+                         p.get("selftext") or "", p.get("author") or "", p.get("score") or 0,
+                         p.get("num_comments") or 0, iso(p["created_utc"]),
+                         f"https://www.reddit.com/r/{p.get('subreddit') or sub}/comments/{p['id']}/",
+                         json.dumps({"flair": p.get("link_flair_text"), "link": p.get("url")}))
+                        for p in rows])
+            total += len(rows)
             db.execute("INSERT OR REPLACE INTO progress VALUES (?, ?)", (key, end.isoformat()))
             db.commit()
             start = end
-        print(f"r/{sub}: {total} posts")
+        print(f"r/{sub}: {total} posts", flush=True)
+    return True
 
 
 def pull_hn(db, since):
