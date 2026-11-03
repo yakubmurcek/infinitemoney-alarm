@@ -1,8 +1,10 @@
 import XCTest
 
 /// Captures the App Store screenshots. Not part of the normal test run; run
-/// `scripts/app-store-screenshots.sh`, which boots a 6.5" simulator, freezes the
-/// status bar and collects the PNGs from `SCREENSHOT_DIR`.
+/// `scripts/app-store-screenshots.sh`. On a simulator it freezes the status bar
+/// and collects the PNGs from `SCREENSHOT_DIR`; on a cabled iPhone the runner
+/// can't write to the Mac, so every shot is also attached to the result bundle
+/// and the app hides its status bar.
 final class AppStoreScreenshots: XCTestCase {
     private var outputDir: URL {
         URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] ?? NSTemporaryDirectory())
@@ -11,6 +13,7 @@ final class AppStoreScreenshots: XCTestCase {
     @MainActor
     func testCaptureScreenshots() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-AppStoreScreenshots"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["First hour belongs to you."].waitForExistence(timeout: 10))
@@ -66,8 +69,12 @@ final class AppStoreScreenshots: XCTestCase {
 
     private func snap(_ name: String) {
         waitForBannerToClear()
-        let data = XCUIScreen.main.screenshot().pngRepresentation
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
         try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
-        try? data.write(to: outputDir.appendingPathComponent("\(name).png"))
+        try? shot.pngRepresentation.write(to: outputDir.appendingPathComponent("\(name).png"))
     }
 }

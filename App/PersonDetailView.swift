@@ -807,12 +807,16 @@ private struct AlarmCTA: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                if isScheduling {
-                    Image(systemName: "circle.dotted")
-                        .symbolEffect(.rotate, options: .repeating)
-                } else {
-                    Image(systemName: isSet ? "checkmark" : "alarm.fill")
+                Group {
+                    if isScheduling {
+                        Image(systemName: "circle.dotted")
+                            .symbolEffect(.rotate, options: .repeating)
+                    } else {
+                        Image(systemName: isSet ? "checkmark" : "alarm.fill")
+                    }
                 }
+                // The text says it all; VoiceOver would read the glyph first.
+                .accessibilityHidden(true)
                 Text(isScheduling ? "Setting alarm…" : isSet ? "Alarm on for \(time)" : "Wake at \(time)")
             }
             .font(.headline)
