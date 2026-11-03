@@ -152,6 +152,9 @@ private struct WelcomePage: View {
     let isActive: Bool
     let accent: AccentSignature
     @State private var visible = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Smaller at accessibility text sizes, so the text still fits.
+    private var ringSize: CGFloat { typeSize.isAccessibilitySize ? 150 : 250 }
 
     /// Everyone's wake time as a faint star on the ring: tonight at 21:30,
     /// their mornings spread out ahead.
@@ -164,7 +167,7 @@ private struct WelcomePage: View {
             Spacer(minLength: 40)
 
             OrbitRing(time: "21:30", caption: "TONIGHT", accent: accent, markers: mornings)
-                .frame(width: 250, height: 250)
+                .frame(width: ringSize, height: ringSize)
                 .opacity(visible ? 1 : 0)
                 .scaleEffect(visible ? 1 : 0.92)
                 .animation(.easeOut(duration: 1.0), value: visible)
@@ -268,13 +271,16 @@ private struct BeginPage: View {
     let isActive: Bool
     let accent: AccentSignature
     @State private var visible = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Smaller at accessibility text sizes, so the text still fits.
+    private var ringSize: CGFloat { typeSize.isAccessibilitySize ? 150 : 250 }
 
     var body: some View {
         VStack(spacing: 34) {
             Spacer(minLength: 40)
 
             OrbitRing(time: "05:30", caption: "DAWN", accent: accent)
-                .frame(width: 250, height: 250)
+                .frame(width: ringSize, height: ringSize)
                 .opacity(visible ? 1 : 0)
                 .scaleEffect(visible ? 1 : 0.92)
                 .animation(.easeOut(duration: 1.0), value: visible)

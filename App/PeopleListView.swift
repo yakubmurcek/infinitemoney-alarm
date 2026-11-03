@@ -202,9 +202,16 @@ struct PersonCard: View {
         Person.components(from: person.sleepTime).map { Double($0.hour * 60 + $0.minute) / 1440.0 }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        // At accessibility sizes the time drops under the name; side by side
+        // it squeezed the name into a narrow, many-line column.
+        let row = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
         VStack(spacing: 16) {
-            HStack(spacing: 14) {
+            row {
                 PersonAvatar(person: person, accent: accent)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -222,9 +229,11 @@ struct PersonCard: View {
                 }
                 .layoutPriority(1)
 
-                Spacer(minLength: 6)
+                if !typeSize.isAccessibilitySize {
+                    Spacer(minLength: 6)
+                }
 
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
                     Text(wake.display)
                         .scaledFont(28, relativeTo: .title2, weight: .light, design: .serif)
                         .monospacedDigit()
