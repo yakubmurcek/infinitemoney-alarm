@@ -17,7 +17,8 @@ Sources (all free, no login):
   corpus.py mentions WORD...                             how many posts name each tool/channel
 
 The DB defaults to research/corpus.sqlite next to the repo root (gitignored); GROWTH_DB overrides.
-Arctic Shift is a free community service: one request at a time, a pause between requests.
+Arctic Shift is one community dev's free server: run ONE pull at a time, 1.5 s between requests, and back off
+60 s+ (and space out for the rest of the run) whenever it refuses. For years of history use its bulk dumps, not the API.
 """
 import argparse
 import json
@@ -86,16 +87,20 @@ def connect():
     return db
 
 
+PAUSE = [1.5]  # seconds between Arctic Shift requests; widens for the rest of the run after any refusal
+
+
 def get(url, tries=4):
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
                 return json.load(r)
-        except Exception as e:  # timeouts and 429s: back off and retry
+        except Exception as e:  # timeouts, 422 and 429 mean "slow down": wait a minute or more, then space out
             if i == tries - 1:
                 raise
-            print(f"  retry {i + 1} after {e}", file=sys.stderr)
-            time.sleep(10 * (i + 1))
+            PAUSE[0] = min(PAUSE[0] * 2, 30)
+            print(f"  retry {i + 1} after {e}; pause now {PAUSE[0]} s", file=sys.stderr)
+            time.sleep(60 * (i + 1))
 
 
 def upsert(db, rows):
@@ -132,7 +137,7 @@ def pull_reddit(db, subs, since):
                              json.dumps({"flair": p.get("link_flair_text"), "link": p.get("url")}))
                             for p in data])
                 total += len(data)
-                time.sleep(1.5)
+                time.sleep(PAUSE[0])
                 if len(data) < 100:
                     break
                 after = str(int(data[-1]["created_utc"]) + 1)
