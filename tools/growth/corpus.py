@@ -49,6 +49,8 @@ HN_QUERIES = [
     "first 1000 users", "app store featured", "ugc creators app", "product hunt launch",
 ]
 
+# Deal posts ("lifetime free for 48 hours") report prices, not results.
+SKIP_COMMUNITIES = {"AppHookup"}
 # A post counts as a candidate when it is about an app, names a channel, and reports a number.
 APP = re.compile(r"\b(app ?store|ios|iphone|app|apps|testflight|play store|downloads?|installs?)\b", re.I)
 CHANNELS = {
@@ -63,10 +65,12 @@ CHANNELS = {
     "paywall": r"paywall|subscription|trial|lifetime|revenuecat|superwall|adapty",
 }
 CHANNEL_RES = {k: re.compile(v, re.I) for k, v in CHANNELS.items()}
+# A result, not a price: "1.2k downloads", "$500 MRR", "$339 in proceeds", "CPI of $2". A bare "$4.99/mo" is a price.
 NUMBER = re.compile(
-    r"(\$\s?\d[\d,.]*\s?[km]?|\d[\d,.]*\s?[km]?\s?(downloads?|installs?|users|subscribers|signups|sign-ups|"
-    r"mrr|arr|views|impressions|followers|paying|customers|sales|trials|/mo|per month|a month|cpi|cpa|cpt)|"
-    r"\b(mrr|arr|cpi|cpa|cpt|roas)\b\s*(of|:|=|was|is)?\s*\$?\d)", re.I)
+    r"(\d[\d,.]*\s?[km]?\+?\s?(downloads?|installs?|users|subscribers|signups|sign-ups|paying|customers|"
+    r"trials|subs\b|ratings|reviews)|\$\s?\d[\d,.]*\s?[km]?\s?(mrr|arr|in revenue|revenue|in proceeds|proceeds|"
+    r"in sales|net|profit|spent|ad spend|on ads|budget)|\b(mrr|arr|revenue|proceeds|cpi|cpa|cpt|roas|cost per install)"
+    r"\b[^.\n]{0,25}\$\s?\d)", re.I)
 
 
 def connect():
@@ -184,7 +188,7 @@ def candidates(db, out, min_score, since):
             if body in ("[removed]", "[deleted]") and len(title) < 60:
                 continue
             chans = channels_of(text)
-            if not (APP.search(text) and chans and NUMBER.search(text)):
+            if comm in SKIP_COMMUNITIES or not (APP.search(text) and chans and NUMBER.search(text)):
                 continue
             f.write(json.dumps({"source": source, "id": pid, "community": comm, "score": score,
                                 "comments": comments, "created": created[:10], "url": url, "author": author,
