@@ -12,7 +12,7 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
 |---|---|---|---|
 | Seen | impressions (search, browse, charts) | Analytics Reports: App Store Discovery and Engagement | everyone |
 | Looked | product page views, by source and campaign link | same report | everyone (campaign only in the Detailed report, small numbers may be cut for privacy) |
-| Got it | first-time downloads, redownloads | Analytics Reports: App Downloads; Sales and Trends daily summary (exact units, product types 1, 1F, 1T) | everyone |
+| Got it | first-time downloads, redownloads | Analytics Reports: App Downloads; Sales and Trends daily summary (exact units, product types 1, 1F, 1T; needs the vendor number in the collector's config) | everyone |
 | Used it | sessions, active devices, deletions, crashes | Analytics Reports: App Sessions, Installation and Deletion, Crashes | only users who share analytics with developers |
 | Liked it | ratings and reviews per country | `asc reviews ratings --all`, `asc reviews` | everyone who rated |
 | Found by search | rank for each listing keyword (US) | iTunes Search API, top 200 | public, close to (not exactly) the App Store app's order |
@@ -23,7 +23,7 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
 
 **History and the funnel: atlas.** `app-store-metrics` runs daily at 18:30 on atlas (linux-setup
 `hosts/atlas/files/app-store-metrics.py`). Apple deletes each Analytics Reports file 35 days after making it and stops
-a report request nobody downloads, so this job is what keeps the history. It downloads every new report file, the daily
+a report request nobody downloads, so this job is what keeps the history. It downloads every new daily file of Apple's App Store engagement, commerce and usage reports, the daily
 sales summary, ratings and keyword ranks into `/var/lib/app-store-metrics/` and rebuilds one SQLite file from them.
 
 ```bash
@@ -35,7 +35,9 @@ ssh atlas 'sqlite3 -header "$(app-store-metrics db)" "SELECT keyword, position F
 Tables: one per Apple report (`app_store_discovery_and_engagement_standard`, `..._detailed`, `app_downloads_...`,
 `app_sessions_...`; columns are Apple's field names in snake_case, plus `app_id` and `processing_date`), `sales`
 (the whole account, filter `apple_identifier = '6817108927'`), `ratings`, `ranks`. A newer Apple file replaces the rows
-of the dates it restates, so rows can be summed as they are.
+of the dates it restates, so `counts`, `sessions` and `crashes` add up within one table. Don't add up `unique_counts`
+or `unique_devices` across rows, and never add a Standard table to its Detailed twin (same events). In `sales`,
+first downloads are `product_type_identifier IN ('1','1F','1T')`; `7*` rows are updates.
 
 **Live, on the Mac: the `asc` CLI** ([rorkai/App-Store-Connect-CLI](https://github.com/rorkai/App-Store-Connect-CLI),
 brew `asc`). Agents' profile uses the `claude-analytics` key; `ASC_READ_ONLY=1` is set in the shell, so nothing an agent
