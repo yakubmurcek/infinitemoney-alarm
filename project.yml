@@ -39,7 +39,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Sleep Like CEO
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "3"
         LSRequiresIPhoneOS: true
@@ -57,15 +57,27 @@ targets:
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo
+        PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo$(BUNDLE_ID_SUFFIX)
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.10"
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: $(APP_ICON_NAME)
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: NRWTN5E936
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+      # Debug builds are a separate app ("CEO Dev", own icon) so they install
+      # next to the App Store version instead of replacing it, with their own
+      # alarms, permission and settings. Release is the App Store app.
+      configs:
+        Debug:
+          BUNDLE_ID_SUFFIX: .dev
+          APP_DISPLAY_NAME: CEO Dev
+          APP_ICON_NAME: AppIconDev
+        Release:
+          BUNDLE_ID_SUFFIX: ""
+          APP_DISPLAY_NAME: Sleep Like CEO
+          APP_ICON_NAME: AppIcon
   SleepLikeCEOUITests:
     type: bundle.ui-testing
     platform: iOS

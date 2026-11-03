@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the app icon and the launch-screen mark from code, so both can be
+"""Draws the app icon, its DEV variant and the launch-screen mark from code, so both can be
 redrawn after a palette change: `python3 scripts/make-icon.py`.
 
 The mark is the detail screen's dial: a night arc from bedtime to the wake
@@ -10,7 +10,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "App" / "Assets.xcassets"
@@ -138,6 +138,22 @@ def icon():
 
     out = img.resize((1024, 1024), Image.LANCZOS).convert("RGB")
     out.save(ASSETS / "AppIcon.appiconset" / "AppIcon.png")
+    dev_icon(out)
+
+
+def dev_icon(icon):
+    """The same icon with a DEV band, for Debug builds, so the dev app is
+    never mistaken for the App Store one on the home screen."""
+    img = icon.copy()
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 760, 1024, 1024], fill=(46, 204, 138))
+    font = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 190)
+    font.set_variation_by_name("Bold")
+    d.text((512, 892), "DEV", font=font, fill=(4, 6, 19), anchor="mm")
+    folder = ASSETS / "AppIconDev.appiconset"
+    folder.mkdir(exist_ok=True)
+    img.save(folder / "AppIcon.png")
+    (folder / "Contents.json").write_text((ASSETS / "AppIcon.appiconset" / "Contents.json").read_text())
 
 
 def launch_mark():
