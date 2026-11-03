@@ -41,7 +41,11 @@ cost, and what failed?**
 
 - **Corpus first.** `tools/growth/corpus.py` keeps ~216k Reddit posts (17 app and indie subs, via the Arctic Shift
   archive) and ~1.7k Hacker News stories in one SQLite file on atlas (`~/projects/infinitemoney-alarm/research/`,
-  gitignored). Run everything there: `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
+  gitignored). Reading it runs there: `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
+  **Fetching never runs from home** (the Mac and atlas share one home IP, and he never wants home blocked): run
+  `corpus.py reddit` / `hn` on hetzner (`ssh hetzner`, clone at `~/projects/infinitemoney-alarm`, `GROWTH_DB` set to a
+  copy of the atlas file), then copy the sqlite file back to atlas. Apify only if hetzner gets refused
+  (`~/Projects/ai-brain/knowledge/reference/scraping.md`). Only X searches in his Chrome stay on the Mac.
   `candidates` lists posts that report a channel and a result number; `mentions appmagic "sensor tower"` counts names.
 - **Arctic Shift is one community dev's free server and our only free Reddit source.** One pull process at a time,
   never parallel. The pull halves its window on a 422 "Timeout" and stops after 3 failures in a row: when it stops,

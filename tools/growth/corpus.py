@@ -17,6 +17,7 @@ Sources (all free, no login):
   corpus.py mentions WORD...                             how many posts name each tool/channel
 
 The DB defaults to research/corpus.sqlite next to the repo root (gitignored); GROWTH_DB overrides.
+Run fetches (reddit, hn) on hetzner, never from home (Mac, atlas); copy the DB home afterwards.
 Arctic Shift is one community dev's free server: run ONE pull at a time, 2 s between requests. Its 422 + "Timeout"
 means the query was too heavy (not a ban): the pull halves the window and stops after 3 failures in a row.
 """
