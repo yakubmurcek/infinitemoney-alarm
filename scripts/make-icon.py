@@ -146,10 +146,10 @@ def dev_icon(icon):
     never mistaken for the App Store one on the home screen."""
     img = icon.copy()
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 760, 1024, 1024], fill=(46, 204, 138))
+    d.rectangle([0, 760, 1024, 1024], fill=(229, 57, 53))
     font = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 190)
     font.set_variation_by_name("Bold")
-    d.text((512, 892), "DEV", font=font, fill=(4, 6, 19), anchor="mm")
+    d.text((512, 892), "DEV", font=font, fill=(255, 255, 255), anchor="mm")
     folder = ASSETS / "AppIconDev.appiconset"
     folder.mkdir(exist_ok=True)
     img.save(folder / "AppIcon.png")
