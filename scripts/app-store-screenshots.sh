@@ -7,7 +7,9 @@
 #   DEVICE=<udid> scripts/app-store-screenshots.sh   # cabled iPhone, no simulator needed
 #
 # On a device it installs under the dev bundle ID (Release content, so no
-# test entry), which leaves the App Store app and its alarms alone. That dev
+# test entry), which leaves the App Store app and its alarms alone. It keeps
+# the dev name and DEV icon too (neither shows in the shots): with Release's
+# they made a second "Sleep Like CEO" icon next to the store app. That dev
 # app is uninstalled first so the alarm prompt shows, the app hides its status
 # bar, and the shots come out of the result bundle. A 6.1" iPhone shoots 1170x2532, the same aspect as
 # 1284x2778, so they are scaled up to the 6.5" size.
@@ -23,6 +25,7 @@ if [ -n "${DEVICE:-}" ]; then
   xcrun devicectl device uninstall app --device "$DEVICE" com.infinitemoney.sleeplikeceo.dev >/dev/null 2>&1 || true
   xcodebuild test -project SleepLikeCEO.xcodeproj -scheme AppStoreScreenshots -configuration Release \
     -destination "id=$DEVICE" -allowProvisioningUpdates DEVELOPMENT_TEAM=NRWTN5E936 BUNDLE_ID_SUFFIX=.dev \
+    APP_DISPLAY_NAME="CEO Dev" APP_ICON_NAME=AppIconDev \
     -resultBundlePath "$result" -quiet
   xcrun xcresulttool export attachments --path "$result" --output-path "$out/raw" >/dev/null
   # The manifest maps each exported file to the name `snap()` gave it.
