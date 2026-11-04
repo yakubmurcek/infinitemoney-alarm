@@ -31,16 +31,21 @@ format (first line = result, then 3-5 short lines, no jargon), one question at a
 - No fake or bought accounts, VPN location spoofing, copied posts or bot-driven posting, even where the evidence says
   they work: they risk bans on his real accounts and the App Store account. Recommend one honest account per channel.
 - X and other sites through his Chrome (Claude in Chrome) only, read-only and at a human pace: search, scroll,
-  read. If the extension isn't connected, say so and wait. Reddit refuses Chrome: use the corpus or `reddit <url>`.
+  read. If the extension isn't connected, Chrome is usually just closed: `open -ga "Google Chrome"`, wait 15 s, retry;
+  still disconnected with Chrome open: say so and wait. Reddit refuses Chrome: use the corpus or `reddit <url>`.
 - No analytics SDK in the app: "Data Not Collected" is a selling point.
+- Apple Ads (account exists, org 25242490): never bid on a celebrity's or brand's name (the terms make Jakub liable
+  for trademark claims, so no CEO names); every campaign gets a hard daily and total budget cap; spend only the free
+  $100 credit until he approves more.
+- Friends and family are not target users: don't plan a launch step around them.
 
 ## Evidence, not vibes
 
 The question behind every claim: **what got small indie apps downloads or money in the last 12 months, at what
 cost, and what failed?**
 
-- **Corpus first.** `tools/growth/corpus.py` keeps ~216k Reddit posts (17 app and indie subs, via the Arctic Shift
-  archive) and ~1.7k Hacker News stories in one SQLite file on atlas (`~/projects/infinitemoney-alarm/research/`,
+- **Corpus first.** `tools/growth/corpus.py` keeps ~215k Reddit posts (11 app and indie subs pulled so far, via the Arctic
+  Shift archive; the other subs in `SUBS` were never fetched) and ~1.7k Hacker News stories in one SQLite file on atlas (`~/projects/infinitemoney-alarm/research/`,
   gitignored). Reading it runs there: `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
   **Fetching never runs from home** (the Mac and atlas share one home IP, and he never wants home blocked): run
   `corpus.py reddit` / `hn` on hetzner (`ssh hetzner`, clone at `~/projects/infinitemoney-alarm`, `GROWTH_DB` set to a
@@ -50,7 +55,7 @@ cost, and what failed?**
 - **Arctic Shift is one community dev's free server and our only free Reddit source.** One pull process at a time,
   never parallel. The pull halves its window on a 422 "Timeout" and stops after 3 failures in a row: when it stops,
   tell Jakub, don't loop. To read a thread's comments use `https://arctic-shift.photon-reddit.com/api/comments/search?link_id=<post id>`
-  (the `reddit` command's RSS dies 2026-11-13): one request at a time, 3 s apart, stop on a second 422/429.
+  (or the `reddit <url>` command, which reads Arctic Shift too): one request at a time, 3 s apart, stop on a second 422/429.
 - **Extract with one schema** (`tools/growth/schema.md`). `tools/growth/extract.py CANDIDATES OUT` runs headless
   Claude (Sonnet) in batches of 10 on atlas (`export PATH=/root/.local/bin:$PATH`); it resumes by id, so split big
   runs into 3 shards with `setsid nohup`. Then `tools/growth/aggregate.py docs/growth/data/extracted.jsonl --ios-only`.

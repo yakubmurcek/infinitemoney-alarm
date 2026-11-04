@@ -51,7 +51,7 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
     data.ai (2024) and AppMagic (2026-05-12, as its small-business tier).
 12. **Free "which apps make money" estimates exist:** AppTweak Market Intelligence Starter (free: downloads and
     revenue estimates for any app), App Sprint's free web revenue checker. Enough for niche spotting at our stage.
-13. **Keyword popularity is Apple's own number, and it's free through Apple's API.** Astro ($9/mo) says its
+13. **Keyword popularity is Apple's own number, and it's free through Apple's API.** Astro ($9/mo, billed yearly only: $108/yr) says its
     popularity "comes directly from Apple Ads". Apple's new **Apple Ads Platform API 1.0** (Aug 2026) has
     `POST /v1/suggestions/phrases/query` (queryType SEARCH): popularity for any term we give it;
     `POST /v1/insights/apps/search-term-popularity/query`: only each genre's top ~500 terms per country (popularity
@@ -80,7 +80,7 @@ Category: Lifestyle. US ranks: #1 "sleep like ceo", #93 "early riser", outside t
 
 ## Channels (corpus analysis, 2026-11-03, reviewed)
 
-Data: 216k Reddit posts (17 app and indie subs, 2025-09 to 2026-11, via Arctic Shift) + 1.7k Hacker News stories;
+Data: 215k Reddit posts (11 app and indie subs, 2025-09 to 2026-11, via Arctic Shift) + 1.7k Hacker News stories;
 1,680 posts that report a channel and a result number were read by Claude Sonnet into the schema. Kept: 622
 first-hand reports about iOS or cross-platform apps that name a channel; 57 promotional posts and 12 same-day
 crossposts left out. Table: `data/channels-2026-11-03.md` (`aggregate.py --ios-only`), records: `data/extracted.jsonl`.
@@ -122,6 +122,8 @@ over-represented. Use the table to compare channels and to find detailed first-h
     terms that bid on a few exact keywords ([post](https://www.reddit.com/r/AppBusiness/comments/1uepqwe/), Apple Ads
     ~5% of its growth); that's not a cold start like ours. *For us:* spend only the free $100 credit, on exact keywords,
     as a test; it also unlocks Apple's keyword popularity API. No own money until the product page converts.
+    *Status 2026-11-04:* account created (Advanced, org 25242490, Euro, Europe/Prague). Card and a second Apple ID as
+    API user still to add (task 1172); no campaign yet.
 19. **Paid TikTok and Meta ads: anecdotes, mostly judged on revenue.** TikTok ads 0 worked / 15 failed, Meta 3 / 20, but
     under 10 reports state numbers, and many "failed" mean "cheap installs, no purchases" (stated install costs
     $1-6). For a free app whose goal is downloads that's not settled. *For us:* not before the free tests; if ever, a
