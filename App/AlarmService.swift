@@ -83,6 +83,20 @@ struct AlarmSnapshot: Equatable, Sendable {
         )
     }
 
+    /// The alarm's own wall-clock time, or `nil` when it has none. What the
+    /// screen must show for an alarm that already exists: the person's wake
+    /// time can differ from it (a dynamic entry, or a time corrected in a
+    /// later release).
+    var wake: ResolvedWake? {
+        guard let hour, let minute else { return nil }
+        return ResolvedWake(hour: hour, minute: minute, display: String(format: "%02d:%02d", hour, minute))
+    }
+
+    /// Whether this alarm rings at `wake`.
+    func rings(at wake: ResolvedWake) -> Bool {
+        hour == wake.hour && minute == wake.minute
+    }
+
     /// "Rings in 2h 40m", the way the Clock app confirms an alarm. Rounds up
     /// so an alarm 30 seconds out never reads as "0m".
     func countdownText(now: Date, calendar: Calendar = .current) -> String? {

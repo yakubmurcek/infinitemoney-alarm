@@ -212,7 +212,11 @@ struct PersonDetailView: View {
             AlarmCTA(
                 time: wake.display,
                 isScheduling: isScheduling,
-                isSet: scheduledAlarm != nil,
+                // "Alarm on for 04:15" only when the alarm really rings at
+                // the time on the button. An alarm at another time (a
+                // dynamic entry a minute later, or a wake time corrected in
+                // an update) leaves the button lit, so a tap moves it.
+                isSet: scheduledAlarm?.rings(at: wake) == true,
                 accent: accent,
                 action: {
                     scheduleTask?.cancel()

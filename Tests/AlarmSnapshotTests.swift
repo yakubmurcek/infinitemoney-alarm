@@ -47,6 +47,24 @@ struct AlarmSnapshotTests {
         #expect(alarm.countdownText(now: at(6, 0, second: 1)) == "Rings in 30m")
     }
 
+    // MARK: - The alarm's own time
+
+    /// The detail screen keeps a repeat flip on the alarm's own time and only
+    /// says "Alarm on for 04:15" when the alarm really rings then.
+    @Test func wakeIsTheAlarmsOwnTime() throws {
+        let wake = try #require(AlarmSnapshot(id: UUID(), hour: 4, minute: 5).wake)
+        #expect(wake == ResolvedWake(hour: 4, minute: 5, display: "04:05"))
+        #expect(AlarmSnapshot(id: UUID()).wake == nil)
+    }
+
+    @Test func ringsAtMatchesOnlyTheSameMinute() {
+        let alarm = AlarmSnapshot(id: UUID(), hour: 4, minute: 15)
+        #expect(alarm.rings(at: ResolvedWake(hour: 4, minute: 15, display: "04:15")))
+        #expect(!alarm.rings(at: ResolvedWake(hour: 4, minute: 30, display: "04:30")))
+        #expect(!alarm.rings(at: ResolvedWake(hour: 5, minute: 15, display: "05:15")))
+        #expect(!AlarmSnapshot(id: UUID()).rings(at: ResolvedWake(hour: 4, minute: 15, display: "04:15")))
+    }
+
     // MARK: - Helper
 
     private func at(_ hour: Int, _ minute: Int, second: Int = 0, dayOffset: Int = 0) -> Date {
