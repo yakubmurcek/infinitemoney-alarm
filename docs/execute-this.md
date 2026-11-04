@@ -82,7 +82,7 @@ Fill "Reach" from the page itself when you read the rules (member count, followe
 | Newsletters | Their subscribers | {{subscriber count per newsletter}} | creator-outreach.md "## 3. The 5 newsletters that matter", pitch in marketing-assets.md "## 4. Newsletter pitch" |
 | Creators | Their followers | {{follower count per creator}} | creator-outreach.md "## 2. Creators to DM" |
 | Press (9to5Mac, MacStories, long shots) | Apple readers | Only if they write about it | creator-outreach.md "## 4. Press release" and "## 5. Press kit" |
-| Friends and family | 10 or so people with iPhones | ~10 | No copy needed: a personal text with the link |
+| ~~Friends and family~~ | Dropped 2026-11-03: not target users | | |
 
 ---
 
@@ -99,7 +99,7 @@ Only what is still needed. Nothing here needs code.
 - [ ] **Review the copy** in marketing-assets.md and creator-outreach.md against this file's Status and roster (10 people, free, no Tim Cook until 1.0.1). Fill every `{{CAMPAIGN_LINK:<name>}}` with the campaign link for that channel.
 - [ ] **Press kit ready to send in one reply** (creator-outreach.md "## 5. Press kit"): the 4 App Store screenshots (1284x2778, from `scripts/app-store-screenshots.sh`), the app icon, and a short demo clip. The screen recording already sent to App Review is the base for the clip. {{Where the press kit files will be hosted, e.g. a shared folder link}}
 - [ ] **Record the TikTok / Reels clips** from marketing-assets.md "## 2. TikTok / Reels — 5 clips" on the real iPhone, so they are ready to post on Day 1 onward.
-- [ ] **Friends list.** Pick about 10 people with an iPhone on iOS 26. You text them on Day 0.
+- ~~**Friends list.**~~ Dropped 2026-11-03: friends aren't target users, so their installs prove nothing.
 - [ ] **TestFlight: optional.** Only worth it if you want a creator to try the app before Day 0. External TestFlight testers need a separate beta review. Otherwise skip it and send the store link after Day 0.
 - [ ] **Small Business Program: skip for now.** It lowers Apple's cut on paid sales. The app is free, so it doesn't matter until there is paid revenue.
 
@@ -113,7 +113,7 @@ One subreddit per day at most. For the first 4 hours after each post, reply to e
 
 | Day | Main act | Also |
 |---|---|---|
-| **Day 0** | Open the store link on your iPhone, install from the App Store, set one alarm, check it rings. Then post **r/SideProject** (finding 1). | Text the friends list. X: finding 1, plus 3 to 5 replies under big morning-routine or founder posts that day. |
+| **Day 0** | Open the store link on your iPhone, install from the App Store, set one alarm, check it rings. Then post **r/SideProject** (finding 1). | X: finding 1, plus 3 to 5 replies under big morning-routine or founder posts that day. |
 | Day 1 | **Creator DMs** (creator-outreach.md "## 2. Creators to DM"), with the live link, no TestFlight needed. | TikTok / Reels clip 1. X: finding 2. |
 | Day 2 | **r/iOSProgramming** dev post (finding 7). | X: finding 7 (build note). X replies. Schedule Product Hunt for the next weekday, 12:01am PT. |
 | Day 3 | **Product Hunt** (if Day 3 falls on a weekend, move it to the next weekday). Maker comment first. | **Numbers check 1** (decision tree). |
