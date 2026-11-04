@@ -540,44 +540,51 @@ private struct SleepClockFace: View {
                 }
                 .accessibilityHidden(true)
 
-                // The arc's own glow, under the crisp stroke.
-                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
-                    .stroke(accent.primary.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth + 6, lineCap: .round))
-                    .blur(radius: 8)
-                    .padding(lineWidth)
+                // No reported bedtime, no night: the arc and the moon would
+                // be drawn from the 22:00 parse fallback and read as a real
+                // measurement. Only the wake star is shown then.
+                if let sleepFrac {
+                    // The arc's own glow, under the crisp stroke.
+                    SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                        .stroke(accent.primary.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth + 6, lineCap: .round))
+                        .blur(radius: 8)
+                        .padding(lineWidth)
 
-                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
-                    .stroke(
-                        AngularGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: accent.secondary.opacity(0.35), location: 0.0),
-                                .init(color: accent.primary.opacity(0.75), location: 0.55),
-                                .init(color: accent.primary.mix(with: .white, by: 0.35), location: 1.0)
-                            ]),
-                            center: .center,
-                            startAngle: .degrees(sleepFrac * 360 - 90),
-                            endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees)
-                        ),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .padding(lineWidth)
+                    SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                        .stroke(
+                            AngularGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: accent.secondary.opacity(0.35), location: 0.0),
+                                    .init(color: accent.primary.opacity(0.75), location: 0.55),
+                                    .init(color: accent.primary.mix(with: .white, by: 0.35), location: 1.0)
+                                ]),
+                                center: .center,
+                                startAngle: .degrees(sleepFrac * 360 - 90),
+                                endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees(from: sleepFrac))
+                            ),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                        )
+                        .padding(lineWidth)
+                }
 
                 if trim > 0.05 {
-                    let sleepAngle = sleepFrac * 2 * .pi - .pi / 2
-                    ZStack {
-                        Circle()
-                            .fill(Color.nebulaVoid)
-                            .frame(width: 20, height: 20)
-                        Circle()
-                            .strokeBorder(accent.primary.opacity(0.5), lineWidth: 0.75)
-                            .frame(width: 20, height: 20)
-                        Image(systemName: "moon.fill")
-                            .font(.system(size: 9))
-                            .foregroundStyle(accent.primary.mix(with: .white, by: 0.3))
+                    if let sleepFrac {
+                        let sleepAngle = sleepFrac * 2 * .pi - .pi / 2
+                        ZStack {
+                            Circle()
+                                .fill(Color.nebulaVoid)
+                                .frame(width: 20, height: 20)
+                            Circle()
+                                .strokeBorder(accent.primary.opacity(0.5), lineWidth: 0.75)
+                                .frame(width: 20, height: 20)
+                            Image(systemName: "moon.fill")
+                                .font(.system(size: 9))
+                                .foregroundStyle(accent.primary.mix(with: .white, by: 0.3))
+                        }
+                        .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
+                        .opacity(Double(trim))
+                        .accessibilityHidden(true)
                     }
-                    .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
-                    .opacity(Double(trim))
-                    .accessibilityHidden(true)
 
                     let wakeAngle = wakeFrac * 2 * .pi - .pi / 2
                     PulsingStar(accent: accent)
@@ -608,16 +615,16 @@ private struct SleepClockFace: View {
         }
     }
 
-    private var sleepFrac: Double {
-        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
-        return Double(s.hour * 60 + s.minute) / 1440.0
+    /// `nil` when the profile reports no bedtime.
+    private var sleepFrac: Double? {
+        Person.components(from: person.sleepTime).map { Double($0.hour * 60 + $0.minute) / 1440.0 }
     }
 
     private var wakeFrac: Double {
         Double(wake.hour * 60 + wake.minute) / 1440.0
     }
 
-    private var arcLengthDegrees: Double {
+    private func arcLengthDegrees(from sleepFrac: Double) -> Double {
         var len = wakeFrac - sleepFrac
         if len <= 0 { len += 1.0 }
         return len * 360
