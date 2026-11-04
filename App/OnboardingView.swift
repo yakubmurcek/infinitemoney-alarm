@@ -371,7 +371,7 @@ private struct StepRow: View {
                 Circle()
                     .strokeBorder(accent.opacity(0.7), lineWidth: 1)
                 Text("\(number)")
-                    .font(.system(size: 17, weight: .regular, design: .serif))
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
                     .foregroundStyle(accent.mix(with: .white, by: 0.3))
             }
             .frame(width: 38, height: 38)
@@ -503,7 +503,7 @@ private struct OrbitRing: View {
                     VStack(spacing: 6) {
                         Eyebrow(text: caption, size: 10, tracking: 3.0, opacity: 0.6)
                         Text(time)
-                            .font(.system(size: 46, weight: .light, design: .serif).monospacedDigit())
+                            .font(.system(size: 46, weight: .ultraLight, design: .rounded).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.95))
                             .shadow(color: accent.glow.opacity(0.5), radius: 12)
                     }

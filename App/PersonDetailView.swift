@@ -447,6 +447,7 @@ private struct Hero: View {
 
             Text(person.name)
                 .scaledFont(38, relativeTo: .largeTitle, design: .serif)
+                .italic()
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -610,7 +611,7 @@ private struct SleepClockFace: View {
                 VStack(spacing: 4) {
                     Eyebrow(text: "WAKES AT", size: 10, tracking: 3.0, opacity: 0.6)
                     Text(wake.display)
-                        .scaledFont(62, relativeTo: .largeTitle, weight: .light, design: .serif)
+                        .scaledFont(62, relativeTo: .largeTitle, weight: .ultraLight, design: .rounded)
                         .monospacedDigit()
                         .foregroundStyle(.white)
                         .lineLimit(1)
