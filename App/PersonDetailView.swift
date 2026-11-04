@@ -347,7 +347,11 @@ struct PersonDetailView: View {
         // Re-stamp `now` first so the alarm, the button and the status line
         // cannot name three different minutes.
         now = Date()
-        let resolved = person.resolvedWake(now: now)
+        // A flip of the switch changes how often the alarm rings, not when:
+        // it keeps the alarm's own time. Re-resolving moved a dynamic entry's
+        // alarm to a new minute, and would move any alarm whose person's
+        // time has since changed.
+        let resolved = (savingChoice ? scheduledAlarm?.wake : nil) ?? person.resolvedWake(now: now)
         let daily = repeatsDaily
         do {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
