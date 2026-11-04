@@ -82,30 +82,66 @@ Times are 24-hour `HH:MM`. The wake time becomes the alarm.
 
 Every real person has one, in `App/Assets.xcassets/Avatars/`. The style was
 picked on 2026-09-22: a glossy 3D cartoon avatar in the spirit of Apple's
-Memoji (smooth rounded render, slightly oversized head, big eyes, soft skin
-with no texture), head and shoulders, on a transparent background. Tim Cook's
-and Bob Iger's from September are the style reference.
+Memoji (smooth rounded render, slightly oversized head, soft skin with no
+texture), head and shoulders, on a transparent background.
+
+On 2026-11-04 Jakub tried five levels of detail on Bezos and picked level 3:
+cartoon enough that it reads as a drawing of the person, not a lookalike.
+That keeps the likeness risk with App Review (5.2.1) low.
 
 Never put the words Memoji, Animoji or Genmoji in the app, the listing or the
 screenshots: they are Apple trademarks (guideline 5.2.5). The look itself is
-fine. Precedent and risk: `docs/portraits-research-2026-11.md`.
+fine, and the private generation prompt may use the word. Precedent and risk:
+`docs/portraits-research-2026-11.md`.
 
 To add or redo one:
 
 1. Generate it with Figma's `generate_image` (model `gpt-image-2.5-flare`) or
-   ChatGPT. The prompt, with the name, role and 3-4 signature features swapped:
+   ChatGPT. The prompt in use (level 3), with the name, face, hair and
+   clothes swapped:
 
-   > Jeff Bezos, founder of Amazon, as an Apple Memoji: the 3D cartoon avatar
-   > style from iOS. Smooth rounded 3D render, slightly oversized head, soft
-   > glossy skin with no texture, simplified friendly features, big clear eyes,
-   > gentle smile. Keep his likeness through the key features only: fully bald
-   > head, wide confident grin, strong jaw, navy blazer over a light blue
-   > open-collar shirt. Head and shoulders, facing the viewer, centered, the
-   > head filling about half the frame with empty space around it so it still
+   > A stylized 3D cartoon avatar of Jeff Bezos, in the spirit of an Apple
+   > Memoji. Smooth rounded toy-like 3D render, slightly oversized head,
+   > smooth glossy skin with no wrinkles, no creases, no skin detail. Cartoon
+   > face halfway between a toy figure and a caricature: his broad face with a
+   > wide rounded jaw, glossy dark brown eyes with a white highlight and a thin
+   > soft upper eyelid, his thick dark arched eyebrows, a small rounded nose,
+   > his signature wide toothless grin drawn as a clean curve that lifts his
+   > round cheeks. No cheekbone or mouth lines. Fully bald head. Navy blazer
+   > over a light blue open-collar shirt, drawn as clean smooth shapes with
+   > lapels and collar only, no buttons or stitching. Head and shoulders,
+   > facing the viewer, centered, the head filling about half the frame with
+   > empty space around it so it still reads when cropped to a small circle.
+   > Soft studio lighting with a faint cool violet rim light. Isolated subject
+   > on a fully transparent background: no scenery, no solid backdrop, no
+   > shadow. No text, no logos, no border. Square, 1024x1024.
+
+   **Kept for later: level 2.** Jakub liked it best ("super good") but it looks
+   too much like the real person, so it is not used. If likeness ever stops
+   being a worry (or for people who agreed to be in the app), this is the one:
+
+   > Jeff Bezos, founder of Amazon, as a clean, simplified 3D cartoon avatar
+   > in the spirit of an Apple Memoji. Smooth rounded 3D render, slightly
+   > oversized head, soft glossy skin with no wrinkles, pores or texture.
+   > Simplified friendly face: clear eyes with simple irises and one
+   > highlight, simple eyebrows, a small rounded nose, a gentle closed-mouth
+   > smile; only light facial structure, no detailed cheekbones or creases.
+   > Keep his likeness through a few key features: fully bald head, his wide
+   > smile and strong rounded jaw, navy blazer over a light blue open-collar
+   > shirt, clothes drawn as clean simple shapes with minimal folds and no
+   > texture. Head and shoulders, facing the viewer, centered, the head
+   > filling about half the frame with empty space around it so it still
    > reads when cropped to a small circle. Soft studio lighting with a faint
-   > cool violet rim light. Isolated subject on a fully transparent background:
-   > no scenery, no solid backdrop, no checkerboard, no shadow. No text, no
-   > logos, no border. Square, 1024x1024.
+   > cool violet rim light. Isolated subject on a fully transparent
+   > background: no scenery, no solid backdrop, no shadow. No text, no logos,
+   > no border. Square, 1024x1024.
+
+   The image model refuses some names (Bob Iger on 2026-11-04). Then drop the
+   name and describe the person instead ("a friendly American businessman in
+   his early seventies" plus the hair and clothes).
+
+   The levels, for reference: 1 is the first full-detail set (too lifelike),
+   4 and 5 were too simple to tell who it is.
 
 2. Figma returns a white background. Cut it out with
    `swift scripts/cutout.swift in.png <id>.png` (macOS Vision).
