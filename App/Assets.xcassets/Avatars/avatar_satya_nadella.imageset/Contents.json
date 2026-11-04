@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "avatar_satya_nadella.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

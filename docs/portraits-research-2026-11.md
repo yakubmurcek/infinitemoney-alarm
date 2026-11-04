@@ -14,7 +14,7 @@ Bob Iger portraits from September are the reference
   24.8K ratings, live since 2016) ships the same glossy 3D heads without the name.
 - What Apple protects: the words Memoji / Animoji / Genmoji (trademarks) and its real
   emoji assets (5.2.5, 4.5.6). A drawing style itself is not protectable.
-- Rules for us: never write "Memoji" in prompts, metadata or screenshots; keep
+- Rules for us: never write "Memoji" in the app, metadata or screenshots (the generation prompt is private and may use it); keep
   shoulders and clothing (not a floating sticker head); no Messages-style sticker grid.
 - There is no API to make a Memoji of someone else (AvatarKit is private).
 

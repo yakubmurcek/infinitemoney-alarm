@@ -80,13 +80,51 @@ Times are 24-hour `HH:MM`. The wake time becomes the alarm.
 
 ### Portraits
 
-Optional, and none ship today. Use an original illustration style on a
-transparent background, never anything that reads as Apple Memoji or Animoji
-(App Review guideline 5.2.5). Put one square PNG per person in a folder, named after its `id`
-(`bob_iger.png`), then run `scripts/import-avatars.sh <folder>`. It downscales
-each one into `App/Assets.xcassets/Avatars/`. Anyone without a portrait keeps
-a serif monogram. Snapshot tests use a stub portrait, so importing new ones never
-needs a re-record.
+Every real person has one, in `App/Assets.xcassets/Avatars/`. The style was
+picked on 2026-09-22: a glossy 3D cartoon avatar in the spirit of Apple's
+Memoji (smooth rounded render, slightly oversized head, big eyes, soft skin
+with no texture), head and shoulders, on a transparent background. Tim Cook's
+and Bob Iger's from September are the style reference.
+
+Never put the words Memoji, Animoji or Genmoji in the app, the listing or the
+screenshots: they are Apple trademarks (guideline 5.2.5). The look itself is
+fine. Precedent and risk: `docs/portraits-research-2026-11.md`.
+
+To add or redo one:
+
+1. Generate it with Figma's `generate_image` (model `gpt-image-2.5-flare`) or
+   ChatGPT. The prompt, with the name, role and 3-4 signature features swapped:
+
+   > Jeff Bezos, founder of Amazon, as an Apple Memoji: the 3D cartoon avatar
+   > style from iOS. Smooth rounded 3D render, slightly oversized head, soft
+   > glossy skin with no texture, simplified friendly features, big clear eyes,
+   > gentle smile. Keep his likeness through the key features only: fully bald
+   > head, wide confident grin, strong jaw, navy blazer over a light blue
+   > open-collar shirt. Head and shoulders, facing the viewer, centered, the
+   > head filling about half the frame with empty space around it so it still
+   > reads when cropped to a small circle. Soft studio lighting with a faint
+   > cool violet rim light. Isolated subject on a fully transparent background:
+   > no scenery, no solid backdrop, no checkerboard, no shadow. No text, no
+   > logos, no border. Square, 1024x1024.
+
+2. Figma returns a white background. Cut it out with
+   `swift scripts/cutout.swift in.png <id>.png` (macOS Vision).
+3. Put the PNGs in one folder, named after each `id` (`bob_iger.png`), and run
+   `scripts/import-avatars.sh <folder>`. It downscales them to 384 px.
+
+Anyone without a portrait gets a serif monogram. Snapshot tests use a stub
+portrait, so new portraits never need a re-record.
+
+**Before submitting the first build with portraits** (1.0 told App Review
+there were none):
+
+- App Store Connect, App Information, Content Rights: switch to "contains
+  third-party content".
+- Review notes, point 6: say the app shows original cartoon portraits of the
+  public figures, drawn for the app, with no photos, logos or trademarks, and
+  that the list and every person's screen say nobody shown is affiliated with
+  or endorses the app.
+- Keep the faces out of the App Store screenshots.
 
 ## Notes
 

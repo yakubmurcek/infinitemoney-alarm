@@ -74,6 +74,16 @@ struct PeopleListView: View {
                                         value: hasAppeared
                                     )
                                 }
+
+                                // The portraits are likenesses of real people,
+                                // so the list says up front that none of them
+                                // is involved (App Review 5.2).
+                                Text("Cartoon portraits drawn for this app. Not affiliated with or endorsed by anyone shown.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.5))
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, 16)
                             }
                         }
                         .padding(.horizontal, 20)
