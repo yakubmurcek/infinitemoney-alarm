@@ -277,6 +277,9 @@ struct PersonDetailView: View {
                 alarmState = state
                 if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
                 if state == .notSet {
+                    // The alarm rang and is gone: the switch is about the
+                    // next alarm again, so it shows the saved choice.
+                    repeatsDaily = prefersDaily
                     statusDismissTask?.cancel()
                     status = nil
                 }
@@ -330,6 +333,10 @@ struct PersonDetailView: View {
             switch state {
             case .notSet:
                 alarmState = .notSet
+                // Back to the saved choice. It kept the removed alarm's
+                // recurrence, so the next tap could set a daily alarm after
+                // the user had last chosen "once" (or the other way round).
+                repeatsDaily = prefersDaily
                 showStatus("Alarm removed")
             case .set:
                 // Cancel failed; the alarm is still scheduled.
