@@ -65,6 +65,21 @@ struct AlarmSnapshotTests {
         #expect(!AlarmSnapshot(id: UUID()).rings(at: ResolvedWake(hour: 4, minute: 15, display: "04:15")))
     }
 
+    /// The list badge names the alarm's own time when it isn't the card's.
+    @Test func listBadgeNamesTheAlarmsTimeOnlyWhenItDiffers() {
+        let person = Person(
+            id: "badge", name: "B", role: "R", wakeTime: "04:30", sleepTime: "22:00",
+            notes: "", source: nil, dynamicOffsetMinutes: nil
+        )
+        let same = PersonCard(person: person)
+        #expect(same.badgeText(for: AlarmSnapshot(id: UUID(), hour: 4, minute: 30)) == "ON")
+        #expect(same.badgeText(for: AlarmSnapshot(id: UUID(), hour: 4, minute: 30, repeats: true)) == "DAILY")
+        #expect(same.badgeText(for: AlarmSnapshot(id: UUID(), hour: 4, minute: 15)) == "ON 04:15")
+        #expect(same.badgeAccessibilityLabel(for: AlarmSnapshot(id: UUID(), hour: 4, minute: 15, repeats: true))
+            == "Alarm on, every day, at 04:15")
+        #expect(same.badgeText(for: AlarmSnapshot(id: UUID())) == "ON")
+    }
+
     // MARK: - Helper
 
     private func at(_ hour: Int, _ minute: Int, second: Int = 0, dayOffset: Int = 0) -> Date {
