@@ -219,6 +219,14 @@ struct PersonDetailView: View {
                 isSet: scheduledAlarm?.rings(at: wake) == true,
                 accent: accent,
                 action: {
+                    // `allowsHitTesting` on the button stops touches only. A
+                    // VoiceOver or Switch Control activation still lands, and a
+                    // second schedule cancelled the first, whose cleanup then
+                    // ended "Setting alarm…" while the second still ran.
+                    guard !isScheduling else { return }
+                    // Claimed now, not when the task starts, so two
+                    // activations in one run-loop turn can't both pass.
+                    isScheduling = true
                     scheduleTask?.cancel()
                     scheduleTask = Task { await schedule() }
                 }
