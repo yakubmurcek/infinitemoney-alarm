@@ -51,3 +51,18 @@ Erly (16K) and Sleep Cycle (32K), same day. Image: `docs/img/store-compare-2026-
 - No faces in store screenshots until Content Rights is switched to third-party content (#28).
 - Serif only for titles, short plain sentences, no em-dash.
 - Judge every frame at 230 px wide next to competitors, not at full size.
+
+## Picked direction (2026-11-10)
+
+Jakub picked the sunrise poster in the app's own look, after rejecting a purple
+gradient (too "2024 AI") and three off-brand styles (paper, departures board, flat
+poster): "doesn't fit the design of our app". Kept the tilted split phone and the dial
+arc. Result: `docs/img/store-frames-sunrise-2026-11.jpg`, icon mock
+`docs/img/icon-sunrise-2026-11.jpg`. Built by `scripts/app-store-frames.sh` from
+`scripts/store-frames/sunrise.html` and `icon.html`.
+
+Copy targets the routine and discipline crowd (launch-plan.md audience table); the
+strongest hook is the bedtime cost ("Early starts at night", up at 04:15 = in bed 22:00).
+
+Left: the icon still has to go into the asset catalog, the in-app background could
+borrow the hills and sun, and the upload ships with 1.0.1.
