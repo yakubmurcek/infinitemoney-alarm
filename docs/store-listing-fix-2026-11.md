@@ -64,5 +64,13 @@ arc. Result: `docs/img/store-frames-sunrise-2026-11.jpg`, icon mock
 Copy targets the routine and discipline crowd (launch-plan.md audience table); the
 strongest hook is the bedtime cost ("Early starts at night", up at 04:15 = in bed 22:00).
 
-Left: the icon still has to go into the asset catalog, the in-app background could
-borrow the hills and sun, and the upload ships with 1.0.1.
+Final 2026-11-10: 3 Liquid Glass cards (alarm 04:15, sleep 6h 15m, privacy panel) and
+one-line captions. More glass and text was "too much". The icon stays flat, because iOS 26
+adds Liquid Glass to every icon by itself. The icon is in the app via PR #33 (stacked on #30).
+
+Release steps for 1.0.1:
+1. Merge #23, #24, #28, #29, #30, #33, #32.
+2. Re-capture the raw screenshots from the new build (`app-store-screenshots.sh`). The
+   portraits in #28 put faces on the list, so either capture with portraits hidden or
+   switch Content Rights first (#28 README). No faces in store frames until then.
+3. Run `scripts/app-store-frames.sh` and upload frames 1 to 5 with the 1.0.1 build.
