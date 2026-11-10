@@ -1,0 +1,53 @@
+# Why the App Store page looks dull, and the fix (2026-11-10)
+
+Source: live listing https://apps.apple.com/app/id6817108927, iTunes lookup API and App Store
+Connect API, pulled 2026-11-10. Compared with the first screenshot of Alarmy (251K ratings),
+Erly (16K) and Sleep Cycle (32K), same day. Image: `docs/img/store-compare-2026-11.jpg`
+(ours on the left).
+
+## What is live
+
+- Version 1.0 is the only version (READY_FOR_SALE). 0 ratings.
+- Screenshots are the raw 1.0 captures, no captions: onboarding, list, Bob Iger, Jeff Bezos.
+- Subtitle is set: "Wake up on a CEO's schedule".
+- Icon: a thin clock ring and a glowing dot on a dark purple starfield.
+
+## Why it looks dull and "AI"
+
+1. **Screenshot 1 says nothing.** It is the onboarding screen: an empty dial, "Good evening",
+   a Continue button. In search people see screenshots 1 to 3 at about 230 px wide, so they see
+   three nearly identical dark purple rectangles and no promise.
+2. **No headline on any frame.** Every competitor leads with 3 to 5 huge, heavy words that read
+   at thumbnail size ("You'll wake up. Always.", "Wake up early, every day").
+3. **Stock AI look.** Dark purple nebula, stars, a glowing orb and thin light type on every
+   screen and the icon. This is the default look of generated sleep apps, so it reads as cheap.
+   Competitors use one bold brand color, white or bright space and heavy type.
+4. **Icon vanishes when small.** At 60 px the thin ring disappears and it reads as a dark square
+   with a dot. Good icons are one thick shape with high contrast.
+5. **The hook is invisible.** The app is about famous people's mornings, but nothing in the
+   thumbnails shows that.
+6. **The fixes exist but never shipped.** Captioned frames (PR #19), new icon and redesign
+   (#23), portraits (#28), bug fixes (#29, #30) are all unmerged. Even the #19 frames are pale
+   beige with thin italic type and would still look weak in search.
+
+## The fix, in order
+
+1. **Pick the new look for frame 1.** Mock 2 directions of screenshot 1 at real search size:
+   a big heavy headline ("Wake up like a CEO." style), one warm dawn color instead of the purple
+   night, the phone large and cropped. He picks one.
+2. **Redo all frames in that look.** Order: promise (the list of wake times), one person's
+   screen, "rings through silent mode", "no ads, no account". Onboarding is dropped.
+   Different background tint per frame so the three in search don't blur together.
+3. **Bolder icon.** One thick sunrise or clock shape, high contrast, tested at 60 px next to
+   Alarmy and Erly.
+4. **Ship with 1.0.1.** iOS screenshots and the icon only change with a new version, so this
+   goes in with the redesign build: merge #23, #24, #29, #30, then build, then upload.
+5. **Later: app preview video** (15 to 30 s, autoplays in search). `docs/` already has an App
+   Review recording to start from.
+
+## Rules the new frames keep
+
+- No names in headlines, no prices (Guideline 2.3.7), claims only from `marketing-assets.md`.
+- No faces in store screenshots until Content Rights is switched to third-party content (#28).
+- Serif only for titles, short plain sentences, no em-dash.
+- Judge every frame at 230 px wide next to competitors, not at full size.
