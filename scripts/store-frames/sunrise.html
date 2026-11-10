@@ -44,6 +44,7 @@
 <body>
   <svg id="back" width="3852" height="2778" style="z-index:1"></svg>
   <canvas id="stars" width="3852" height="2778" style="z-index:2"></canvas>
+  <svg id="dial" width="3852" height="2778" style="z-index:3"></svg>
   <svg id="front" width="3852" height="2778" style="z-index:8; pointer-events:none"></svg>
 
   <div class="f f1"><div class="eyebrow">Borrow a morning</div>
@@ -126,6 +127,29 @@
       c.globalAlpha = (0.3 + rnd() * 0.7) * fade; c.fillStyle = "#FFFFFF";
       c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
     }
+
+    // The app's dial as the night's path: from 22:00 on the left, over the top,
+    // down onto the sun at 04:15. Ticks every 15 minutes, like the in-app dial.
+    const dial = document.getElementById("dial");
+    const cx = 1249, cy = 2235, R = 1355;
+    const ang = h => { let d = h - 22; if (d < -12) d += 24; if (d > 12) d -= 24; return -70 + d * (146.8 / 6.25); };
+    const pt = (h, r = R) => { const a = ang(h) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+    const arc = (h1, h2, r = R) => { const [x1, y1] = pt(h1, r), [x2, y2] = pt(h2, r); return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`; };
+    mk(dial, "defs", {}, `<linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2568" y2="0">
+        <stop offset="0" stop-color="#7D61FA" stop-opacity=".35"/><stop offset=".55" stop-color="#FA6B9E"/><stop offset="1" stop-color="#FFC37A"/></linearGradient>`);
+    mk(dial, "path", { d: arc(21.5, 4.25), fill: "none", stroke: "rgba(255,255,255,.14)", "stroke-width": 3 });
+    for (let m = 0; m <= 27; m++) {
+      const h = (21.5 + m * 0.25) % 24; if (((h - 22 + 24) % 24) > 6.1) continue;
+      const major = Math.abs(h - Math.round(h)) < 0.01;
+      const [x1, y1] = pt(h, R + (major ? 26 : 12)), [x2, y2] = pt(h, R - (major ? 26 : 12));
+      mk(dial, "line", { x1, y1, x2, y2, stroke: `rgba(255,255,255,${major ? .42 : .16})`, "stroke-width": major ? 4 : 2, "stroke-linecap": "round" });
+    }
+    mk(dial, "path", { d: arc(22, 4.25), fill: "none", stroke: "url(#lit)", "stroke-width": 9, "stroke-linecap": "round" });
+    for (const [h, r, dx, anchor] of [[22, -95, 0, "start"], [0, 75, 0, "middle"], [2, 75, 0, "middle"]]) {
+      let [x, y] = pt(h, R + r); x = Math.max(x, 70);
+      mk(dial, "text", { x: x + dx, y: y + 14, "text-anchor": anchor, fill: "rgba(251,246,241,.5)", "font-family": "SFR", "font-weight": 600, "font-size": 42 }).textContent = String(h).padStart(2, "0") + ":00";
+    }
+    mk(dial, "text", { x: 2470, y: 1640, fill: "#FFE2BF", "font-family": "SFR", "font-weight": 700, "font-size": 60, "text-anchor": "end" }).textContent = "04:15";
   </script>
 </body>
 </html>
