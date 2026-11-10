@@ -86,17 +86,17 @@ def draw_star(size, x, y, scale):
 
 
 def icon():
-    """The app icon is drawn in scripts/store-frames/icon.html, the same file the
-    App Store frames use, so the store page and the home screen match. Rendered
+    """The app icon is version 6 of scripts/store-frames/icon-polish.html, picked
+    by Jakub on 2026-11-10, in the same look as the App Store frames. Rendered
     with headless Chrome. Flat on purpose: iOS adds its own Liquid Glass."""
     import subprocess, tempfile
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    html = ROOT / "scripts" / "store-frames" / "icon.html"
+    html = ROOT / "scripts" / "store-frames" / "icon-polish.html"
     with tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "icon.png"
         subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
                         "--force-device-scale-factor=1", "--virtual-time-budget=2000",
-                        "--window-size=1024,1024", f"--screenshot={png}", f"file://{html}?v=arc"],
+                        "--window-size=1024,1024", f"--screenshot={png}", f"file://{html}?v=6"],
                        check=True, capture_output=True)
         out = Image.open(png).convert("RGB")
     assert out.size == (1024, 1024), out.size
