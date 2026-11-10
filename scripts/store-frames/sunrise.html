@@ -76,35 +76,31 @@
 
   <div class="f f1"><div class="eyebrow">Borrow a morning</div>
     <h1>Wake up<br>like a <i>CEO.</i></h1>
-    <p>The real wake times of 10 founders<br>and leaders. One tap makes it yours.</p></div>
+    <p>Real wake times of 10 founders and leaders.</p></div>
   <div class="f f2"><div class="eyebrow">From 04:15 to 08:00</div>
     <h1>Steal their<br><i class="p">morning.</i></h1>
-    <p>Set it once. Repeat it every day.<br>Rings through silent mode.</p></div>
+    <p>Set it once. It repeats every day.</p></div>
   <div class="f f3"><div class="eyebrow">The part nobody tells you</div>
     <h1>Early starts<br>at <i>night.</i></h1>
-    <p>Up at <b>04:15</b> means in bed by <b>22:00</b>.<br>Nobody here sleeps under 6 hours.</p></div>
+    <p>Up at <b>04:15</b> means in bed by <b>22:00</b>.</p></div>
   <div class="f f4"><div class="eyebrow">Not a 4 a.m. person?</div>
     <h1>Some sleep<br>a full <i>8 hours.</i></h1>
-    <p>Wake times run all the way to <b>08:00</b>.<br>Pick the one that fits your life.</p></div>
+    <p>Wake times run all the way to <b>08:00</b>.</p></div>
   <div class="f f5"><div class="eyebrow">Private by design</div>
     <h1>No ads.<br>No account.<br>No <i>tracking.</i></h1></div>
-  <div class="glass card" style="left:5700px; top:1160px; width:640px; padding:20px 52px; background: linear-gradient(160deg, rgba(40,18,60,.30), rgba(40,18,60,.42))">
-    <div class="row">Rings like the Clock app<span>A real alarm, not a reminder.</span></div>
-    <div class="row">Through silent mode<span>And through Focus.</span></div>
-    <div class="row">Repeat every day<span>Turn one morning into a habit.</span></div>
-    <div class="row">Works offline<span>The app collects no data.</span></div>
+  <div class="glass card" style="left:5740px; top:1280px; width:600px; padding:16px 52px; background: linear-gradient(160deg, rgba(40,18,60,.30), rgba(40,18,60,.42))">
+    <div class="row">Rings in silent mode</div>
+    <div class="row">Repeats every day</div>
+    <div class="row">Works offline</div>
   </div>
-  <div class="glass card" style="left:120px; top:2120px; width:600px">
-    <div class="lab">Alarm set</div><div class="num">04:15</div><div class="mini">Every day</div></div>
-  <div class="glass cap" style="left:1930px; top:2380px"><span>Repeat every day</span><div class="tog"></div></div>
-  <div class="glass card" style="left:2630px; top:2400px; width:560px">
-    <div class="lab">Sleep window</div><div class="num">6h<small> 15m</small></div><div class="mini">22:00 to 04:15</div></div>
-  <div class="glass cap" style="left:4010px; top:2330px"><div class="sundot"></div><b>07:00</b><span>8h of sleep</span></div>
+  <div class="glass card" style="left:120px; top:2200px; width:480px">
+    <div class="lab">Alarm</div><div class="num">04:15</div></div>
+  <div class="glass card" style="left:2630px; top:2420px; width:480px">
+    <div class="lab">Sleep</div><div class="num">6h<small> 15m</small></div></div>
 
   <div class="phone pa"><img id="a"></div>
   <div class="phone pb"><img id="b"></div>
   <div class="phone pc"><img id="c"></div>
-  <div class="glass cap" style="left:2090px; top:1540px; padding:22px 40px"><div class="sundot"></div><b>04:15</b></div>
   <div class="grain"></div>
 
   <script>
@@ -192,6 +188,7 @@
       mk(dial, "line", { x1, y1, x2, y2, stroke: `rgba(255,255,255,${major ? .42 : .16})`, "stroke-width": major ? 4 : 2, "stroke-linecap": "round" });
     }
     mk(dial, "path", { d: arc(22, 4.25), fill: "none", stroke: "url(#lit)", "stroke-width": 9, "stroke-linecap": "round" });
+    mk(dial, "text", { x: 2470, y: 1640, fill: "#FFE2BF", "font-family": "SFR", "font-weight": 700, "font-size": 60, "text-anchor": "end" }).textContent = "04:15";
     for (const [h, r, dx, anchor] of [[22, -95, 0, "start"], [0, 75, 0, "middle"], [2, 75, 0, "middle"]]) {
       let [x, y] = pt(h, R + r); x = Math.max(x, 70);
       mk(dial, "text", { x: x + dx, y: y + 14, "text-anchor": anchor, fill: "rgba(251,246,241,.5)", "font-family": "SFR", "font-weight": 600, "font-size": 42 }).textContent = String(h).padStart(2, "0") + ":00";
