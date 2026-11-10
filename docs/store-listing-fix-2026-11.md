@@ -57,9 +57,10 @@ Erly (16K) and Sleep Cycle (32K), same day. Image: `docs/img/store-compare-2026-
 Jakub picked the sunrise poster in the app's own look, after rejecting a purple
 gradient (too "2024 AI") and three off-brand styles (paper, departures board, flat
 poster): "doesn't fit the design of our app". Kept the tilted split phone and the dial
-arc. Result: `docs/img/store-frames-sunrise-2026-11.jpg`, icon mock
-`docs/img/icon-sunrise-2026-11.jpg`. Built by `scripts/app-store-frames.sh` from
-`scripts/store-frames/sunrise.html` and `icon.html`.
+arc. Result: `docs/img/store-frames-sunrise-glass-2026-11.jpg`, built by
+`scripts/app-store-frames.sh` from `scripts/store-frames/sunrise.html`. The first icon mock
+(`docs/img/icon-sunrise-2026-11.jpg`) read as "2024 AI". The final icon is the polished
+version 6 in PR #33 (crisp sun, thin rings, ticks, rim light), approved on the iPhone 2026-11-10.
 
 Copy targets the routine and discipline crowd (launch-plan.md audience table); the
 strongest hook is the bedtime cost ("Early starts at night", up at 04:15 = in bed 22:00).
