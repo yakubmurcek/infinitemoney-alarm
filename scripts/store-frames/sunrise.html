@@ -37,13 +37,35 @@
   .pa { left: 820px; top: 1000px; transform: rotate(-9deg); }
   .pb { left: 2790px; top: 860px; }
   .pc { left: 4666px; top: 1040px; transform: rotate(8deg); }
-  .feat { position: absolute; z-index: 12; left: 5760px; width: 560px; }
-  .feat div { font: 600 42px/1.25 "SF"; color: var(--ink); padding: 34px 0; border-top: 2px solid rgba(255,255,255,.18); }
-  .feat div span { display: block; font-weight: 500; font-size: 36px; color: var(--sub); margin-top: 8px; }
+  .row { position: relative; font: 600 44px/1.2 "SF"; padding: 34px 0; }
+  .row + .row { border-top: 2px solid rgba(255,255,255,.16); }
+  .row span { display: block; font-weight: 500; font-size: 36px; color: var(--sub); margin-top: 8px; }
 
   .pill { position: absolute; z-index: 12; font: 600 38px "SF"; color: rgba(251,246,241,.86); letter-spacing: .2px;
     padding: 26px 46px; border-radius: 60px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.14);
     backdrop-filter: blur(20px); white-space: nowrap; }
+
+  /* Liquid Glass: see-through, blurred, a bright specular rim and a soft top sheen. */
+  .glass { position: absolute; z-index: 12; box-sizing: border-box; color: var(--ink);
+    background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 45%, rgba(255,255,255,.10));
+    backdrop-filter: blur(36px) saturate(125%); -webkit-backdrop-filter: blur(36px) saturate(125%);
+    border: 2px solid rgba(255,255,255,.34);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 6px rgba(255,255,255,.10),
+      inset 0 0 40px rgba(255,255,255,.06), 0 30px 80px rgba(8,4,30,.40), 0 6px 18px rgba(8,4,30,.25); }
+  .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 20% 0%, rgba(255,255,255,.28), transparent 55%); }
+  .card { border-radius: 64px; padding: 44px 52px; }
+  .cap { border-radius: 999px; padding: 30px 48px; display: flex; align-items: center; gap: 26px; white-space: nowrap; }
+  .lab { font: 700 30px "SF"; letter-spacing: 6px; text-transform: uppercase; color: var(--sub); }
+  .num { font: 700 132px/1 "SFR"; letter-spacing: -2px; margin-top: 14px; }
+  .num small { font-size: 60px; color: var(--sub); font-weight: 600; letter-spacing: 0; }
+  .mini { font: 500 38px "SF"; color: var(--sub); margin-top: 12px; }
+  .cap b { font: 700 50px "SFR"; } .cap span { font: 600 40px "SF"; color: var(--sub); }
+  .tog { width: 124px; height: 72px; border-radius: 36px; background: #FA6B9E; position: relative;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.2); }
+  .tog::after { content: ""; position: absolute; right: 6px; top: 6px; width: 60px; height: 60px; border-radius: 50%;
+    background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+  .sundot { width: 22px; height: 22px; border-radius: 50%; background: #FFC37A; box-shadow: 0 0 18px #FFC37A; }
 </style>
 </head>
 <body>
@@ -66,16 +88,23 @@
     <p>Wake times run all the way to <b>08:00</b>.<br>Pick the one that fits your life.</p></div>
   <div class="f f5"><div class="eyebrow">Private by design</div>
     <h1>No ads.<br>No account.<br>No <i>tracking.</i></h1></div>
-  <div class="feat" style="top:1180px">
-    <div>Rings like the Clock app<span>A real alarm, not a reminder.</span></div>
-    <div>Through silent mode<span>And through Focus.</span></div>
-    <div>Repeat every day<span>Turn one morning into a habit.</span></div>
-    <div>Works offline<span>The app collects no data.</span></div>
+  <div class="glass card" style="left:5700px; top:1160px; width:640px; padding:20px 52px; background: linear-gradient(160deg, rgba(40,18,60,.30), rgba(40,18,60,.42))">
+    <div class="row">Rings like the Clock app<span>A real alarm, not a reminder.</span></div>
+    <div class="row">Through silent mode<span>And through Focus.</span></div>
+    <div class="row">Repeat every day<span>Turn one morning into a habit.</span></div>
+    <div class="row">Works offline<span>The app collects no data.</span></div>
   </div>
+  <div class="glass card" style="left:120px; top:2120px; width:600px">
+    <div class="lab">Alarm set</div><div class="num">04:15</div><div class="mini">Every day</div></div>
+  <div class="glass cap" style="left:1930px; top:2380px"><span>Repeat every day</span><div class="tog"></div></div>
+  <div class="glass card" style="left:2630px; top:2400px; width:560px">
+    <div class="lab">Sleep window</div><div class="num">6h<small> 15m</small></div><div class="mini">22:00 to 04:15</div></div>
+  <div class="glass cap" style="left:4010px; top:2330px"><div class="sundot"></div><b>07:00</b><span>8h of sleep</span></div>
 
   <div class="phone pa"><img id="a"></div>
   <div class="phone pb"><img id="b"></div>
   <div class="phone pc"><img id="c"></div>
+  <div class="glass cap" style="left:2090px; top:1540px; padding:22px 40px"><div class="sundot"></div><b>04:15</b></div>
   <div class="grain"></div>
 
   <script>
@@ -167,7 +196,7 @@
       let [x, y] = pt(h, R + r); x = Math.max(x, 70);
       mk(dial, "text", { x: x + dx, y: y + 14, "text-anchor": anchor, fill: "rgba(251,246,241,.5)", "font-family": "SFR", "font-weight": 600, "font-size": 42 }).textContent = String(h).padStart(2, "0") + ":00";
     }
-    mk(dial, "text", { x: 2470, y: 1640, fill: "#FFE2BF", "font-family": "SFR", "font-weight": 700, "font-size": 60, "text-anchor": "end" }).textContent = "04:15";
+
   </script>
 </body>
 </html>
