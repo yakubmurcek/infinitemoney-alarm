@@ -81,13 +81,87 @@ Times are 24-hour `HH:MM`. The wake time becomes the alarm.
 
 ### Portraits
 
-Optional, and none ship today. Use an original illustration style on a
-transparent background, never anything that reads as Apple Memoji or Animoji
-(App Review guideline 5.2.5). Put one square PNG per person in a folder, named after its `id`
-(`bob_iger.png`), then run `scripts/import-avatars.sh <folder>`. It downscales
-each one into `App/Assets.xcassets/Avatars/`. Anyone without a portrait keeps
-a serif monogram. Snapshot tests use a stub portrait, so importing new ones never
-needs a re-record.
+Every real person has one, in `App/Assets.xcassets/Avatars/`. The style was
+picked on 2026-09-22: a glossy 3D cartoon avatar in the spirit of Apple's
+Memoji (smooth rounded render, slightly oversized head, soft skin with no
+texture), head and shoulders, on a transparent background.
+
+On 2026-11-04 Jakub tried five levels of detail on Bezos and picked level 3:
+cartoon enough that it reads as a drawing of the person, not a lookalike.
+That keeps the likeness risk with App Review (5.2.1) low.
+
+Never put the words Memoji, Animoji or Genmoji in the app, the listing or the
+screenshots: they are Apple trademarks (guideline 5.2.5). The look itself is
+fine, and the private generation prompt may use the word. Precedent and risk:
+`docs/portraits-research-2026-11.md`.
+
+To add or redo one:
+
+1. Generate it with Figma's `generate_image` (model `gpt-image-2.5-flare`) or
+   ChatGPT. The prompt in use (level 3), with the name, face, hair and
+   clothes swapped:
+
+   > A stylized 3D cartoon avatar of Jeff Bezos, in the spirit of an Apple
+   > Memoji. Smooth rounded toy-like 3D render, slightly oversized head,
+   > smooth glossy skin with no wrinkles, no creases, no skin detail. Cartoon
+   > face halfway between a toy figure and a caricature: his broad face with a
+   > wide rounded jaw, glossy dark brown eyes with a white highlight and a thin
+   > soft upper eyelid, his thick dark arched eyebrows, a small rounded nose,
+   > his signature wide toothless grin drawn as a clean curve that lifts his
+   > round cheeks. No cheekbone or mouth lines. Fully bald head. Navy blazer
+   > over a light blue open-collar shirt, drawn as clean smooth shapes with
+   > lapels and collar only, no buttons or stitching. Head and shoulders,
+   > facing the viewer, centered, the head filling about half the frame with
+   > empty space around it so it still reads when cropped to a small circle.
+   > Soft studio lighting with a faint cool violet rim light. Isolated subject
+   > on a fully transparent background: no scenery, no solid backdrop, no
+   > shadow. No text, no logos, no border. Square, 1024x1024.
+
+   **Kept for later: level 2.** Jakub liked it best ("super good") but it looks
+   too much like the real person, so it is not used. If likeness ever stops
+   being a worry (or for people who agreed to be in the app), this is the one:
+
+   > Jeff Bezos, founder of Amazon, as a clean, simplified 3D cartoon avatar
+   > in the spirit of an Apple Memoji. Smooth rounded 3D render, slightly
+   > oversized head, soft glossy skin with no wrinkles, pores or texture.
+   > Simplified friendly face: clear eyes with simple irises and one
+   > highlight, simple eyebrows, a small rounded nose, a gentle closed-mouth
+   > smile; only light facial structure, no detailed cheekbones or creases.
+   > Keep his likeness through a few key features: fully bald head, his wide
+   > smile and strong rounded jaw, navy blazer over a light blue open-collar
+   > shirt, clothes drawn as clean simple shapes with minimal folds and no
+   > texture. Head and shoulders, facing the viewer, centered, the head
+   > filling about half the frame with empty space around it so it still
+   > reads when cropped to a small circle. Soft studio lighting with a faint
+   > cool violet rim light. Isolated subject on a fully transparent
+   > background: no scenery, no solid backdrop, no shadow. No text, no logos,
+   > no border. Square, 1024x1024.
+
+   The image model refuses some names (Bob Iger on 2026-11-04). Then drop the
+   name and describe the person instead ("a friendly American businessman in
+   his early seventies" plus the hair and clothes).
+
+   The levels, for reference: 1 is the first full-detail set (too lifelike),
+   4 and 5 were too simple to tell who it is.
+
+2. Figma returns a white background. Cut it out with
+   `swift scripts/cutout.swift in.png <id>.png` (macOS Vision).
+3. Put the PNGs in one folder, named after each `id` (`bob_iger.png`), and run
+   `scripts/import-avatars.sh <folder>`. It downscales them to 384 px.
+
+Anyone without a portrait gets a serif monogram. Snapshot tests use a stub
+portrait, so new portraits never need a re-record.
+
+**Before submitting the first build with portraits** (1.0 told App Review
+there were none):
+
+- App Store Connect, App Information, Content Rights: switch to "contains
+  third-party content".
+- Review notes, point 6: say the app shows original cartoon portraits of the
+  public figures, drawn for the app, with no photos, logos or trademarks, and
+  that the list and every person's screen say nobody shown is affiliated with
+  or endorses the app.
+- Keep the faces out of the App Store screenshots.
 
 ## Notes
 

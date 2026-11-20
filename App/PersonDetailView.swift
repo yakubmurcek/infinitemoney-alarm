@@ -226,7 +226,7 @@ struct PersonDetailView: View {
             // bar, not the scroll: at the end of the scroll the CTA covered
             // its first line and left "endorsed by <name>." showing alone.
             if person.dynamicOffsetMinutes == nil {
-                AffiliationLine(name: person.name)
+                AffiliationLine(name: person.name, hasPortrait: person.avatarImage != nil)
             }
         }
         .padding(.horizontal, 28)
@@ -694,8 +694,11 @@ private struct SourceLine: View {
 
 private struct AffiliationLine: View {
     let name: String
+    var hasPortrait = false
     var body: some View {
-        Text("Times are estimates from public interviews. Not affiliated with or endorsed by \(name).")
+        Text(hasPortrait
+             ? "Cartoon portrait. Times are estimates from public interviews. Not affiliated with or endorsed by \(name)."
+             : "Times are estimates from public interviews. Not affiliated with or endorsed by \(name).")
             .font(.caption2)
             .foregroundStyle(.white.opacity(0.55))
             .multilineTextAlignment(.center)
