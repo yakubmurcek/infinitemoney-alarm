@@ -229,6 +229,7 @@ struct PersonCard: View {
                     // to two lines rather than truncating at big sizes.
                     Text(person.name)
                         .scaledFont(20, relativeTo: .body, design: .serif)
+                        .italic()
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .truncationMode(.tail)
@@ -245,7 +246,7 @@ struct PersonCard: View {
 
                 VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
                     Text(wake.display)
-                        .scaledFont(28, relativeTo: .title2, weight: .light, design: .serif)
+                        .scaledFont(24, relativeTo: .title2, weight: .medium, design: .rounded)
                         .monospacedDigit()
                         .foregroundStyle(accent.primary.mix(with: .white, by: 0.2))
                         .lineLimit(1)
