@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Polished variations of the sunrise icon, 1024x1024. ?v=1..6 (6 is the app icon)
+     Crisp edges instead of blur: sun with a hard edge and thin corona rings, dial
+     ticks along the arc, layered hills with a rim of light, a few sharp stars.
+     Flat enough for iOS 26 to add its own Liquid Glass. -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;width:1024px;height:1024px;overflow:hidden} svg{display:block}</style></head>
+<body><svg id="s" width="1024" height="1024" viewBox="0 0 1024 1024"></svg>
+<script>
+const V = new URLSearchParams(location.search).get("v") || "1";
+const cfg = {
+  // sun x/y/r, arc center/radius/from-to angles (deg, 0 = up), lands = arc ends on sun, sky stops
+  "1": { sun: [512, 742, 230], arc: [512, 742, 370, -90, 52], lands: false, sky: ["#0E0B2A", "#3B1B58", "#C9577A", "#F79A6A"], stars: true, hills: 2 },
+  "2": { sun: [700, 760, 210], arc: [470, 860, 420, -78, 34], lands: true, sky: ["#0E0B2A", "#38195A", "#B84E78", "#F59766"], stars: true, hills: 3 },
+  "3": { sun: [512, 760, 210], arc: [512, 760, 360, -90, 90], lands: false, sky: ["#0E0B2A", "#331857", "#A9486F", "#EE8A62"], stars: true, hills: 2, ring: true },
+  "4": { sun: [700, 760, 210], arc: [470, 860, 420, -78, 34], lands: true, sky: ["#2A1650", "#7A3070", "#E46F7C", "#FFB27A"], stars: false, hills: 3 },
+  "6": { sun: [512, 766, 260], arc: [512, 766, 400, -89, 51], lands: false, sky: ["#0E0B2A", "#3B1B58", "#C9577A", "#F79A6A"], stars: true, hills: 2 },
+  "5": { sun: [512, 790, 290], arc: [512, 790, 430, -88, 50], lands: false, sky: ["#0E0B2A", "#3B1B58", "#C9577A", "#F79A6A"], stars: false, hills: 2 },
+}[V];
+const s = document.getElementById("s");
+const rad = a => a * Math.PI / 180;
+const P = (cx, cy, r, a) => [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))];
+const [sx, sy, sr] = cfg.sun, [ax, ay, ar, a1, a2] = cfg.arc;
+let o = `<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${cfg.sky[0]}"/><stop offset=".42" stop-color="${cfg.sky[1]}"/>
+    <stop offset=".68" stop-color="${cfg.sky[2]}"/><stop offset=".82" stop-color="${cfg.sky[3]}"/></linearGradient>
+  <radialGradient id="warm" cx="${sx}" cy="${sy}" r="620" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFC58A" stop-opacity=".55"/><stop offset="1" stop-color="#FFC58A" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFF6E8"/><stop offset=".5" stop-color="#FFDDA8"/><stop offset="1" stop-color="#FFB574"/></linearGradient>
+  <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="${ax - ar}" y1="0" x2="${ax + ar}" y2="0">
+    <stop offset="0" stop-color="#9B82FF"/><stop offset=".55" stop-color="#FF7BA6"/><stop offset="1" stop-color="#FFC98A"/></linearGradient>
+  <linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C2660"/><stop offset="1" stop-color="#3A1B4E"/></linearGradient>
+  <linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E1748"/><stop offset="1" stop-color="#1C1036"/></linearGradient>
+  <linearGradient id="h3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170D2E"/><stop offset="1" stop-color="#0D0820"/></linearGradient>
+  <radialGradient id="rim" cx="${sx}" cy="${sy}" r="420" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFE2BC" stop-opacity="1"/><stop offset=".6" stop-color="#FFC9A0" stop-opacity=".45"/><stop offset="1" stop-color="#FFC9A0" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#sky)"/>
+<rect width="1024" height="1024" fill="url(#warm)"/>`;
+
+if (cfg.stars) {
+  for (const [x, y, r, a] of [[150, 170, 7, .9], [300, 110, 4, .6], [820, 150, 5, .7], [700, 250, 3.5, .5], [210, 330, 3.5, .45], [900, 330, 3, .4]])
+    o += `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFFFF" opacity="${a}"/>`;
+  o += `<path d="M150,140 L154,166 L180,170 L154,174 L150,200 L146,174 L120,170 L146,166 Z" fill="#FFFFFF" opacity=".9"/>`;
+}
+
+// Corona: two thin crisp rings instead of a blur.
+o += `<circle cx="${sx}" cy="${sy}" r="${sr + 34}" fill="none" stroke="#FFD9A8" stroke-opacity=".28" stroke-width="6"/>
+      <circle cx="${sx}" cy="${sy}" r="${sr + 74}" fill="none" stroke="#FFD9A8" stroke-opacity=".12" stroke-width="4"/>`;
+if (cfg.ring) {
+  for (let a = -90; a <= 90; a += 7.5) {
+    const major = Math.round(a) % 30 === 0, [x1, y1] = P(sx, sy, ar + 40, a), [x2, y2] = P(sx, sy, ar + (major ? 76 : 60), a);
+    o += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#FFFFFF" stroke-opacity="${major ? .55 : .25}" stroke-width="${major ? 9 : 6}" stroke-linecap="round"/>`;
+  }
+}
+o += `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="url(#sun)"/>
+      <circle cx="${sx}" cy="${sy}" r="${sr - 3}" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5"/>`;
+
+// The dial arc with ticks on its outer edge.
+const [x1, y1] = P(ax, ay, ar, a1), [x2, y2] = P(ax, ay, ar, a2);
+if (!cfg.ring) for (let a = a1 + 4; a < a2 - 2; a += 11) {
+  const [tx1, ty1] = P(ax, ay, ar + 46, a), [tx2, ty2] = P(ax, ay, ar + 66, a);
+  o += `<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>`;
+}
+o += `<path d="M${x1},${y1} A${ar},${ar} 0 0 1 ${x2},${y2}" fill="none" stroke="url(#lit)" stroke-width="58" stroke-linecap="round"/>`;
+if (!cfg.lands) o += `<circle cx="${x2}" cy="${y2}" r="38" fill="#FFF4E4"/><circle cx="${x2}" cy="${y2}" r="38" fill="none" stroke="#FFC98A" stroke-width="8"/>`;
+
+// Hills, back to front, with a rim of light where the sun touches.
+const hill = (base, parts, fill, rim) => {
+  let d = "M-20,1044 L-20," + base, r = "M-20," + base;
+  for (let x = -20; x <= 1044; x += 16) { let y = base; for (const [a, f, ph] of parts) y += a * Math.sin(x / f + ph); d += ` L${x},${y.toFixed(1)}`; r += ` L${x},${y.toFixed(1)}`; }
+  d += " L1044,1044 Z";
+  return `<path d="${d}" fill="${fill}"/>` + (rim ? `<path d="${r}" fill="none" stroke="url(#rim)" stroke-width="6"/>` : "");
+};
+if (cfg.hills === 3) o += hill(800, [[34, 150, .6], [16, 70, 2]], "url(#h1)", true);
+o += hill(cfg.hills === 3 ? 868 : 810, [[40, 180, 2.4], [14, 80, .3]], cfg.hills === 3 ? "url(#h2)" : "url(#h1)", cfg.hills !== 3);
+o += hill(cfg.hills === 3 ? 940 : 900, [[30, 220, 4.1], [10, 90, 1.2]], cfg.hills === 3 ? "url(#h3)" : "url(#h2)", false);
+s.innerHTML = o;
+</script></body></html>

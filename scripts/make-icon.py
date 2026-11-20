@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the app icon, its DEV variant and the launch-screen mark from code, so both can be
-redrawn after a palette change: `python3 scripts/make-icon.py`.
+"""Draws the app icon (from scripts/store-frames/icon.html), its DEV variant and the
+launch-screen mark, so all three can be redrawn: `python3 scripts/make-icon.py`.
 
 The mark is the detail screen's dial: a night arc from bedtime to the wake
 time, lit from lavender through rose to dawn gold, ending in a star.
@@ -86,57 +86,20 @@ def draw_star(size, x, y, scale):
 
 
 def icon():
-    ss = 4
-    size = 1024 * ss
-    img = Image.new("RGBA", (size, size), INK + (255,))
-
-    # Sky: ink at the top to indigo, then a warm horizon at the bottom.
-    sky = Image.new("RGBA", (size, size))
-    sd = ImageDraw.Draw(sky)
-    for y in range(size):
-        t = y / size
-        c = lerp(INK, DEEP, min(1, t * 1.4)) if t < 0.7 else lerp(DEEP, INDIGO, (t - 0.7) / 0.3)
-        sd.line([(0, y), (size, y)], fill=c + (255,))
-    img.alpha_composite(sky)
-
-    horizon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    hd = ImageDraw.Draw(horizon)
-    hd.ellipse([-size * 0.3, size * 0.86, size * 1.3, size * 1.6], fill=(240, 150, 112, 105))
-    horizon = horizon.filter(ImageFilter.GaussianBlur(size * 0.08))
-    img.alpha_composite(horizon)
-
-    rng = random.Random(7)
-    stars = ImageDraw.Draw(img)
-    for _ in range(46):
-        x, y = rng.uniform(0, size), rng.uniform(0, size * 0.75)
-        r = rng.uniform(2.5, 7) * ss / 2
-        a = round(rng.uniform(0.25, 0.85) * 255 * (1 - 0.6 * y / size))
-        stars.ellipse([x - r, y - r, x + r, y + r], fill=(242, 245, 255, a))
-
-    cx, cy, r = size / 2, size * 0.5, size * 0.31
-
-    track = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    td = ImageDraw.Draw(track)
-    tw = 10 * ss
-    td.ellipse([cx - r - tw / 2, cy - r - tw / 2, cx + r + tw / 2, cy + r + tw / 2], outline=(255, 255, 255, 34), width=tw)
-    for h in range(24):
-        major = h % 6 == 0
-        inner = r - (52 if major else 30) * ss
-        outer = r - 18 * ss
-        x0, y0 = point(cx, cy, inner, h / 24 * 360)
-        x1, y1 = point(cx, cy, outer, h / 24 * 360)
-        td.line([(x0, y0), (x1, y1)], fill=(255, 255, 255, 110 if major else 45), width=(7 if major else 4) * ss)
-    img.alpha_composite(track)
-
-    width = 64 * ss
-    glow = draw_arc(size, cx, cy, r, width * 1.8).filter(ImageFilter.GaussianBlur(28 * ss))
-    img.alpha_composite(glow)
-    img.alpha_composite(draw_arc(size, cx, cy, r, width))
-
-    sx, sy = point(cx, cy, r, END_DEG)
-    img.alpha_composite(draw_star(size, sx, sy, ss))
-
-    out = img.resize((1024, 1024), Image.LANCZOS).convert("RGB")
+    """The app icon is version 6 of scripts/store-frames/icon-polish.html, picked
+    by Jakub on 2026-11-10, in the same look as the App Store frames. Rendered
+    with headless Chrome. Flat on purpose: iOS adds its own Liquid Glass."""
+    import subprocess, tempfile
+    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    html = ROOT / "scripts" / "store-frames" / "icon-polish.html"
+    with tempfile.TemporaryDirectory() as tmp:
+        png = Path(tmp) / "icon.png"
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        "--force-device-scale-factor=1", "--virtual-time-budget=2000",
+                        "--window-size=1024,1024", f"--screenshot={png}", f"file://{html}?v=6"],
+                       check=True, capture_output=True)
+        out = Image.open(png).convert("RGB")
+    assert out.size == (1024, 1024), out.size
     out.save(ASSETS / "AppIcon.appiconset" / "AppIcon.png")
     dev_icon(out)
 
