@@ -1,16 +1,36 @@
 #if DEBUG
 import AlarmKit
 import SwiftUI
+import UserNotifications
 
 /// Debug-only launch arguments for unattended device runs.
 ///
-/// `-AlarmAudit` shows every alarm this app has scheduled in an overlay the UI
-/// tests read (`alarmAudit`), without changing anything.
-/// `-CancelAlarmsScheduledByTests` cancels only alarms whose ids the UI tests
-/// recorded in `testAlarmIDs`, so an alarm someone set by hand survives.
+/// - `-AlarmAudit`: a tiny, nearly invisible label (`alarmAudit`) lists every
+///   alarm this app has scheduled, for UI tests to read. Changes nothing.
+/// - `-ResetState`: wipes this app's settings before launch (fresh install
+///   without reinstalling).
+/// - `-CancelAllAlarms`: cancels every alarm and pending notification of this
+///   debug app at launch. The device runs end with it, so nothing can ring.
 enum DebugTools {
     static let arguments = ProcessInfo.processInfo.arguments
     static var isAudit: Bool { arguments.contains("-AlarmAudit") }
+
+    /// Runs before the first view reads its settings.
+    static func applyLaunchArguments() {
+        if arguments.contains("-ResetState"), let domain = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+        }
+        if arguments.contains("-CancelAllAlarms") {
+            cancelEverything()
+        }
+    }
+
+    static func cancelEverything() {
+        for alarm in (try? AlarmManager.shared.alarms) ?? [] {
+            try? AlarmManager.shared.cancel(id: alarm.id)
+        }
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    }
 
     static func auditText() -> String {
         guard let alarms = try? AlarmManager.shared.alarms else { return "ALARMS: error" }
@@ -22,7 +42,7 @@ enum DebugTools {
             }
             return "\(alarm.id.uuidString.prefix(8)) \(when) \(String(describing: alarm.state))"
         }
-        return "ALARMS: \(alarms.count)\n" + lines.joined(separator: "\n")
+        return "ALARMS: \(alarms.count) " + lines.joined(separator: " | ")
     }
 }
 
@@ -31,19 +51,20 @@ struct AlarmAuditOverlay: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13, design: .monospaced))
-            .foregroundStyle(.white)
-            .padding(8)
-            .background(.black.opacity(0.8))
+            .font(.system(size: 2))
+            .foregroundStyle(.white.opacity(0.05))
+            .frame(width: 2, height: 2)
             .accessibilityIdentifier("alarmAudit")
             .accessibilityLabel(text)
             .task {
                 while !Task.isCancelled {
+                    var next = DebugTools.auditText()
+                    let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+                    next += " NOTIFICATIONS: \(pending.count)"
                     let store = Store.shared
-                    text = DebugTools.auditText()
-                        + "\nPRODUCTS: \(store.products.map(\.id).joined(separator: ","))"
-                        + " state=\(store.loadState) access=\(store.hasAccess)"
-                    try? await Task.sleep(for: .seconds(1))
+                    next += " ACCESS: \(store.hasAccess)"
+                    text = next
+                    try? await Task.sleep(for: .milliseconds(500))
                 }
             }
     }

@@ -19,8 +19,8 @@ final class Store {
 
     enum ProductID {
         static let annual = "com.infinitemoney.sleeplikeceo.pro.annual"
-        static let weekly = "com.infinitemoney.sleeplikeceo.pro.weekly"
-        static let all = [annual, weekly]
+        static let monthly = "com.infinitemoney.sleeplikeceo.pro.monthly"
+        static let all = [annual, monthly]
     }
 
     /// The last build that shipped free. Anyone whose first download is this
@@ -54,7 +54,63 @@ final class Store {
     var hasAccess: Bool { isSubscribed || isGrandfathered || Self.debugForcedAccess }
 
     var annual: Product? { products.first { $0.id == ProductID.annual } }
-    var weekly: Product? { products.first { $0.id == ProductID.weekly } }
+    var monthly: Product? { products.first { $0.id == ProductID.monthly } }
+
+    /// What the paywall shows, from the App Store products (or the debug
+    /// stand-in, which mirrors `Products.storekit`).
+    var plans: [PaywallPlan] {
+        #if DEBUG
+        if Self.isStandIn { return PaywallPlan.standIn }
+        #endif
+        let annualMonthly = annual.flatMap { Self.monthlyPrice(of: $0) }
+        return products.map { product in
+            let isAnnual = product.id == ProductID.annual
+            let trialDays = trialText(for: product) != nil ? product.subscription?.introductoryOffer.map { Self.days(in: $0.period) } : nil
+            let unit = product.subscription.map { Self.unitText($0.subscriptionPeriod) } ?? "period"
+            var detail: String
+            if isAnnual {
+                detail = annualMonthly.map { "\($0) a month, billed yearly" } ?? "Billed yearly"
+            } else {
+                detail = "Billed monthly, no trial"
+            }
+            if let trialDays, isAnnual { detail = "\(trialDays) days free, then \(annualMonthly ?? product.displayPrice)/month" }
+            return PaywallPlan(
+                id: product.id,
+                title: isAnnual ? "Yearly" : "Monthly",
+                price: product.displayPrice,
+                unit: unit,
+                detail: detail,
+                badge: isAnnual ? savingsBadge : nil,
+                trialDays: trialDays
+            )
+        }
+    }
+
+    /// "Save 75%" of the yearly plan against twelve months of the monthly one.
+    private var savingsBadge: String? {
+        guard let annual, let monthly, monthly.price > 0 else { return nil }
+        let yearOfMonthly = monthly.price * 12
+        let saving = (yearOfMonthly - annual.price) / yearOfMonthly * 100
+        let rounded = NSDecimalNumber(decimal: saving).intValue
+        return rounded >= 10 ? "SAVE \(rounded)%" : nil
+    }
+
+    func purchase(planID: String) async -> PurchaseOutcome {
+        #if DEBUG
+        if Self.isStandIn {
+            try? await Task.sleep(for: .milliseconds(600))
+            standInSubscribed = true
+            standInTrial = planID == ProductID.annual
+            isSubscribed = true
+            activeTrialProductID = standInTrial ? planID : nil
+            return .success
+        }
+        #endif
+        guard let product = products.first(where: { $0.id == planID }) else {
+            return .failed("The plan isn't available right now.")
+        }
+        return await purchase(product)
+    }
 
     private var updatesTask: Task<Void, Never>?
     private var started = false
@@ -82,6 +138,9 @@ final class Store {
     }
 
     func loadProducts() async {
+        #if DEBUG
+        if Self.isStandIn { loadState = .loaded; return }
+        #endif
         guard loadState != .loading else { return }
         loadState = .loading
         do {
@@ -129,6 +188,16 @@ final class Store {
     }
 
     func restore() async -> RestoreOutcome {
+        #if DEBUG
+        if Self.isStandIn {
+            try? await Task.sleep(for: .milliseconds(400))
+            if Self.arguments.contains("-StandInHasPurchase") {
+                isSubscribed = true
+                return .restored
+            }
+            return .nothingToRestore
+        }
+        #endif
         do {
             try await sync()
         } catch StoreKitError.userCancelled {
@@ -143,6 +212,9 @@ final class Store {
     }
 
     func refreshEntitlements() async {
+        #if DEBUG
+        if Self.isStandIn { return }
+        #endif
         var subscribed = false
         var trialID: String?
         var groupID: String?
@@ -220,26 +292,52 @@ final class Store {
         return n == 1 ? "1 \(unit)" : "\(n) \(unit)s"
     }
 
-    /// Price per week of a product, for the "only $0.77 a week" line.
-    static func weeklyPrice(of product: Product) -> String? {
+    /// Price per month of a product, for the "$2.50 a month" line.
+    static func monthlyPrice(of product: Product) -> String? {
         guard let period = product.subscription?.subscriptionPeriod else { return nil }
-        let weeks: Decimal
+        let months: Decimal
         switch period.unit {
-        case .year: weeks = 52 * Decimal(period.value)
-        case .month: weeks = Decimal(period.value) * 52 / 12
-        case .week: weeks = Decimal(period.value)
-        case .day: weeks = Decimal(period.value) / 7
+        case .year: months = 12 * Decimal(period.value)
+        case .month: months = Decimal(period.value)
+        case .week: months = Decimal(period.value) * 12 / 52
+        case .day: months = Decimal(period.value) / 30
         @unknown default: return nil
         }
-        guard weeks > 0 else { return nil }
-        let perWeek = product.price / weeks
-        return perWeek.formatted(product.priceFormatStyle)
+        guard months > 0 else { return nil }
+        // Rounded down to the cent, so $29.99 a year reads $2.49, never more
+        // than it really is.
+        var perMonth = product.price / months
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &perMonth, 2, .down)
+        return rounded.formatted(product.priceFormatStyle)
+    }
+
+    static func days(in period: Product.SubscriptionPeriod) -> Int {
+        switch period.unit {
+        case .day: period.value
+        case .week: period.value * 7
+        case .month: period.value * 30
+        case .year: period.value * 365
+        @unknown default: period.value
+        }
+    }
+
+    /// "year", "month", "week", or "3 months".
+    static func unitText(_ period: Product.SubscriptionPeriod) -> String {
+        let text = periodText(period)
+        return text.hasPrefix("1 ") ? String(text.dropFirst(2)) : text
     }
 
     // MARK: - Debug
 
     #if DEBUG
-    static var debugForcedAccess: Bool { ProcessInfo.processInfo.arguments.contains("-ForceProAccess") }
+    static let arguments = ProcessInfo.processInfo.arguments
+    static var debugForcedAccess: Bool { arguments.contains("-ForceProAccess") }
+    /// UI tests on a device can't reach the local StoreKit file, so the
+    /// paywall runs on these stand-in plans (same ids and prices).
+    static var isStandIn: Bool { arguments.contains("-StoreStandIn") }
+    private var standInSubscribed = false
+    private var standInTrial = false
     #else
     static let debugForcedAccess = false
     #endif

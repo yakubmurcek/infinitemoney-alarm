@@ -25,15 +25,15 @@ final class StoreTests: XCTestCase {
         await store.loadProducts()
         XCTAssertEqual(store.loadState, .loaded)
         let annual = try XCTUnwrap(store.annual)
-        let weekly = try XCTUnwrap(store.weekly)
+        let monthly = try XCTUnwrap(store.monthly)
         XCTAssertEqual(annual.subscription?.subscriptionPeriod.unit, .year)
-        XCTAssertEqual(weekly.subscription?.subscriptionPeriod.unit, .week)
+        XCTAssertEqual(monthly.subscription?.subscriptionPeriod.unit, .month)
         XCTAssertEqual(annual.subscription?.introductoryOffer?.paymentMode, .freeTrial)
         let eligible = await annual.subscription?.isEligibleForIntroOffer
         XCTAssertEqual(eligible, true, "intro eligibility")
         XCTAssertEqual(store.trialText(for: annual), "3-day free trial")
-        XCTAssertNil(store.trialText(for: weekly))
-        XCTAssertNotNil(Store.weeklyPrice(of: annual))
+        XCTAssertNil(store.trialText(for: monthly))
+        XCTAssertNotNil(Store.monthlyPrice(of: annual))
     }
 
     // Purchases go through `session.buyProduct`, which never shows a sheet.
@@ -50,9 +50,9 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.activeTrialProductID, Store.ProductID.annual)
     }
 
-    func testWeeklyPurchaseUnlocksWithoutTrial() async throws {
+    func testMonthlyPurchaseUnlocksWithoutTrial() async throws {
         let store = Store(sync: {})
-        try await session.buyProduct(identifier: Store.ProductID.weekly)
+        try await session.buyProduct(identifier: Store.ProductID.monthly)
         await store.refreshEntitlements()
         XCTAssertTrue(store.hasAccess)
         XCTAssertNil(store.activeTrialProductID)
@@ -84,20 +84,20 @@ final class StoreTests: XCTestCase {
 
     func testExpiredSubscriptionLocksAgain() async throws {
         let store = Store(sync: {})
-        try await session.buyProduct(identifier: Store.ProductID.weekly)
+        try await session.buyProduct(identifier: Store.ProductID.monthly)
         await store.refreshEntitlements()
         XCTAssertTrue(store.hasAccess)
         // With auto-renew on, the test store renews the moment it expires.
         let transaction = try XCTUnwrap(session.allTransactions().first)
         try session.disableAutoRenewForTransaction(identifier: UInt(transaction.identifier))
-        try session.expireSubscription(productIdentifier: Store.ProductID.weekly)
+        try session.expireSubscription(productIdentifier: Store.ProductID.monthly)
         await waitForLock(store)
         XCTAssertFalse(store.hasAccess)
     }
 
     func testRefundLocksAgain() async throws {
         let store = Store(sync: {})
-        try await session.buyProduct(identifier: Store.ProductID.weekly)
+        try await session.buyProduct(identifier: Store.ProductID.monthly)
         let transaction = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: UInt(transaction.identifier))
         await waitForLock(store)

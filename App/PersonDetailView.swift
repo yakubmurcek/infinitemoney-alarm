@@ -21,6 +21,10 @@ struct PersonDetailView: View {
     /// have read the alarms before a schedule or remove that has since
     /// finished, and would put back what the user just changed.
     @State private var alarmStateEpoch = 0
+    @State private var showPaywall = false
+    /// Set when the paywall unlocked from this screen's button: the alarm
+    /// the person asked for is set as soon as the sheet is gone.
+    @State private var scheduleAfterUnlock = false
     /// What the switch shows: the scheduled alarm's own recurrence when there
     /// is one, otherwise the last choice (`prefersDaily`).
     @State private var repeatsDaily = false
@@ -138,7 +142,25 @@ struct PersonDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showPaywall, onDismiss: {
+            guard scheduleAfterUnlock else { return }
+            scheduleAfterUnlock = false
+            isScheduling = true
+            scheduleTask?.cancel()
+            scheduleTask = Task { await schedule() }
+        }) {
+            PaywallView(
+                context: .feature(person: person),
+                onUnlocked: {
+                    scheduleAfterUnlock = true
+                    showPaywall = false
+                },
+                onClose: { showPaywall = false }
+            )
+            .interactiveDismissDisabled(false)
+        }
         .onAppear {
+            Analytics.track(.personViewed, ["person": person.id])
             repeatsDaily = prefersDaily
             withAnimation(.easeOut(duration: 0.6)) { contentOpacity = 1 }
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
@@ -224,6 +246,10 @@ struct PersonDetailView: View {
                     // second schedule cancelled the first, whose cleanup then
                     // ended "Setting alarm…" while the second still ran.
                     guard !isScheduling else { return }
+                    guard Store.shared.hasAccess else {
+                        showPaywall = true
+                        return
+                    }
                     // Claimed now, not when the task starts, so two
                     // activations in one run-loop turn can't both pass.
                     isScheduling = true
@@ -332,6 +358,8 @@ struct PersonDetailView: View {
         withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
             switch state {
             case .notSet:
+                AlarmLedger.recordRemoved(personID: person.id)
+                Analytics.track(.alarmRemoved, ["person": person.id])
                 alarmState = .notSet
                 // Back to the saved choice. It kept the removed alarm's
                 // recurrence, so the next tap could set a daily alarm after
@@ -373,6 +401,8 @@ struct PersonDetailView: View {
             // Before the cancellation check: the alarm changed even if the
             // user has already left the screen.
             if savingChoice { prefersDaily = daily }
+            AlarmLedger.recordScheduled(person: person, wake: resolved, repeats: daily)
+            Analytics.track(.alarmSet, ["person": person.id, "repeats": daily, "where": "detail"])
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 showStatus(daily

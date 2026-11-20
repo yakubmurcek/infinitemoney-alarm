@@ -1,4 +1,5 @@
 import Combine
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -18,6 +19,11 @@ struct PeopleListView: View {
     /// setting a second person quietly stacked a second alarm.
     @State private var alarms: [UUID: AlarmSnapshot] = [:]
     @Environment(\.scenePhase) private var scenePhase
+    @State private var store = Store.shared
+    @State private var showPaywall = false
+    @AppStorage(DefaultsKey.matchedPersonID) private var matchedID: String = ""
+
+    private var match: Person? { people.first { $0.id == matchedID } }
 
     private var filteredPeople: [Person] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -45,6 +51,24 @@ struct PeopleListView: View {
                             Header(count: people.filter { $0.dynamicOffsetMinutes == nil }.count)
                                 .padding(.top, 28)
                                 .padding(.bottom, 10)
+
+                            if !store.hasAccess {
+                                UnlockBanner(person: match) { showPaywall = true }
+                                    .padding(.bottom, 6)
+                            }
+
+                            if let match, searchText.isEmpty {
+                                Eyebrow(text: "YOUR MATCH", size: 10)
+                                    .padding(.leading, 4)
+                                NavigationLink(value: match) {
+                                    PersonCard(person: match, now: now, alarm: alarms[AlarmService.alarmID(for: match)])
+                                }
+                                .buttonStyle(PressStyle())
+                                .accessibilityIdentifier("matchCard")
+                                Eyebrow(text: "EVERYONE", size: 10)
+                                    .padding(.leading, 4)
+                                    .padding(.top, 10)
+                            }
 
                             SearchField(text: $searchText)
                                 .padding(.bottom, 4)
@@ -91,6 +115,18 @@ struct PeopleListView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
+            }
+            .overlay(alignment: .topTrailing) {
+                AccountMenu()
+                    .padding(.trailing, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(
+                    context: match.map { .feature(person: $0) } ?? .onboarding(person: nil, answers: QuizAnswers()),
+                    onUnlocked: { showPaywall = false },
+                    onClose: { showPaywall = false }
+                )
             }
             .navigationBarHidden(true)
             .navigationDestination(for: Person.self) { person in
@@ -421,4 +457,92 @@ struct MonogramBadge: View {
 #Preview {
     PeopleListView()
         .preferredColorScheme(.dark)
+}
+
+
+// MARK: - Unlock and account
+
+/// Shown to people who closed the paywall: the list is browsable, alarms
+/// need Pro.
+private struct UnlockBanner: View {
+    let person: Person?
+    let action: () -> Void
+
+    var body: some View {
+        let accent = person.map { personAccent(for: $0) } ?? .dawnBand
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "alarm.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(accent.glow)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Unlock alarms")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(person.map { "Start waking at \($0.wakeTime) like \($0.name)." } ?? "Set any of these mornings as your alarm.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(16)
+            .glassSurface(cornerRadius: 20)
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("unlockBanner")
+    }
+}
+
+private struct AccountMenu: View {
+    @State private var restoreMessage: String?
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Menu {
+            Button {
+                Task {
+                    let outcome = await Store.shared.restore()
+                    switch outcome {
+                    case .restored: restoreMessage = "Your subscription is active."
+                    case .nothingToRestore: restoreMessage = "No active subscription found for this Apple Account."
+                    case .failed(let reason): restoreMessage = reason
+                    }
+                }
+            } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
+            Button {
+                Task { await manageSubscriptions() }
+            } label: { Label("Manage subscription", systemImage: "creditcard") }
+            Button {
+                openURL(URL(string: "https://apps.apple.com/app/id6817108927?action=write-review")!)
+            } label: { Label("Rate Sleep Like CEO", systemImage: "star") }
+            Divider()
+            Button("Terms of Use") { openURL(Legal.terms) }
+            Button("Privacy Policy") { openURL(Legal.privacy) }
+            Button("Support") { openURL(Legal.support) }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 38, height: 38)
+                .glassSurface(cornerRadius: 19, materialOpacity: 0.35, borderOpacity: 0.06)
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("accountMenu")
+        .alert("Restore", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(restoreMessage ?? "")
+        }
+    }
+
+    @MainActor
+    private func manageSubscriptions() async {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        try? await AppStore.showManageSubscriptions(in: scene)
+    }
 }

@@ -2,6 +2,12 @@ import SwiftUI
 
 @main
 struct SleepLikeCEOApp: App {
+    init() {
+        #if DEBUG
+        DebugTools.applyLaunchArguments()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -16,6 +22,7 @@ struct SleepLikeCEOApp: App {
 /// a real `View` re-renders on the change.
 struct RootView: View {
     @AppStorage(DefaultsKey.onboardingCompleted) private var hasOnboarded: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
     private static let isCapturingScreenshots = ProcessInfo.processInfo.arguments.contains("-AppStoreScreenshots")
 
     var body: some View {
@@ -29,16 +36,24 @@ struct RootView: View {
                 PeopleListView()
                     .transition(.opacity)
             } else {
-                OnboardingView()
+                OnboardingFlow()
                     .transition(.opacity)
             }
         }
         #if DEBUG
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottomTrailing) {
             if DebugTools.isAudit { AlarmAuditOverlay() }
         }
         #endif
-        .task { Store.shared.start() }
+        .task {
+            Analytics.start()
+            Analytics.trackOpen()
+            Store.shared.start()
+            AlarmLedger.reconcileAtLaunch()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { AlarmLedger.reconcileAtLaunch() }
+        }
         .preferredColorScheme(.dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         // App Store captures run on a real iPhone, whose status bar shows

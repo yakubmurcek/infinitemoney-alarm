@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Schedule wake-up alarms based on famous CEOs' daily routines.</string>
+	<key>PostHogAPIKey</key>
+	<string>$(POSTHOG_API_KEY)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

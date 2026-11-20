@@ -8,6 +8,11 @@ enum DefaultsKey {
     static let repeatsDaily = "sleeplikeceo.alarm.repeatsDaily"
     /// First download was the free 1.0, so the app stays free (see `Store`).
     static let grandfathered = "sleeplikeceo.store.grandfathered"
+    static let firstOpen = "sleeplikeceo.analytics.firstOpen"
+    static let returnedPrefix = "sleeplikeceo.analytics.returned."
+    /// The roster entry the onboarding quiz matched, shown first in the list.
+    static let matchedPersonID = "sleeplikeceo.onboarding.match"
+    static let quizAnswers = "sleeplikeceo.onboarding.answers"
 }
 
 // MARK: - Scaled type

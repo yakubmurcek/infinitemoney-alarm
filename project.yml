@@ -5,6 +5,9 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
 packages:
+  PostHog:
+    url: https://github.com/PostHog/posthog-ios
+    from: 3.98.0
   SnapshotTesting:
     url: https://github.com/pointfreeco/swift-snapshot-testing
     from: 1.17.0
@@ -53,6 +56,8 @@ targets:
           - "StoreKit/**"
       - path: App/PrivacyInfo.xcprivacy
         buildPhase: resources
+    dependencies:
+      - package: PostHog
     info:
       path: App/Info.plist
       properties:
@@ -72,6 +77,9 @@ targets:
         # Only SHA-256 hashing (CryptoKit), which is exempt; skips the export
         # compliance question on every TestFlight upload.
         ITSAppUsesNonExemptEncryption: false
+        # PostHog project key, passed in at build time from the vault
+        # (`secrets get POSTHOG_API_KEY`). Empty = analytics off.
+        PostHogAPIKey: $(POSTHOG_API_KEY)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.infinitemoney.sleeplikeceo$(BUNDLE_ID_SUFFIX)
@@ -83,6 +91,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: NRWTN5E936
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+        POSTHOG_API_KEY: ""
       # Debug builds are a separate app ("CEO Dev", own icon) so they install
       # next to the App Store version instead of replacing it, with their own
       # alarms, permission and settings. Release is the App Store app.

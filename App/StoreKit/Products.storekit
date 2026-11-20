@@ -17,7 +17,7 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "39.99",
+          "displayPrice" : "29.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "21800002",
@@ -44,20 +44,20 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "5.99",
+          "displayPrice" : "9.99",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "21800003",
           "localizations" : [
             {
               "description" : "Every routine, alarms at their hour, bedtime plan.",
-              "displayName" : "Sleep Like CEO Pro, weekly",
+              "displayName" : "Sleep Like CEO Pro, monthly",
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.infinitemoney.sleeplikeceo.pro.weekly",
-          "recurringSubscriptionPeriod" : "P1W",
-          "referenceName" : "Pro Weekly",
+          "productID" : "com.infinitemoney.sleeplikeceo.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
           "subscriptionGroupID" : "21800001",
           "type" : "RecurringSubscription",
           "winbackOffers" : []
