@@ -16,6 +16,11 @@ struct PersonDetailView: View {
     @State private var needsSettingsLink = false
     @State private var statusDismissTask: Task<Void, Never>?
     @State private var refreshTask: Task<Void, Never>?
+    /// Bumped whenever the user's own action takes over `alarmState`. A
+    /// lookup started before the bump is stale and must not land: it could
+    /// have read the alarms before a schedule or remove that has since
+    /// finished, and would put back what the user just changed.
+    @State private var alarmStateEpoch = 0
     /// What the switch shows: the scheduled alarm's own recurrence when there
     /// is one, otherwise the last choice (`prefersDaily`).
     @State private var repeatsDaily = false
@@ -53,10 +58,27 @@ struct PersonDetailView: View {
             get: { repeatsDaily },
             set: { newValue in
                 repeatsDaily = newValue
-                prefersDaily = newValue
-                if alarmState.isSet {
+                switch alarmState {
+                case .set:
+                    // Saved only once the alarm really changed; see `schedule()`.
                     scheduleTask?.cancel()
-                    scheduleTask = Task { await schedule() }
+                    scheduleTask = Task { await schedule(savingChoice: true) }
+                case .notSet:
+                    prefersDaily = newValue
+                case .unknown:
+                    // The first lookup failed, so there may well be an alarm
+                    // this flip has to change. Look again before deciding.
+                    scheduleTask?.cancel()
+                    scheduleTask = Task {
+                        let state = await AlarmService.shared.alarmState(for: person)
+                        guard !Task.isCancelled else { return }
+                        if state != .unknown { alarmState = state }
+                        if state.isSet {
+                            await schedule(savingChoice: true)
+                        } else {
+                            prefersDaily = newValue
+                        }
+                    }
                 }
             }
         )
@@ -114,7 +136,10 @@ struct PersonDetailView: View {
             withAnimation(.easeOut(duration: 1.5).delay(0.15)) { ringTrim = 1 }
         }
         .task {
-            alarmState = await AlarmService.shared.alarmState(for: person)
+            let epoch = alarmStateEpoch
+            let state = await AlarmService.shared.alarmState(for: person)
+            guard epoch == alarmStateEpoch, !isScheduling, !isRemoving else { return }
+            alarmState = state
             if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
         }
         .onReceive(stateClock) { _ in
@@ -126,6 +151,7 @@ struct PersonDetailView: View {
             if phase == .active {
                 now = Date()
                 refreshAlarmState()
+                clearPermissionPromptIfGranted()
             }
         }
         .onDisappear {
@@ -219,10 +245,11 @@ struct PersonDetailView: View {
     /// evidence the alarm is gone.
     private func refreshAlarmState() {
         guard !isScheduling, !isRemoving, refreshTask == nil else { return }
+        let epoch = alarmStateEpoch
         refreshTask = Task {
             let state = await AlarmService.shared.alarmState(for: person)
             defer { refreshTask = nil }
-            guard !Task.isCancelled, !isScheduling, !isRemoving else { return }
+            guard !Task.isCancelled, epoch == alarmStateEpoch, !isScheduling, !isRemoving else { return }
             guard state != .unknown, state != alarmState else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 alarmState = state
@@ -244,6 +271,9 @@ struct PersonDetailView: View {
     /// something.
     private func showStatus(_ text: String, sticky: Bool = false) {
         status = text
+        // The pill is the only confirmation besides a haptic, and VoiceOver
+        // does not read text that merely appears.
+        AccessibilityNotification.Announcement(text).post()
         statusDismissTask?.cancel()
         statusDismissTask = nil
         guard !sticky else { return }
@@ -254,8 +284,23 @@ struct PersonDetailView: View {
         }
     }
 
+    /// Coming back from Settings with alarms now allowed: the sticky "turn
+    /// them on in Settings" error and the link under it no longer apply, yet
+    /// they stayed until the next tap.
+    private func clearPermissionPromptIfGranted() {
+        guard needsSettingsLink else { return }
+        Task {
+            guard await AlarmService.shared.currentAuthorization() == .authorized else { return }
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
+                needsSettingsLink = false
+                if status == AlarmServiceError.notAuthorized.errorDescription { status = nil }
+            }
+        }
+    }
+
     private func removeAlarm() async {
         isRemoving = true
+        alarmStateEpoch += 1
         defer { isRemoving = false }
         let state = await AlarmService.shared.removeAlarm(for: person)
         guard !Task.isCancelled else { return }
@@ -278,8 +323,12 @@ struct PersonDetailView: View {
         }
     }
 
-    private func schedule() async {
+    /// `savingChoice` is set only when the switch asked for this: the wake
+    /// button reuses whatever the switch shows, which for a person with an
+    /// alarm mirrors that alarm rather than the user's saved choice.
+    private func schedule(savingChoice: Bool = false) async {
         isScheduling = true
+        alarmStateEpoch += 1
         defer { isScheduling = false }
         // Re-stamp `now` first so the alarm, the button and the status line
         // cannot name three different minutes.
@@ -288,6 +337,9 @@ struct PersonDetailView: View {
         let daily = repeatsDaily
         do {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
+            // Before the cancellation check: the alarm changed even if the
+            // user has already left the screen.
+            if savingChoice { prefersDaily = daily }
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.50, dampingFraction: 0.85)) {
                 showStatus(daily
@@ -321,10 +373,17 @@ struct PersonDetailView: View {
             let state = await AlarmService.shared.alarmState(for: person)
             guard !Task.isCancelled else { return }
             withAnimation {
-                alarmState = state
+                // A failed lookup is not evidence the alarm is gone. Wiping
+                // the state here hid the Remove row for an alarm that may
+                // still ring; the poll corrects it once a lookup succeeds.
+                if state != .unknown { alarmState = state }
                 // A failed flip of the switch may leave the old alarm in place;
                 // the switch must show what that alarm actually does.
-                if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
+                if let scheduledAlarm {
+                    repeatsDaily = scheduledAlarm.repeats
+                } else if savingChoice {
+                    repeatsDaily = prefersDaily
+                }
             }
         }
     }

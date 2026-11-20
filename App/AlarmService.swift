@@ -126,6 +126,8 @@ actor AlarmService {
 
     private let ops: AlarmOperations
     private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
+    /// The current permission, read without ever showing a prompt.
+    private let readAuthState: () -> AlarmManager.AuthorizationState
     private var cachedAuthorized = false
     private var pendingAuth: Task<AuthorizationOutcome, Never>?
 
@@ -133,18 +135,37 @@ actor AlarmService {
         ops: AlarmOperations = .live,
         provideAuthState: @escaping () async throws -> AlarmManager.AuthorizationState = {
             try await AlarmManager.shared.requestAuthorization()
+        },
+        readAuthState: @escaping () -> AlarmManager.AuthorizationState = {
+            AlarmManager.shared.authorizationState
         }
     ) {
         self.ops = ops
         self.provideAuthState = provideAuthState
+        self.readAuthState = readAuthState
     }
 
-    /// Triggers the iOS authorization prompt on first call; subsequent calls
-    /// return the cached result without crossing the daemon boundary.
+    /// The permission as it stands right now, without prompting. For screens
+    /// that need to notice a change made in Settings.
+    func currentAuthorization() -> AuthorizationOutcome {
+        switch readAuthState() {
+        case .authorized: return .authorized
+        case .denied: return .denied
+        default: return .unknown
+        }
+    }
+
+    /// Triggers the iOS authorization prompt on first call. Later calls trust
+    /// the cached grant only after a prompt-free re-read confirms it: the
+    /// permission can be revoked in Settings at any time, and a stale grant
+    /// let `scheduleWakeAlarm` cancel the existing alarm before finding out.
     /// Concurrent callers share a single in-flight request.
     @discardableResult
     func requestAuthorization() async -> AuthorizationOutcome {
-        if cachedAuthorized { return .authorized }
+        if cachedAuthorized {
+            if readAuthState() == .authorized { return .authorized }
+            cachedAuthorized = false
+        }
         if let pending = pendingAuth { return await pending.value }
 
         let provideAuthState = self.provideAuthState
