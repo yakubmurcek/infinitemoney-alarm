@@ -17,6 +17,12 @@ open SleepLikeCEO.xcodeproj
 
 Then in Xcode: pick a simulator running iOS 26+, hit ⌘R.
 
+Debug builds are a separate app: **CEO Dev** (`com.infinitemoney.sleeplikeceo.dev`,
+icon with a green DEV band). It installs next to the App Store version instead of
+replacing it, with its own alarms, permission and settings. Release builds are the
+App Store app. TestFlight shares the App Store ID, so a TestFlight install replaces
+the store version until you reinstall it.
+
 > **Verify alarms on a device, not an iOS 27 simulator.** On the iOS 27
 > simulator `AlarmManager.shared.requestAuthorization()` resolves to `.denied`
 > with no dialog ever appearing, so nothing that needs the alarm daemon works —
