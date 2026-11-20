@@ -16,6 +16,7 @@ struct SleepLikeCEOApp: App {
 /// a real `View` re-renders on the change.
 struct RootView: View {
     @AppStorage(DefaultsKey.onboardingCompleted) private var hasOnboarded: Bool = false
+    private static let isCapturingScreenshots = ProcessInfo.processInfo.arguments.contains("-AppStoreScreenshots")
 
     var body: some View {
         // The background lives on each screen, not here. `PeopleListView`
@@ -34,5 +35,9 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        // App Store captures run on a real iPhone, whose status bar shows
+        // whatever the time and battery happen to be. The screenshot UI test
+        // passes this flag to leave it out.
+        .statusBarHidden(Self.isCapturingScreenshots)
     }
 }

@@ -8,17 +8,49 @@ enum DefaultsKey {
     static let repeatsDaily = "sleeplikeceo.alarm.repeatsDaily"
 }
 
+// MARK: - Scaled type
+
+/// A design size that still follows Dynamic Type. `Font.system(size:)` is
+/// fixed, so the serif display sizes stayed put while the body text around
+/// them grew; this scales them the way `style` scales.
+private struct ScaledFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+
+    init(size: CGFloat, relativeTo style: Font.TextStyle, weight: Font.Weight, design: Font.Design) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: design))
+    }
+}
+
+extension View {
+    func scaledFont(
+        _ size: CGFloat,
+        relativeTo style: Font.TextStyle = .body,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default
+    ) -> some View {
+        modifier(ScaledFont(size: size, relativeTo: style, weight: weight, design: design))
+    }
+}
+
 // MARK: - Eyebrow
 
 struct Eyebrow: View {
     let text: String
-    var size: CGFloat = 12
-    var tracking: CGFloat = 3.8
-    var opacity: Double = 0.50
+    var size: CGFloat = 11
+    var tracking: CGFloat = 3.2
+    var opacity: Double = 0.55
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, design: .rounded).weight(.semibold))
+            .scaledFont(size, relativeTo: .caption2, weight: .semibold)
             .foregroundStyle(.white.opacity(opacity))
             .tracking(tracking)
     }
@@ -26,25 +58,39 @@ struct Eyebrow: View {
 
 // MARK: - Glass surface
 
+/// Frosted panel with light catching its top edge: the rim is brighter above
+/// than below, which is what makes a flat translucent box read as glass.
 struct GlassSurface: ViewModifier {
     var cornerRadius: CGFloat = 22
     var materialOpacity: Double = 0.55
     var borderOpacity: Double = 0.10
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                shape
                     .fill(.ultraThinMaterial)
                     .opacity(materialOpacity)
             )
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.white.opacity(0.02))
+                shape.fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.07), Color.white.opacity(0.015)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(borderOpacity), lineWidth: 0.5)
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(borderOpacity * 2.2), Color.white.opacity(borderOpacity * 0.5)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.6
+                )
             )
     }
 }
@@ -60,6 +106,46 @@ extension View {
             materialOpacity: materialOpacity,
             borderOpacity: borderOpacity
         ))
+    }
+}
+
+// MARK: - Lit capsule
+
+/// The one bright thing on a screen: a capsule lit in the accent's palest
+/// tone, with ink text. Primary actions only, so the eye always knows where
+/// to land.
+struct LitCapsuleFill: View {
+    let accent: AccentSignature
+
+    var body: some View {
+        let shape = Capsule(style: .continuous)
+        shape
+            .fill(
+                LinearGradient(
+                    colors: [accent.primary.mix(with: .white, by: 0.62), accent.primary.mix(with: .white, by: 0.30)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.85), Color.white.opacity(0.0)],
+                        startPoint: .top,
+                        endPoint: .center
+                    ),
+                    lineWidth: 1
+                )
+            )
+    }
+}
+
+extension View {
+    func litCapsule(_ accent: AccentSignature) -> some View {
+        self
+            .foregroundStyle(Color.nebulaVoid)
+            .background(LitCapsuleFill(accent: accent))
+            .shadow(color: accent.glow.opacity(0.55), radius: 24, x: 0, y: 10)
     }
 }
 
@@ -100,18 +186,21 @@ private struct PressBody: View {
 extension Color {
     static let starWhite = Color(red: 0.95, green: 0.96, blue: 1.0)
 
-    // Nebula base.
-    static let nebulaVoid = Color(red: 0.020, green: 0.027, blue: 0.090)
-    static let nebulaDeep = Color(red: 0.055, green: 0.063, blue: 0.180)
-    static let nebulaPlum = Color(red: 0.137, green: 0.090, blue: 0.310)
-    static let nebulaMagenta = Color(red: 0.290, green: 0.110, blue: 0.345)
-    static let nebulaCoal = Color(red: 0.012, green: 0.016, blue: 0.055)
+    // Night sky, ink to indigo. Less magenta than it was: the purple read as
+    // "nebula wallpaper", the ink reads as a real sky at 4am.
+    static let nebulaVoid = Color(red: 0.016, green: 0.024, blue: 0.075)
+    static let nebulaDeep = Color(red: 0.043, green: 0.059, blue: 0.161)
+    static let nebulaPlum = Color(red: 0.118, green: 0.106, blue: 0.282)
+    static let nebulaMagenta = Color(red: 0.278, green: 0.149, blue: 0.369)
+    static let nebulaCoal = Color(red: 0.008, green: 0.012, blue: 0.043)
 
-    // Per-person accent palette.
-    static let accentViolet = Color(red: 0.490, green: 0.380, blue: 0.980)
-    static let accentRose = Color(red: 0.980, green: 0.420, blue: 0.620)
-    static let accentAmber = Color(red: 0.980, green: 0.700, blue: 0.380)
-    static let accentPeach = Color(red: 1.000, green: 0.620, blue: 0.480)
+    // Per-person accents, night to day: lavender, dusk rose, amber, champagne.
+    // Softer than before so neighboring cards read as one sunrise, not four
+    // competing brands.
+    static let accentViolet = Color(red: 0.639, green: 0.600, blue: 1.000)
+    static let accentRose = Color(red: 0.965, green: 0.553, blue: 0.659)
+    static let accentAmber = Color(red: 0.984, green: 0.737, blue: 0.459)
+    static let accentPeach = Color(red: 0.996, green: 0.839, blue: 0.616)
 }
 
 // MARK: - Accent signature
@@ -120,24 +209,29 @@ struct AccentSignature {
     let primary: Color
     let secondary: Color
     let glow: Color
-    /// Floor color used as the bottom-middle stop in the detail mesh gradient.
-    /// Hand-tuned per band — not derived from the primary at runtime.
+    /// Horizon color: the first light at the bottom of the detail sky.
+    /// Hand-tuned per band, not derived from the primary at runtime.
     let floor: Color
+    /// How far the sun is up at this wake time, 0 (deep night) to 1 (day).
+    /// Drives how strongly the horizon glows behind the person.
+    var warmth: Double = 0.5
 
-    /// Deep-night band — also the onboarding "evening" accent.
+    /// Deep-night band, also the onboarding "evening" accent.
     static let nightBand = AccentSignature(
         primary: .accentViolet,
         secondary: .nebulaMagenta,
         glow: Color.accentViolet.opacity(0.55),
-        floor: Color(red: 0.481, green: 0.290, blue: 0.660)
+        floor: Color(red: 0.373, green: 0.278, blue: 0.639),
+        warmth: 0.35
     )
 
-    /// First-light band — also the onboarding "dawn" accent.
+    /// First-light band, also the onboarding "dawn" accent.
     static let dawnBand = AccentSignature(
         primary: .accentAmber,
         secondary: .accentRose,
         glow: Color.accentAmber.opacity(0.55),
-        floor: Color(red: 0.751, green: 0.466, blue: 0.331)
+        floor: Color(red: 0.820, green: 0.478, blue: 0.318),
+        warmth: 0.8
     )
 }
 
@@ -153,7 +247,8 @@ func personAccent(for person: Person, now: Date = Date()) -> AccentSignature {
             primary: .accentRose,
             secondary: .accentViolet,
             glow: Color.accentRose.opacity(0.55),
-            floor: Color(red: 0.751, green: 0.312, blue: 0.467)
+            floor: Color(red: 0.690, green: 0.290, blue: 0.443),
+            warmth: 0.6
         )
     case ..<7.0:
         return .dawnBand
@@ -162,7 +257,8 @@ func personAccent(for person: Person, now: Date = Date()) -> AccentSignature {
             primary: .accentPeach,
             secondary: .accentAmber,
             glow: Color.accentPeach.opacity(0.55),
-            floor: Color(red: 0.762, green: 0.422, blue: 0.385)
+            floor: Color(red: 0.878, green: 0.580, blue: 0.369),
+            warmth: 1.0
         )
     }
 }
@@ -170,6 +266,24 @@ func personAccent(for person: Person, now: Date = Date()) -> AccentSignature {
 // MARK: - Backgrounds
 
 struct NebulaBackground: View {
+    var body: some View {
+        NightSky(horizon: Color(red: 0.373, green: 0.278, blue: 0.639), warmth: 0.30)
+    }
+}
+
+/// The sky at this person's wake hour: an early riser gets a faint violet
+/// horizon, a 7am riser a warm one.
+struct DetailNebulaBackground: View {
+    let accent: AccentSignature
+
+    var body: some View {
+        NightSky(horizon: accent.floor, warmth: accent.warmth)
+    }
+}
+
+struct NightSky: View {
+    let horizon: Color
+    let warmth: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -181,86 +295,57 @@ struct NebulaBackground: View {
                     height: 3,
                     points: meshPoints(t: t),
                     colors: [
-                        .nebulaVoid, .nebulaDeep, .nebulaVoid,
-                        .nebulaDeep, .nebulaPlum, .nebulaDeep,
-                        .nebulaCoal, .nebulaPlum, .nebulaCoal
+                        .nebulaCoal, .nebulaVoid, .nebulaDeep,
+                        .nebulaVoid, .nebulaDeep, .nebulaPlum,
+                        .nebulaDeep, .nebulaPlum, .nebulaDeep
                     ]
                 )
             }
             .ignoresSafeArea()
 
-            RadialGradient(
-                colors: [Color.nebulaMagenta.opacity(0.28), .clear],
-                center: UnitPoint(x: 0.82, y: 0.14),
-                startRadius: 10,
-                endRadius: 320
-            )
-            .ignoresSafeArea()
-            .blendMode(.screen)
-            .allowsHitTesting(false)
+            HorizonGlow(color: horizon, warmth: warmth)
 
+            // Vignette, so the edges recede and the middle holds the eye.
             RadialGradient(
-                colors: [.clear, Color.nebulaCoal.opacity(0.55)],
-                center: .center,
-                startRadius: 200,
-                endRadius: 700
+                colors: [.clear, Color.nebulaCoal.opacity(0.60)],
+                center: UnitPoint(x: 0.5, y: 0.4),
+                startRadius: 180,
+                endRadius: 640
             )
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            StarField(count: 80)
+            StarField(count: 110)
 
-            ParticleDrift(count: 16, seed: 7)
-                .opacity(0.55)
+            ParticleDrift(count: 14, seed: 7)
+                .opacity(0.5)
         }
     }
 }
 
-struct DetailNebulaBackground: View {
-    let accent: AccentSignature
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// First light: the horizon glows from below the screen's bottom edge, with a
+/// thin brighter band right at the line. `warmth` 0 is no glow, 1 is sunrise.
+struct HorizonGlow: View {
+    let color: Color
+    let warmth: Double
 
     var body: some View {
         ZStack {
-            TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
-                let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                MeshGradient(
-                    width: 3,
-                    height: 3,
-                    points: meshPoints(t: t),
-                    colors: [
-                        .nebulaVoid, .nebulaDeep, .nebulaVoid,
-                        .nebulaDeep, .nebulaPlum, .nebulaDeep,
-                        .nebulaCoal, accent.floor, .nebulaCoal
-                    ]
-                )
-            }
-            .ignoresSafeArea()
-
             RadialGradient(
-                colors: [accent.primary.opacity(0.10), .clear],
-                center: UnitPoint(x: 0.5, y: 1.04),
-                startRadius: 24,
-                endRadius: 320
+                colors: [color.opacity(0.70 * warmth), color.opacity(0.22 * warmth), .clear],
+                center: UnitPoint(x: 0.5, y: 1.18),
+                startRadius: 20,
+                endRadius: 560
             )
-            .ignoresSafeArea()
-            .blendMode(.screen)
-            .allowsHitTesting(false)
-
-            RadialGradient(
-                colors: [.clear, Color.nebulaCoal.opacity(0.55)],
-                center: .center,
-                startRadius: 200,
-                endRadius: 700
+            LinearGradient(
+                colors: [.clear, color.opacity(0.18 * warmth)],
+                startPoint: UnitPoint(x: 0.5, y: 0.78),
+                endPoint: .bottom
             )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-
-            StarField(count: 80)
-
-            ParticleDrift(count: 16, seed: 7)
-                .opacity(0.55)
         }
+        .ignoresSafeArea()
+        .blendMode(.screen)
+        .allowsHitTesting(false)
     }
 }
 
@@ -300,8 +385,8 @@ struct StarField: View {
             Star(
                 x: Double.random(in: 0...1, using: &rng),
                 y: Double.random(in: 0...1, using: &rng),
-                size: Double.random(in: 0.6...2.4, using: &rng),
-                opacity: Double.random(in: 0.25...0.95, using: &rng)
+                size: Double.random(in: 0.5...2.0, using: &rng),
+                opacity: Double.random(in: 0.20...0.90, using: &rng)
             )
         }
     }
@@ -315,7 +400,9 @@ struct StarField: View {
                     width: star.size,
                     height: star.size
                 )
-                ctx.fill(Path(ellipseIn: rect), with: .color(.starWhite.opacity(star.opacity)))
+                // Stars thin out toward the horizon, where the sky is lighter.
+                let fade = 1 - 0.75 * star.y * star.y
+                ctx.fill(Path(ellipseIn: rect), with: .color(.starWhite.opacity(star.opacity * fade)))
             }
         }
         .ignoresSafeArea()
@@ -397,62 +484,11 @@ struct Particle {
     let speed: Double
 }
 
-// MARK: - Aurora
-
-struct Aurora: View {
-    let accent: AccentSignature
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Group {
-            if reduceMotion {
-                auroraBody(t: 0)
-            } else {
-                TimelineView(.animation) { context in
-                    auroraBody(t: context.date.timeIntervalSinceReferenceDate)
-                }
-            }
-        }
-    }
-
-    private func auroraBody(t: TimeInterval) -> some View {
-        let angle = (t / 32.0) * 360.0
-        return ZStack {
-            AuroraBlob(color: accent.primary.opacity(0.22), offset: CGSize(width: -40, height: -30))
-                .rotationEffect(.degrees(angle))
-            AuroraBlob(color: accent.secondary.opacity(0.14), offset: CGSize(width: 50, height: 20))
-                .rotationEffect(.degrees(-angle * 0.7))
-            AuroraBlob(color: accent.glow.opacity(0.22), offset: CGSize(width: 0, height: 40))
-                .rotationEffect(.degrees(angle * 0.45))
-        }
-        .blur(radius: 26)
-        .blendMode(.screen)
-    }
-}
-
-private struct AuroraBlob: View {
-    let color: Color
-    let offset: CGSize
-
-    var body: some View {
-        Circle()
-            .fill(
-                RadialGradient(
-                    colors: [color, .clear],
-                    center: .center,
-                    startRadius: 4,
-                    endRadius: 110
-                )
-            )
-            .frame(width: 220, height: 220)
-            .offset(offset)
-    }
-}
-
 // MARK: - PulsingStar
 
 struct PulsingStar: View {
     let accent: AccentSignature
+    var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -462,7 +498,7 @@ struct PulsingStar: View {
             PhaseAnimator([0.0, 1.0, 0.0]) { phase in
                 starBody(phase: phase)
             } animation: { _ in
-                .easeInOut(duration: 1.2)
+                .easeInOut(duration: 1.6)
             }
         }
     }
@@ -471,27 +507,27 @@ struct PulsingStar: View {
         ZStack {
             Circle()
                 .fill(accent.glow)
-                .frame(width: 30, height: 30)
-                .blur(radius: 10)
-                .opacity(0.55 + 0.30 * phase)
+                .frame(width: 40, height: 40)
+                .blur(radius: 14)
+                .opacity(0.60 + 0.30 * phase)
 
             Circle()
-                .fill(accent.primary.opacity(0.6))
-                .frame(width: 14, height: 14)
-                .blur(radius: 3)
+                .fill(accent.primary.opacity(0.7))
+                .frame(width: 16, height: 16)
+                .blur(radius: 4)
 
             Circle()
                 .fill(.white)
-                .frame(width: 8, height: 8)
+                .frame(width: 9, height: 9)
                 .overlay(
-                    Circle().fill(accent.primary.opacity(0.4))
+                    Circle().fill(accent.primary.opacity(0.25))
                 )
 
-            Sparkle(color: .white.opacity(0.85))
-                .frame(width: 22, height: 22)
-                .opacity(0.7 + 0.30 * phase)
+            Sparkle(color: .white.opacity(0.9))
+                .frame(width: 28, height: 28)
+                .opacity(0.65 + 0.35 * phase)
         }
-        .scaleEffect(1.0 + 0.08 * phase)
+        .scaleEffect(scale * (1.0 + 0.08 * phase))
     }
 }
 
@@ -503,51 +539,74 @@ private struct Sparkle: View {
                 .fill(
                     LinearGradient(colors: [.clear, color, .clear], startPoint: .top, endPoint: .bottom)
                 )
-                .frame(width: 1, height: 22)
+                .frame(width: 1.2, height: 28)
             Capsule()
                 .fill(
                     LinearGradient(colors: [.clear, color, .clear], startPoint: .leading, endPoint: .trailing)
                 )
-                .frame(width: 22, height: 1)
+                .frame(width: 28, height: 1.2)
         }
     }
 }
 
 // MARK: - HourBar
 
+/// The night on a noon-to-noon track: a lit span from bedtime to the wake
+/// time, ending in a dot at the wake time. Noon to noon keeps an overnight
+/// span in one piece; on a midnight-to-midnight track it wrapped around the
+/// ends. The tick in the middle is midnight. Without a bedtime only the dot
+/// is drawn.
 struct HourBar: View {
     let wakeFrac: Double
     let accent: AccentSignature
+    var sleepFrac: Double? = nil
+
+    private let dot: CGFloat = 7
 
     var body: some View {
         GeometryReader { geo in
-            // The dot travels inside the track: flush left at 00:00, flush
-            // right at 23:59. Centering it on `w * wakeFrac` clamped only the
-            // left end, so late risers' dots poked past the end of the track.
-            let dotX = max(0, geo.size.width - 6) * min(max(wakeFrac, 0), 1)
+            // The dot travels inside the track: it never pokes past either
+            // end, whatever the time.
+            let track = max(0, geo.size.width - dot)
+            let wakeX = track * position(wakeFrac)
+            let sleepX = sleepFrac.map { track * position($0) }
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.white.opacity(0.08))
-                    .frame(height: 4)
+                    .fill(Color.white.opacity(0.07))
+                    .frame(height: 3)
 
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, accent.primary.opacity(0.20)],
-                            startPoint: .leading,
-                            endPoint: .trailing
+                Rectangle()
+                    .fill(Color.white.opacity(0.22))
+                    .frame(width: 1, height: 7)
+                    .offset(x: track * 0.5 + dot / 2 - 0.5)
+
+                if let sleepX, wakeX > sleepX {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [accent.primary.opacity(0.05), accent.primary.opacity(0.75)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
                         )
-                    )
-                    .frame(width: dotX + 3, height: 4)
+                        .frame(width: wakeX - sleepX + dot, height: 3)
+                        .offset(x: sleepX)
+                }
 
                 Circle()
                     .fill(accent.primary)
-                    .frame(width: 6, height: 6)
-                    .shadow(color: accent.glow, radius: 4)
-                    .offset(x: dotX)
+                    .frame(width: dot, height: dot)
+                    .shadow(color: accent.glow, radius: 5)
+                    .offset(x: wakeX)
             }
+            .frame(height: geo.size.height)
         }
-        .frame(height: 6)
+        .frame(height: 8)
+    }
+
+    /// Fraction of the day to fraction of the noon-to-noon track.
+    private func position(_ frac: Double) -> CGFloat {
+        let clamped = min(max(frac, 0), 1)
+        return CGFloat((clamped + 0.5).truncatingRemainder(dividingBy: 1))
     }
 }
-

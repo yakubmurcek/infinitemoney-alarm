@@ -75,11 +75,12 @@ Times are 24-hour `HH:MM`. The wake time becomes the alarm.
 
 ### Portraits
 
-Optional. The style is Apple Memoji (3D, rounded, oversized head) on a
-transparent background. Put one square PNG per person in a folder, named after its `id`
+Optional, and none ship today. Use an original illustration style on a
+transparent background, never anything that reads as Apple Memoji or Animoji
+(App Review guideline 5.2.5). Put one square PNG per person in a folder, named after its `id`
 (`bob_iger.png`), then run `scripts/import-avatars.sh <folder>`. It downscales
 each one into `App/Assets.xcassets/Avatars/`. Anyone without a portrait keeps
-the moon badge. Snapshot tests use a stub portrait, so importing new ones never
+a serif monogram. Snapshot tests use a stub portrait, so importing new ones never
 needs a re-record.
 
 ## Notes
