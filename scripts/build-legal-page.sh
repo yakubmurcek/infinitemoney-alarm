@@ -27,6 +27,8 @@ mkdir -p public
 </head>
 <body>
 HEAD
-  npx --yes marked@15 --gfm -i PRIVACY_POLICY.md
+  # Section anchors (#privacy, #subscriptions, #support) for links from the app.
+  npx --yes marked@15 --gfm -i PRIVACY_POLICY.md \
+    | perl -pe 's|<h2>([A-Za-z]+)</h2>|<h2 id="\L$1\E">$1</h2>|'
   printf '</body>\n</html>\n'
 } > public/index.html
