@@ -155,13 +155,11 @@ struct PersonTests {
     // MARK: - Bundled JSON
 
     @Test func bundledPeopleJSONLoadsAndIsValid() throws {
-        // #filePath is stable: the test source lives at Tests/PersonTests.swift,
-        // so people.json is always two levels up + App/people.json. If it
-        // doesn't resolve, that's a real failure — not a "skip silently."
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()      // Tests/
-            .deletingLastPathComponent()      // project root
-            .appendingPathComponent("App/people.json")
+        // The copy the app actually ships, read from the host app's bundle.
+        // A `#filePath` path pointed at the Mac's disk, so on the iPhone (the
+        // only device these tests run on) the file never opened and the test
+        // always failed. Missing from the bundle is a real failure too.
+        let url = try #require(Bundle.main.url(forResource: "people", withExtension: "json"))
 
         let data = try Data(contentsOf: url)
         let people = try JSONDecoder().decode([Person].self, from: data)

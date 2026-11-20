@@ -212,9 +212,21 @@ struct PersonDetailView: View {
             AlarmCTA(
                 time: wake.display,
                 isScheduling: isScheduling,
-                isSet: scheduledAlarm != nil,
+                // "Alarm on for 04:15" only when the alarm really rings at
+                // the time on the button. An alarm at another time (a
+                // dynamic entry a minute later, or a wake time corrected in
+                // an update) leaves the button lit, so a tap moves it.
+                isSet: scheduledAlarm?.rings(at: wake) == true,
                 accent: accent,
                 action: {
+                    // `allowsHitTesting` on the button stops touches only. A
+                    // VoiceOver or Switch Control activation still lands, and a
+                    // second schedule cancelled the first, whose cleanup then
+                    // ended "Setting alarm…" while the second still ran.
+                    guard !isScheduling else { return }
+                    // Claimed now, not when the task starts, so two
+                    // activations in one run-loop turn can't both pass.
+                    isScheduling = true
                     scheduleTask?.cancel()
                     scheduleTask = Task { await schedule() }
                 }
@@ -265,6 +277,9 @@ struct PersonDetailView: View {
                 alarmState = state
                 if let scheduledAlarm { repeatsDaily = scheduledAlarm.repeats }
                 if state == .notSet {
+                    // The alarm rang and is gone: the switch is about the
+                    // next alarm again, so it shows the saved choice.
+                    repeatsDaily = prefersDaily
                     statusDismissTask?.cancel()
                     status = nil
                 }
@@ -318,6 +333,10 @@ struct PersonDetailView: View {
             switch state {
             case .notSet:
                 alarmState = .notSet
+                // Back to the saved choice. It kept the removed alarm's
+                // recurrence, so the next tap could set a daily alarm after
+                // the user had last chosen "once" (or the other way round).
+                repeatsDaily = prefersDaily
                 showStatus("Alarm removed")
             case .set:
                 // Cancel failed; the alarm is still scheduled.
@@ -343,7 +362,11 @@ struct PersonDetailView: View {
         // Re-stamp `now` first so the alarm, the button and the status line
         // cannot name three different minutes.
         now = Date()
-        let resolved = person.resolvedWake(now: now)
+        // A flip of the switch changes how often the alarm rings, not when:
+        // it keeps the alarm's own time. Re-resolving moved a dynamic entry's
+        // alarm to a new minute, and would move any alarm whose person's
+        // time has since changed.
+        let resolved = (savingChoice ? scheduledAlarm?.wake : nil) ?? person.resolvedWake(now: now)
         let daily = repeatsDaily
         do {
             try await AlarmService.shared.scheduleWakeAlarm(for: person, at: resolved, repeatsDaily: daily)
@@ -532,44 +555,51 @@ private struct SleepClockFace: View {
                 }
                 .accessibilityHidden(true)
 
-                // The arc's own glow, under the crisp stroke.
-                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
-                    .stroke(accent.primary.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth + 6, lineCap: .round))
-                    .blur(radius: 8)
-                    .padding(lineWidth)
+                // No reported bedtime, no night: the arc and the moon would
+                // be drawn from the 22:00 parse fallback and read as a real
+                // measurement. Only the wake star is shown then.
+                if let sleepFrac {
+                    // The arc's own glow, under the crisp stroke.
+                    SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                        .stroke(accent.primary.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth + 6, lineCap: .round))
+                        .blur(radius: 8)
+                        .padding(lineWidth)
 
-                SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
-                    .stroke(
-                        AngularGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: accent.secondary.opacity(0.35), location: 0.0),
-                                .init(color: accent.primary.opacity(0.75), location: 0.55),
-                                .init(color: accent.primary.mix(with: .white, by: 0.35), location: 1.0)
-                            ]),
-                            center: .center,
-                            startAngle: .degrees(sleepFrac * 360 - 90),
-                            endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees)
-                        ),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .padding(lineWidth)
+                    SleepArc(sleepFrac: sleepFrac, wakeFrac: wakeFrac, trim: trim)
+                        .stroke(
+                            AngularGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: accent.secondary.opacity(0.35), location: 0.0),
+                                    .init(color: accent.primary.opacity(0.75), location: 0.55),
+                                    .init(color: accent.primary.mix(with: .white, by: 0.35), location: 1.0)
+                                ]),
+                                center: .center,
+                                startAngle: .degrees(sleepFrac * 360 - 90),
+                                endAngle: .degrees(sleepFrac * 360 - 90 + arcLengthDegrees(from: sleepFrac))
+                            ),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                        )
+                        .padding(lineWidth)
+                }
 
                 if trim > 0.05 {
-                    let sleepAngle = sleepFrac * 2 * .pi - .pi / 2
-                    ZStack {
-                        Circle()
-                            .fill(Color.nebulaVoid)
-                            .frame(width: 20, height: 20)
-                        Circle()
-                            .strokeBorder(accent.primary.opacity(0.5), lineWidth: 0.75)
-                            .frame(width: 20, height: 20)
-                        Image(systemName: "moon.fill")
-                            .font(.system(size: 9))
-                            .foregroundStyle(accent.primary.mix(with: .white, by: 0.3))
+                    if let sleepFrac {
+                        let sleepAngle = sleepFrac * 2 * .pi - .pi / 2
+                        ZStack {
+                            Circle()
+                                .fill(Color.nebulaVoid)
+                                .frame(width: 20, height: 20)
+                            Circle()
+                                .strokeBorder(accent.primary.opacity(0.5), lineWidth: 0.75)
+                                .frame(width: 20, height: 20)
+                            Image(systemName: "moon.fill")
+                                .font(.system(size: 9))
+                                .foregroundStyle(accent.primary.mix(with: .white, by: 0.3))
+                        }
+                        .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
+                        .opacity(Double(trim))
+                        .accessibilityHidden(true)
                     }
-                    .position(x: center.x + cos(sleepAngle) * ring, y: center.y + sin(sleepAngle) * ring)
-                    .opacity(Double(trim))
-                    .accessibilityHidden(true)
 
                     let wakeAngle = wakeFrac * 2 * .pi - .pi / 2
                     PulsingStar(accent: accent)
@@ -600,16 +630,16 @@ private struct SleepClockFace: View {
         }
     }
 
-    private var sleepFrac: Double {
-        let s = Person.parseHHMM(person.sleepTime, fallback: (22, 0))
-        return Double(s.hour * 60 + s.minute) / 1440.0
+    /// `nil` when the profile reports no bedtime.
+    private var sleepFrac: Double? {
+        Person.components(from: person.sleepTime).map { Double($0.hour * 60 + $0.minute) / 1440.0 }
     }
 
     private var wakeFrac: Double {
         Double(wake.hour * 60 + wake.minute) / 1440.0
     }
 
-    private var arcLengthDegrees: Double {
+    private func arcLengthDegrees(from sleepFrac: Double) -> Double {
         var len = wakeFrac - sleepFrac
         if len <= 0 { len += 1.0 }
         return len * 360

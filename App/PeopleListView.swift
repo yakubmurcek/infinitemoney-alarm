@@ -254,7 +254,7 @@ struct PersonCard: View {
                         HStack(spacing: 4) {
                             Image(systemName: "bell.fill")
                                 .font(.system(size: 8, weight: .bold))
-                            Text(alarm.repeats ? "DAILY" : "ON")
+                            Text(badgeText(for: alarm))
                                 .scaledFont(9, relativeTo: .caption2, weight: .bold)
                                 .tracking(1.4)
                         }
@@ -263,7 +263,7 @@ struct PersonCard: View {
                         .padding(.vertical, 3)
                         .background(Capsule().fill(accent.primary))
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(alarm.repeats ? "Alarm on, every day" : "Alarm on")
+                        .accessibilityLabel(badgeAccessibilityLabel(for: alarm))
                     } else {
                         Eyebrow(text: "WAKES", size: 9, tracking: 1.8, opacity: 0.40)
                     }
@@ -282,6 +282,25 @@ struct PersonCard: View {
                 .strokeBorder(accent.primary.opacity(alarm == nil ? 0.0 : 0.65), lineWidth: 1)
         )
         .shadow(color: alarm == nil ? .clear : accent.glow.opacity(0.35), radius: 18)
+    }
+
+    /// The alarm's own time when it isn't the one shown on the card. Next to
+    /// "04:30" a bare "ON" claimed a 04:30 alarm while it still rang at 04:15
+    /// (a wake time corrected in an update), and the detail screen said
+    /// otherwise.
+    private func differentTime(of alarm: AlarmSnapshot) -> String? {
+        guard let own = alarm.wake, !alarm.rings(at: wake) else { return nil }
+        return own.display
+    }
+
+    func badgeText(for alarm: AlarmSnapshot) -> String {
+        let word = alarm.repeats ? "DAILY" : "ON"
+        return differentTime(of: alarm).map { "\(word) \($0)" } ?? word
+    }
+
+    func badgeAccessibilityLabel(for alarm: AlarmSnapshot) -> String {
+        let base = alarm.repeats ? "Alarm on, every day" : "Alarm on"
+        return differentTime(of: alarm).map { "\(base), at \($0)" } ?? base
     }
 }
 
