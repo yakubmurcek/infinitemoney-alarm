@@ -6,6 +6,8 @@ enum DefaultsKey {
     static let onboardingCompleted = "sleeplikeceo.onboarding.completed"
     /// The last "Repeat every day" choice, used for the next alarm the user sets.
     static let repeatsDaily = "sleeplikeceo.alarm.repeatsDaily"
+    /// First download was the free 1.0, so the app stays free (see `Store`).
+    static let grandfathered = "sleeplikeceo.store.grandfathered"
 }
 
 // MARK: - Scaled type

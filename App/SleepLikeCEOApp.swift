@@ -33,6 +33,12 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        #if DEBUG
+        .overlay(alignment: .top) {
+            if DebugTools.isAudit { AlarmAuditOverlay() }
+        }
+        #endif
+        .task { Store.shared.start() }
         .preferredColorScheme(.dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         // App Store captures run on a real iPhone, whose status bar shows

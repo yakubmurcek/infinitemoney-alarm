@@ -22,9 +22,25 @@ schemes:
       targets:
         SleepLikeCEO: all
         SleepLikeCEOTests: [test]
+    run:
+      storeKitConfiguration: App/StoreKit/Products.storekit
     test:
+      storeKitConfiguration: App/StoreKit/Products.storekit
       targets:
         - SleepLikeCEOTests
+  # Unattended device runs: onboarding, paywall and purchases against the
+  # local StoreKit file, alarms scheduled days ahead and cancelled at once.
+  DeviceHarness:
+    build:
+      targets:
+        SleepLikeCEO: all
+        SleepLikeCEOUITests: [test]
+    run:
+      storeKitConfiguration: App/StoreKit/Products.storekit
+    test:
+      storeKitConfiguration: App/StoreKit/Products.storekit
+      targets:
+        - SleepLikeCEOUITests
 targets:
   SleepLikeCEO:
     type: application
@@ -34,6 +50,7 @@ targets:
         excludes:
           - "Info.plist"
           - "PrivacyInfo.xcprivacy"
+          - "StoreKit/**"
       - path: App/PrivacyInfo.xcprivacy
         buildPhase: resources
     info:
@@ -97,6 +114,8 @@ targets:
     platform: iOS
     sources:
       - path: Tests
+      - path: App/StoreKit/Products.storekit
+        buildPhase: resources
     dependencies:
       - target: SleepLikeCEO
       - package: SnapshotTesting
