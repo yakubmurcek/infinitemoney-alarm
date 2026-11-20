@@ -82,6 +82,16 @@ On the iPhone via argent, silently: fresh install, onboarding, paywall, purchase
 paywall, purchase, analytics and privacy code; fix what it finds. Tests green. Real ASC products get checked on the
 TestFlight build; if the agreement isn't active, that's a filed ask.
 
+## 5b. Three full passes (his ask: pass 1 always feels done and isn't)
+
+Do sections 3 to 5 three times. After each pass a **fresh critic subagent** (not you, no access to your reasoning,
+given only the research doc, the screenshots and the app) goes through the app as a stranger who just installed it
+and compares every screen with the top 5 competitors' screens. It lists everything that is unclear, ugly,
+inconsistent, slower to the paywall than competitors, weaker in copy, or missing what users ask for in reviews,
+plus research gaps. The next pass fixes all of it and re-verifies on the iPhone. Log each pass in
+`docs/overnight-passes.md`: the critic's list, what changed, before/after screenshots. Pass 3 is done only when its
+critic finds nothing major; if it still does, run a 4th.
+
 ## 6. Ship to him, not the public
 
 Version 1.1, new build number, archive, upload, internal TestFlight. Fill the 1.1 App Store version (metadata,
