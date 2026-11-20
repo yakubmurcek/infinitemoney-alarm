@@ -51,3 +51,27 @@ Erly (16K) and Sleep Cycle (32K), same day. Image: `docs/img/store-compare-2026-
 - No faces in store screenshots until Content Rights is switched to third-party content (#28).
 - Serif only for titles, short plain sentences, no em-dash.
 - Judge every frame at 230 px wide next to competitors, not at full size.
+
+## Picked direction (2026-11-10)
+
+Jakub picked the sunrise poster in the app's own look, after rejecting a purple
+gradient (too "2024 AI") and three off-brand styles (paper, departures board, flat
+poster): "doesn't fit the design of our app". Kept the tilted split phone and the dial
+arc. Result: `docs/img/store-frames-sunrise-glass-2026-11.jpg`, built by
+`scripts/app-store-frames.sh` from `scripts/store-frames/sunrise.html`. The first icon mock
+(`docs/img/icon-sunrise-2026-11.jpg`) read as "2024 AI". The final icon is the polished
+version 6 in PR #33 (crisp sun, thin rings, ticks, rim light), approved on the iPhone 2026-11-10.
+
+Copy targets the routine and discipline crowd (launch-plan.md audience table); the
+strongest hook is the bedtime cost ("Early starts at night", up at 04:15 = in bed 22:00).
+
+Final 2026-11-10: 3 Liquid Glass cards (alarm 04:15, sleep 6h 15m, privacy panel) and
+one-line captions. More glass and text was "too much". The icon stays flat, because iOS 26
+adds Liquid Glass to every icon by itself. The icon is in the app via PR #33 (stacked on #30).
+
+Release steps for 1.0.1:
+1. Merge #23, #24, #28, #29, #30, #33, #32.
+2. Re-capture the raw screenshots from the new build (`app-store-screenshots.sh`). The
+   portraits in #28 put faces on the list, so either capture with portraits hidden or
+   switch Content Rights first (#28 README). No faces in store frames until then.
+3. Run `scripts/app-store-frames.sh` and upload frames 1 to 5 with the 1.0.1 build.
