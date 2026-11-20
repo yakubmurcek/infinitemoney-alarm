@@ -123,7 +123,7 @@ struct PeopleListView: View {
             }
             .sheet(isPresented: $showPaywall) {
                 PaywallView(
-                    context: match.map { .feature(person: $0) } ?? .onboarding(person: nil, answers: QuizAnswers()),
+                    context: .list(person: match),
                     onUnlocked: { showPaywall = false },
                     onClose: { showPaywall = false }
                 )
@@ -347,7 +347,13 @@ extension Person {
     /// Illustrated portrait bundled as `avatar_<id>` in
     /// `Assets.xcassets/Avatars` (see `scripts/import-avatars.sh`); `nil` for
     /// anyone who doesn't have one yet.
-    var avatarImage: UIImage? { UIImage(named: "avatar_\(id)") }
+    var avatarImage: UIImage? {
+        #if DEBUG
+        // App Store captures: no faces in store screenshots (Content Rights).
+        if ProcessInfo.processInfo.arguments.contains("-HidePortraits") { return nil }
+        #endif
+        return UIImage(named: "avatar_\(id)")
+    }
 
     /// "Bob Iger" -> "BI". Two letters at most, so a middle name never
     /// crowds the badge.
@@ -506,7 +512,9 @@ private struct AccountMenu: View {
         Menu {
             Button {
                 Task {
+                    Analytics.track(.restoreTapped, ["source": "menu"])
                     let outcome = await Store.shared.restore()
+                    Analytics.track(.restoreFinished, ["result": "\(outcome)", "source": "menu"])
                     switch outcome {
                     case .restored: restoreMessage = "Your subscription is active."
                     case .nothingToRestore: restoreMessage = "No active subscription found for this Apple Account."

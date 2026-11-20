@@ -56,6 +56,12 @@ enum Analytics {
         config.personProfiles = .never
         config.preloadFeatureFlags = false
         config.sendFeatureFlagEvent = false
+        // No location: PostHog would otherwise look up city and country from
+        // the IP even with "discard IP" on, and the privacy policy says none.
+        config.disableGeoIp = true
+        config.surveys = false
+        config.capturePushNotificationSubscriptions = false
+        config.capturePushNotificationOpened = false
         PostHogSDK.shared.setup(config)
         isEnabled = true
     }

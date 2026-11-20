@@ -19,11 +19,13 @@ PostHog, our analytics provider, on its EU servers (Frankfurt):
   8:00");
 - that a purchase, trial, restore or cancellation happened, and for which plan;
 - a random ID made by the app when it is installed, plus the app version,
-  iOS version, device model, language and time zone.
+  iOS version, device model, screen size, network type (Wi-Fi or cellular),
+  language and time zone.
 
 **What is not collected.** No name, email, phone number, Apple Account, contacts,
-photos, precise or coarse location, health data or advertising identifier. We
-don't keep your IP address. The events are not linked to you, are not used for
+photos, precise or coarse location, health data or advertising identifier. The
+app turns off PostHog's location lookup, and our PostHog project discards IP
+addresses. The events are not linked to you, are not used for
 ads, and are never sold or shared with data brokers. The app does not track you
 across other companies' apps or websites.
 

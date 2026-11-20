@@ -14,6 +14,12 @@ final class StoreTests: XCTestCase {
         session.disableDialogs = true
         session.resetToDefaultState()
         session.clearTransactions()
+        // Right after an install the test store can answer the first
+        // product request with nothing; wait until it serves the file.
+        for _ in 0..<10 {
+            if let products = try? await Product.products(for: Store.ProductID.all), products.count == 2 { break }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
     }
 
     override func tearDown() async throws {

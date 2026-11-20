@@ -57,6 +57,8 @@ struct OnboardingFlow: View {
         }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.9), value: step)
         .onChange(of: step, initial: true) { _, new in
+            // Forward moves only, so going back doesn't count a screen twice.
+            guard !goingBack else { return }
             Analytics.track(.onboardingStep, ["step": new.analyticsName, "index": new.rawValue])
         }
     }
@@ -155,7 +157,10 @@ struct OnboardingFlow: View {
         case .plan:
             if let match {
                 PlanStep(person: match, answers: answers, accent: accent) {
-                    advance(to: .paywall)
+                    // Someone who already has access (a 1.0 download or an
+                    // active subscription after a reinstall) never sees a
+                    // price they don't owe.
+                    advance(to: Store.shared.hasAccess ? .firstAlarm : .paywall)
                 }
             }
         case .paywall:

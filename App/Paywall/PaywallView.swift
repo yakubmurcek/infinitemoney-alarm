@@ -8,11 +8,13 @@ struct PaywallView: View {
     enum Context {
         case onboarding(person: Person?, answers: QuizAnswers)
         case feature(person: Person)
+        case list(person: Person?)
 
         var analyticsName: String {
             switch self {
             case .onboarding: "onboarding"
             case .feature: "set_alarm"
+            case .list: "list_banner"
             }
         }
 
@@ -20,6 +22,7 @@ struct PaywallView: View {
             switch self {
             case .onboarding(let person, _): person
             case .feature(let person): person
+            case .list(let person): person
             }
         }
     }
@@ -33,7 +36,15 @@ struct PaywallView: View {
     @State private var busy = false
     @State private var message: String?
     @State private var showClose = false
+    /// `onUnlocked` runs once, whether access came from the buy button,
+    /// Restore, or was already there when the paywall opened.
+    @State private var didUnlock = false
     @Environment(\.openURL) private var openURL
+
+    private var isOnboarding: Bool {
+        if case .onboarding = context { return true }
+        return false
+    }
 
     private var accent: AccentSignature {
         context.person.map { personAccent(for: $0) } ?? .dawnBand
@@ -77,11 +88,14 @@ struct PaywallView: View {
         .task {
             Analytics.track(.paywallShown, ["source": context.analyticsName, "person": context.person?.id ?? ""])
             if store.loadState != .loaded { await store.loadProducts() }
+        }
+        .task {
+            // Its own timer: a slow product load must not hide the way out.
             try? await Task.sleep(for: .seconds(2.5))
             withAnimation(.easeOut(duration: 0.4)) { showClose = true }
         }
-        .onChange(of: store.hasAccess) { _, unlocked in
-            if unlocked { onUnlocked() }
+        .onChange(of: store.hasAccess, initial: true) { _, unlocked in
+            if unlocked, !didUnlock { didUnlock = true; onUnlocked() }
         }
     }
 
@@ -98,6 +112,8 @@ struct PaywallView: View {
                     .foregroundStyle(.white.opacity(0.55))
                     .frame(width: 36, height: 36)
                     .glassSurface(cornerRadius: 18, materialOpacity: 0.35, borderOpacity: 0.06)
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .opacity(showClose ? 1 : 0)
@@ -258,8 +274,15 @@ struct PaywallView: View {
         switch outcome {
         case .success:
             Analytics.track(.purchaseCompleted, ["product": plan.id, "trial": plan.trialDays != nil])
-            if plan.trialDays != nil { Analytics.track(.trialStarted, ["product": plan.id]) }
-            onUnlocked()
+            if let days = plan.trialDays {
+                Analytics.track(.trialStarted, ["product": plan.id])
+                // Outside onboarding there's no reminder toggle: the paywall
+                // promised one, so ask now (onboarding asks on the next step).
+                if !isOnboarding {
+                    await TrialReminder.schedule(trialDays: days, price: "\(plan.price)/\(plan.unit)")
+                }
+            }
+            if !didUnlock { didUnlock = true; onUnlocked() }
         case .cancelled:
             Analytics.track(.purchaseCancelled, ["product": plan.id, "where": "sheet"])
         case .pending:
@@ -279,7 +302,7 @@ struct PaywallView: View {
         let outcome = await store.restore()
         Analytics.track(.restoreFinished, ["result": "\(outcome)"])
         switch outcome {
-        case .restored: onUnlocked()
+        case .restored: if !didUnlock { didUnlock = true; onUnlocked() }
         case .nothingToRestore: message = "No active subscription found for this Apple Account."
         case .failed(let reason): message = "Restore didn't work. \(reason)"
         }
@@ -315,7 +338,7 @@ private struct TrialTimeline: View {
         let days = plan.trialDays ?? 7
         VStack(alignment: .leading, spacing: 0) {
             TimelineRow(symbol: "lock.open.fill", title: "Today", detail: "Every routine and alarm unlocked.", accent: accent, isLast: false)
-            TimelineRow(symbol: "bell.fill", title: "Day \(TrialReminder.reminderDay(trialDays: days))", detail: "A reminder that your trial ends soon.", accent: accent, isLast: false)
+            TimelineRow(symbol: "bell.fill", title: "Day \(TrialReminder.reminderDay(trialDays: days))", detail: "We remind you before the trial ends, if notifications are on.", accent: accent, isLast: false)
             TimelineRow(symbol: "star.fill", title: "Day \(days)", detail: "You're charged \(plan.price) for a \(plan.unit). Cancel before and pay nothing.", accent: accent, isLast: true)
         }
         .padding(18)

@@ -52,7 +52,10 @@ struct RootView: View {
             AlarmLedger.reconcileAtLaunch()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { AlarmLedger.reconcileAtLaunch() }
+            if phase == .active {
+                AlarmLedger.reconcileAtLaunch()
+                Task { await Store.shared.refreshOnForeground() }
+            }
         }
         .preferredColorScheme(.dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)

@@ -20,6 +20,9 @@ enum DebugTools {
         if arguments.contains("-ResetState"), let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         }
+        if arguments.contains("-SkipOnboarding") {
+            UserDefaults.standard.set(true, forKey: DefaultsKey.onboardingCompleted)
+        }
         if arguments.contains("-CancelAllAlarms") {
             cancelEverything()
         }

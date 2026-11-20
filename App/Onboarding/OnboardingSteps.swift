@@ -408,7 +408,7 @@ struct FirstAlarmStep: View {
 
             if hasTrial, state == .ask {
                 Toggle(isOn: $remindTrial) {
-                    Text("Remind me 2 days before my trial ends")
+                    Text("Remind me before my trial ends")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.8))
                 }
@@ -428,7 +428,12 @@ struct FirstAlarmStep: View {
                     Task { await setAlarm() }
                 }
                 .padding(.horizontal, 24)
-                Button("Not now") { onDone() }
+                Button("Not now") {
+                    Task {
+                        await scheduleReminderIfWanted()
+                        onDone()
+                    }
+                }
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.vertical, 12)

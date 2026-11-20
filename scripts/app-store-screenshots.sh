@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Captures App Store screenshots at the 6.5" size App Store Connect asks for
-# (1284x2778) into build/screenshots/. Release configuration, so the debug-only
-# "Test Wakeup" entry stays out of the list.
+# (1284x2778) into build/screenshots/. On a device: the dev app with Pro on,
+# portraits and the "Test Wakeup" entry hidden (UITests/AppStoreScreenshots.swift).
 #
 #   scripts/app-store-screenshots.sh                 # 6.5" simulator (iPhone 14 Plus, iOS 26.3 runtime)
 #   DEVICE=<udid> scripts/app-store-screenshots.sh   # cabled iPhone, no simulator needed
@@ -23,9 +23,10 @@ if [ -n "${DEVICE:-}" ]; then
   result="$PWD/build/screenshots.xcresult"
   rm -rf "$result" "$out/raw"
   xcrun devicectl device uninstall app --device "$DEVICE" com.infinitemoney.sleeplikeceo.dev >/dev/null 2>&1 || true
-  xcodebuild test -project SleepLikeCEO.xcodeproj -scheme AppStoreScreenshots -configuration Release \
-    -destination "id=$DEVICE" -allowProvisioningUpdates DEVELOPMENT_TEAM=NRWTN5E936 BUNDLE_ID_SUFFIX=.dev \
-    APP_DISPLAY_NAME="CEO Dev" APP_ICON_NAME=AppIconDev \
+  # Debug (the dev app): the test forces Pro and hides portraits and the test
+  # entry with launch arguments that exist only in debug builds.
+  xcodebuild test -project SleepLikeCEO.xcodeproj -scheme AppStoreScreenshots -configuration Debug \
+    -destination "id=$DEVICE" -allowProvisioningUpdates DEVELOPMENT_TEAM=NRWTN5E936 \
     -resultBundlePath "$result" -quiet
   xcrun xcresulttool export attachments --path "$result" --output-path "$out/raw" >/dev/null
   # The manifest maps each exported file to the name `snap()` gave it.

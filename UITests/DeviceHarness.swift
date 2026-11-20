@@ -26,6 +26,9 @@ final class DeviceHarness: XCTestCase {
         app = XCUIApplication()
         app.launchArguments += ["-AlarmAudit", "-StoreStandIn", "-AppStoreScreenshots"] + extra
         app.launch()
+        // A system prompt left from an earlier run survives a reinstall and
+        // would sit over every screen.
+        denyNotificationsIfAsked(timeout: 2)
     }
 
     private var audit: String {
@@ -68,9 +71,9 @@ final class DeviceHarness: XCTestCase {
 
     /// If the notification prompt shows anyway, answer it so it can't block
     /// the next screens (or the next test).
-    private func denyNotificationsIfAsked() {
+    private func denyNotificationsIfAsked(timeout: TimeInterval = 3) {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        guard alert.waitForExistence(timeout: 3) else { return }
+        guard alert.waitForExistence(timeout: timeout) else { return }
         let deny = alert.buttons.matching(NSPredicate(format: "label ==[c] %@", "Don’t Allow")).firstMatch
         let deny2 = alert.buttons.matching(NSPredicate(format: "label ==[c] %@", "Don't Allow")).firstMatch
         if deny.exists { deny.tap() } else if deny2.exists { deny2.tap() } else { alert.buttons.element(boundBy: 0).tap() }
@@ -206,8 +209,13 @@ final class DeviceHarness: XCTestCase {
         runQuiz(target: "satya_nadella")
         let close = app.buttons["paywallClose"]
         XCTAssertTrue(close.waitForExistence(timeout: 6))
-        sleep(3)
+        sleep(4)
+        snap("paywall-with-close")
         close.tap()
+        if !app.buttons["unlockBanner"].waitForExistence(timeout: 4) {
+            note("close tap #1 did nothing; hittable=\(close.isHittable) frame=\(close.frame)")
+            close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
         XCTAssertTrue(app.buttons["unlockBanner"].waitForExistence(timeout: 8))
         snap("list-locked")
         tap(app.buttons["matchCard"])
@@ -219,6 +227,7 @@ final class DeviceHarness: XCTestCase {
         XCTAssertEqual(alarmCount(), 0, audit)
         tap(app.buttons["paywallClose"], timeout: 6)
         snap("detail-after-close")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["accountMenu"])
         snap("account-menu")
         XCTAssertEqual(alarmCount(), 0, audit)

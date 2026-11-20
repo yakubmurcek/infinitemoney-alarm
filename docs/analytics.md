@@ -12,8 +12,8 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
   release build reads it at build time (`POSTHOG_API_KEY=$(secrets get POSTHOG_API_KEY)` on the `xcodebuild`
   line, see `scripts/release-testflight.sh`); no key = the SDK is never started and the app sends nothing.
   Debug builds never send unless launched with `-AnalyticsInDebug`.
-- **Settings in PostHog** (Project settings, once): "Discard client IP data" on (the privacy policy says we keep no
-  IP), person profiles off (the app never identifies anyone), session replay off, autocapture off.
+- **Settings in PostHog** (Project settings, once): "Discard client IP data" on (the privacy policy says so). The
+  app itself sets `disableGeoIp`, no surveys, no push-notification capture, person profiles never.
 - **What the app sends** (`App/Analytics.swift`): no autocapture, no screen views, no lifecycle events, no session
   replay, no person profiles. Each event carries PostHog's default context (random install id, app version, OS,
   device model, locale, time zone).

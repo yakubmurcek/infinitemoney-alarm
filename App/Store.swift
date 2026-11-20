@@ -73,7 +73,11 @@ final class Store {
             } else {
                 detail = "Billed monthly, no trial"
             }
-            if let trialDays, isAnnual { detail = "\(trialDays) days free, then \(annualMonthly ?? product.displayPrice)/month" }
+            if let trialDays, isAnnual {
+                // The billed amount leads; the per-month figure is only a hint.
+                detail = "\(trialDays) days free, then \(product.displayPrice)/year"
+                    + (annualMonthly.map { " (\($0)/mo)" } ?? "")
+            }
             return PaywallPlan(
                 id: product.id,
                 title: isAnnual ? "Yearly" : "Monthly",
@@ -130,11 +134,18 @@ final class Store {
                 await self?.handle(update)
             }
         }
-        Task {
-            await checkGrandfathered()
-            await refreshEntitlements()
-            await loadProducts()
-        }
+        // Entitlements first: they are local and fast. The grandfathering
+        // lookup can wait on the network, so it runs alongside.
+        Task { await refreshEntitlements() }
+        Task { await checkGrandfathered() }
+        Task { await loadProducts() }
+    }
+
+    /// When the app comes back: catches a renewal, refund or cancellation
+    /// made in Settings, and a grandfathering lookup that was offline.
+    func refreshOnForeground() async {
+        await refreshEntitlements()
+        await checkGrandfathered()
     }
 
     func loadProducts() async {
@@ -172,7 +183,13 @@ final class Store {
                     return .failed("The purchase could not be verified.")
                 }
                 await transaction.finish()
-                await refreshEntitlements()
+                // The verified transaction is proof enough; the entitlement
+                // list and renewal status can lag a moment behind it.
+                if transaction.revocationDate == nil, (transaction.expirationDate ?? .distantFuture) > Date() {
+                    isSubscribed = true
+                    if transaction.offer?.paymentMode == .freeTrial { activeTrialProductID = transaction.productID }
+                }
+                await refreshEntitlements(keepingVerifiedPurchase: transaction)
                 return isSubscribed ? .success : .failed("The purchase did not unlock Pro.")
             case .userCancelled:
                 return .cancelled
@@ -211,18 +228,21 @@ final class Store {
         return hasAccess ? .restored : .nothingToRestore
     }
 
-    func refreshEntitlements() async {
+    /// `keepingVerifiedPurchase`: a purchase that just verified stays
+    /// unlocked even if the entitlement list hasn't caught up yet.
+    func refreshEntitlements(keepingVerifiedPurchase justBought: Transaction? = nil) async {
         #if DEBUG
         if Self.isStandIn { return }
         #endif
         var subscribed = false
         var trialID: String?
         var groupID: String?
+        // No expiry check here: in Billing Grace Period the transaction has
+        // expired but the person keeps access. The renewal status decides.
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result,
                   ProductID.all.contains(transaction.productID),
                   transaction.revocationDate == nil else { continue }
-            if let expiry = transaction.expirationDate, expiry < Date() { continue }
             subscribed = true
             groupID = transaction.subscriptionGroupID
             if transaction.offer?.paymentMode == .freeTrial {
@@ -235,9 +255,27 @@ final class Store {
            let statuses = try? await Product.SubscriptionInfo.status(for: groupID), !statuses.isEmpty {
             subscribed = statuses.contains { $0.state == .subscribed || $0.state == .inGracePeriod }
             if !subscribed { trialID = nil }
+            // Auto-renew turned off during the trial: no "ends soon" reminder.
+            let renews = statuses.contains { status in
+                if case .verified(let info) = status.renewalInfo { return info.willAutoRenew }
+                return true
+            }
+            if !renews { TrialReminder.cancel() }
         }
+        if let justBought, !subscribed, justBought.revocationDate == nil,
+           (justBought.expirationDate ?? .distantFuture) > Date() {
+            subscribed = true
+            if justBought.offer?.paymentMode == .freeTrial { trialID = justBought.productID }
+        }
+        if !subscribed { TrialReminder.cancel() }
+        let wasSubscribed = isSubscribed
         isSubscribed = subscribed
         activeTrialProductID = trialID
+        if subscribed, !wasSubscribed, justBought == nil, started {
+            // Access arrived on its own: Ask to Buy approved, a purchase on
+            // another device, or a renewal after a lapse.
+            Analytics.track(.purchaseCompleted, ["source": "transaction_updates", "trial": trialID != nil])
+        }
     }
 
     private func handle(_ update: VerificationResult<Transaction>) async {
