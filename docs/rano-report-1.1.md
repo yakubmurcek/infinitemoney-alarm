@@ -1,6 +1,6 @@
 # Sleep Like CEO 1.1: ranní report (21. 11. 2026)
 
-⚠️ Verze 1.1 je hotová a na TestFlightu, ale vydělávat začne až po tvých třech krocích.
+⚠️ Verze 1.1 je hotová a na TestFlightu, ale vydělávat začne až po tvých čtyřech krocích.
 
 - 📱 V telefonu máš **CEO Dev** s novým kvízem, paywallem a prvním budíkem. Nákup je jen zkušební, nic nezaplatíš.
 - 🔁 **4 kola** oprav, po každém nový kritik porovnal všechny obrazovky s Wayk, Erly, Alarmy, RISE a RiseGuide. Poslední našel 3 velké chyby, všechny jsou opravené.
