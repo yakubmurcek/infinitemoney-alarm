@@ -400,6 +400,7 @@ struct OptionCard: View {
         }
         .buttonStyle(PressStyle(scale: 0.985))
         .sensoryFeedback(.selection, trigger: selected)
+        .accessibilityIdentifier("option-\(option.id)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

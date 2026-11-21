@@ -7,10 +7,11 @@ enum TrialReminder {
     static let identifier = "sleeplikeceo.trial.reminder"
 
     /// Asks for notification permission once, then schedules the reminder.
-    static func schedule(trialDays: Int = 3, price: String? = nil, from start: Date = Date()) async {
+    @discardableResult
+    static func schedule(trialDays: Int = 3, price: String? = nil, from start: Date = Date()) async -> Bool {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .badge])) ?? false
-        guard granted, let fire = fireDate(trialDays: trialDays, from: start) else { return }
+        guard granted, let fire = fireDate(trialDays: trialDays, from: start) else { return false }
         let content = UNMutableNotificationContent()
         let end = start.addingTimeInterval(TimeInterval(trialDays) * 86_400)
         let day = end.formatted(.dateTime.weekday(.wide))
@@ -25,7 +26,7 @@ enum TrialReminder {
             content: content,
             trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         )
-        try? await center.add(request)
+        do { try await center.add(request); return true } catch { return false }
     }
 
     /// The day the paywall's timeline names (`reminderDay`), at 10:00 local

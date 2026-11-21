@@ -70,7 +70,9 @@ final class DeviceHarness: XCTestCase {
 
     /// Option cards read "Title, detail" to VoiceOver; match on the title.
     private func option(_ title: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        // Time options follow the phone's 12/24-hour setting: match by id.
+        if title == "7:00 to 8:00" { return app.buttons["option-7_8"] }
+        return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
     /// Taps an option card until it reads as selected: right after a step

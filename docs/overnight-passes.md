@@ -113,3 +113,23 @@ the only simulator is 26.4; StoreTests need the phone (8/8 there in pass 1).
 Verified: UI flows A and B green on the iPhone 13 simulator, 37 screens in `docs/img/v11/pass3/` (new gain
 screen in flow B). Own check: target chips first read "+0h 30m" and squeezed names to two lines; moved under
 the time as "+30m". "In bed by 12:00 AM" now "Midnight". Mock-up caption shortened to "Every day".
+
+### Critic 3 (fresh subagent, pass-3 screens): 3 major, 12 minor, so a 4th pass runs
+
+| # | Finding | Sev | Pass 4 change |
+|---|---|---|---|
+| 1 | "In bed by 10:00 Pm" (`.capitalized`) | major | Only the first letter is capitalised |
+| 2 | Plan text ran under the commit footer | major | Footer gets the paywall's fade |
+| 3 | Person picker had no faces; pink deltas read as warnings | major | Portrait on each row, deltas in peach |
+| 4 | No proof on the paywall | minor | The alarm card names the source ("Every day · Stanford GSB interview") |
+| 5 | Gain screen looked empty | minor | Portrait above the number |
+| 6 | Benefits didn't say an alarm rings every morning | minor | First line: "A real alarm at their minute every morning, even on silent" |
+| 7 | Restore message hid the price line | minor | Shown as an extra line; the price line stays |
+| 8 | "Your extra time" shown with no gain | minor | Hidden when the pick isn't earlier |
+| 9 | Small times mixed 24h and 12h | minor | Quiz options and "Bed …" on the detail follow the phone setting |
+| 10 | Bedtime nudge sold but off | minor | Turns on after the alarm is set (off again if notifications aren't allowed) |
+| 11 | "as they told Vogue…" overclaims | minor | "from their interviews with Vogue, CNBC, 60 Minutes and more" |
+| 12 | "Let *X*'s morning ring." awkward | minor | "Wake like *X* tomorrow." |
+| 13 | Monthly card's lower edge under the price line | minor | Tighter alarm card and gaps |
+| 14 | Denied notifications: reminder silently missing | minor | "Reminders are off. Cancel in Settings before Tuesday to pay nothing." |
+| 15 | "Every day" and the Repeat row say the same thing | minor | Not changed: folding the switch into the card reworks the snapshot-tested alarm panel; left for later |

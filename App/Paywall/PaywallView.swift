@@ -57,7 +57,7 @@ struct PaywallView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         header
                         benefits
                         PlanTimeline(plan: selected, accent: accent)
@@ -169,8 +169,8 @@ struct PaywallView: View {
     /// What Pro is, on every plan: App Review looks for it (3.1.2).
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 7) {
-            BenefitRow(symbol: "alarm.fill", text: "Switch to anyone, any day, as often as you like", accent: accent)
-            BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, with a nightly nudge", accent: accent)
+            BenefitRow(symbol: "alarm.fill", text: "A real alarm at their minute every morning, even on silent", accent: accent)
+            BenefitRow(symbol: "moon.stars.fill", text: "Switch to anyone, any day, with their bedtime", accent: accent)
             BenefitRow(symbol: "person.2.fill", text: "New people added as we research them", accent: accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +214,8 @@ struct PaywallView: View {
                     .multilineTextAlignment(.center)
                     .transition(.opacity)
                     .accessibilityIdentifier("paywallMessage")
-            } else if let selected {
+            }
+            if let selected {
                 Text(selected.termsLine)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.white.opacity(0.82))
@@ -337,9 +338,10 @@ private struct AlarmMock: View {
                 Text(person.name)
                     .font(.system(.subheadline, design: .serif).italic())
                     .foregroundStyle(.white.opacity(0.85))
-                Text("Every day")
+                Text(person.source.map { "Every day · \($0)" } ?? "Every day")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.5))
+                    .lineLimit(1)
             }
             Spacer(minLength: 8)
             Text(person.wakeTime)
@@ -350,7 +352,7 @@ private struct AlarmMock: View {
                 .foregroundStyle(accent.glow)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.vertical, 5)
         .glassSurface(cornerRadius: 20, materialOpacity: 0.55, borderOpacity: 0.1)
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.35), lineWidth: 1))
         .accessibilityElement(children: .combine)

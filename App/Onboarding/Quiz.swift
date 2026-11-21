@@ -36,10 +36,10 @@ enum Quiz {
     ]
 
     static let currentWake: [Option] = [
-        Option(id: "before_6", title: "Before 6:00", isTime: true),
-        Option(id: "6_7", title: "6:00 to 7:00", isTime: true),
-        Option(id: "7_8", title: "7:00 to 8:00", isTime: true),
-        Option(id: "after_8", title: "After 8:00", isTime: true),
+        Option(id: "before_6", title: "Before \(Clock.spoken("06:00"))", isTime: true),
+        Option(id: "6_7", title: "\(Clock.spoken("06:00")) to \(Clock.spoken("07:00"))", isTime: true),
+        Option(id: "7_8", title: "\(Clock.spoken("07:00")) to \(Clock.spoken("08:00"))", isTime: true),
+        Option(id: "after_8", title: "After \(Clock.spoken("08:00"))", isTime: true),
         Option(id: "varies", title: "It changes every day"),
     ]
 

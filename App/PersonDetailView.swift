@@ -544,7 +544,7 @@ extension Person {
         let h = minutes / 60
         let m = minutes % 60
         let window = m == 0 ? "\(h)h" : "\(h)h \(m)m"
-        return "Bed \(sleepTime) · \(window) sleep"
+        return "Bed \(Clock.spoken(sleepTime)) · \(window) sleep"
     }
 }
 

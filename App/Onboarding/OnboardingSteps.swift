@@ -47,7 +47,7 @@ struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Wake times and bedtimes of \(tickerPeople.count) leaders, as they told Vogue, CNBC and 60 Minutes. Pick one and their alarm is set.")
+                Text("Wake times and bedtimes of \(tickerPeople.count) leaders, from their interviews with Vogue, CNBC, 60 Minutes and more. Pick one and their alarm is set.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
@@ -180,10 +180,11 @@ private struct PersonOptionCard: View {
                         // How much earlier than they get up now.
                         Text("+\(Quiz.shortDuration(minutes: gain))")
                             .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(accent.glow)
+                            .foregroundStyle(Color.accentPeach)
                     }
                 }
-                .frame(width: 74, alignment: .leading)
+                .frame(width: 70, alignment: .leading)
+                PersonAvatar(person: person, accent: accent, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
                         .font(.system(.body, design: .serif).italic())
@@ -230,6 +231,7 @@ struct GainStep: View {
         VStack(spacing: 0) {
             Spacer()
             VStack(spacing: 18) {
+                PersonAvatar(person: person, accent: accent, size: 72)
                 Eyebrow(text: "YOUR EXTRA TIME")
                 Text("+\(Quiz.durationText(minutes: minutes))")
                     .font(.system(size: 72, weight: .light, design: .rounded).monospacedDigit())
@@ -308,7 +310,7 @@ struct PlanStep: View {
                 .scrollIndicators(.hidden)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
 
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Text(nextLine)
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
@@ -321,7 +323,13 @@ struct PlanStep: View {
                         .accessibilityIdentifier("planCommit")
                 }
                 .padding(.horizontal, 24)
+                .padding(.top, 14)
                 .padding(.bottom, 16)
+                .background(
+                    LinearGradient(colors: [.clear, Color.nebulaVoid.opacity(0.9)], startPoint: .top, endPoint: .center)
+                        .ignoresSafeArea()
+                )
+                .padding(.top, -24)
                 .transition(.opacity)
             } else {
                 Spacer()
@@ -380,7 +388,7 @@ struct PlanStep: View {
             VStack(spacing: 0) {
                 PlanRow(symbol: "alarm", title: "Alarm, every day", value: Clock.spoken(person.wakeTime), accent: accent)
                 Divider().overlay(Color.white.opacity(0.08))
-                PlanRow(symbol: "moon.stars", title: "In bed by", value: Clock.bedtime(person.sleepTime).capitalized, accent: accent)
+                PlanRow(symbol: "moon.stars", title: "In bed by", value: Clock.bedtime(person.sleepTime).prefix(1).uppercased() + Clock.bedtime(person.sleepTime).dropFirst(), accent: accent)
                 if let minutes = Quiz.sleepMinutes(for: person) {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "bed.double", title: "Sleep", value: Quiz.durationText(minutes: minutes), accent: accent)
@@ -389,7 +397,7 @@ struct PlanStep: View {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "sunrise", title: "Gained each morning", value: "+\(Quiz.durationText(minutes: gained))", accent: accent)
                 }
-                if let goals = Quiz.goalsLine(answers.goals) {
+                if gained != nil, let goals = Quiz.goalsLine(answers.goals) {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "sparkles", title: "Your extra time", value: goals, accent: accent, valueIsTime: false)
                 }
@@ -506,11 +514,18 @@ struct FirstAlarmStep: View {
     @State private var remindTrial = true
     @State private var repeatsDaily = true
     @State private var nudge = false
+    @State private var reminderOff = false
     private let hasTrial = Store.shared.activeTrialProductID != nil
 
     enum Phase: Equatable { case ask, working, set(String), denied, failed }
 
     private var trialPlan: PaywallPlan? { Store.shared.plans.first { $0.trialDays != nil } }
+
+    private var trialEndDay: String? {
+        guard hasTrial else { return nil }
+        let days = trialPlan?.trialDays ?? 3
+        return Date().addingTimeInterval(TimeInterval(days) * 86_400).formatted(.dateTime.weekday(.wide))
+    }
 
     /// "Free until Thursday. We remind you Tuesday."
     private var trialLine: String? {
@@ -568,6 +583,15 @@ struct FirstAlarmStep: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
             } else if case .set = state, let time = BedtimeNudge.nudgeText(for: person) {
+                if reminderOff, let end = trialEndDay {
+                    Text("Reminders are off. Cancel in Settings before \(end) to pay nothing.")
+                        .font(.footnote)
+                        .foregroundStyle(accent.glow)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                        .padding(.top, 14)
+                        .accessibilityIdentifier("reminderOffLine")
+                }
                 SettingToggle(title: "Bedtime nudge at \(time)", isOn: $nudge, accent: accent, id: "firstAlarmNudge")
                     .padding(.horizontal, 18)
                     .glassSurface(cornerRadius: 18)
@@ -619,7 +643,7 @@ struct FirstAlarmStep: View {
 
     private var title: Text {
         switch state {
-        case .ask, .working: Styled.sentence([.plain("Let "), .name(person.name), .plain("'s morning ring.")], size: 30)
+        case .ask, .working: Styled.sentence([.plain("Wake like "), .name(person.name), .plain(" tomorrow.")], size: 30)
         case .set(let time):
             Styled.sentence([.plain("Alarm set for "), .time(Clock.spoken(time)), .plain(repeatsDaily ? ", every day." : ".")], size: 30)
         case .denied: Text("Alarms are off for now.")
@@ -657,14 +681,17 @@ struct FirstAlarmStep: View {
             state = .failed
         }
         await scheduleReminderIfWanted()
+        // The paywall sold "their bedtime": the nudge starts on (it turns
+        // itself off if notifications aren't allowed).
+        if case .set = state { nudge = true }
     }
 
     private func scheduleReminderIfWanted() async {
         guard hasTrial, remindTrial else { return }
-        await TrialReminder.schedule(
+        reminderOff = !(await TrialReminder.schedule(
             trialDays: trialPlan?.trialDays ?? 3,
             price: trialPlan.map { "\($0.price)/\($0.unit)" }
-        )
+        ))
     }
 }
 
