@@ -372,8 +372,16 @@ final class Store {
     static let arguments = ProcessInfo.processInfo.arguments
     static var debugForcedAccess: Bool { arguments.contains("-ForceProAccess") }
     /// UI tests on a device can't reach the local StoreKit file, so the
-    /// paywall runs on these stand-in plans (same ids and prices).
-    static var isStandIn: Bool { arguments.contains("-StoreStandIn") }
+    /// paywall runs on these stand-in plans (same ids and prices). The dev
+    /// app opened from the home screen ("CEO Dev") uses them too, so the whole
+    /// flow can be tried on the phone without App Store products; StoreTests
+    /// (XCTest host) and Xcode runs with `-RealStore` keep real StoreKit.
+    static var isStandIn: Bool {
+        if arguments.contains("-StoreStandIn") { return true }
+        if arguments.contains("-RealStore") { return false }
+        return ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+            && ProcessInfo.processInfo.environment["__XCODE_BUILT_PRODUCTS_DIR_PATHS"] == nil
+    }
     private var standInSubscribed = false
     private var standInTrial = false
     #else
