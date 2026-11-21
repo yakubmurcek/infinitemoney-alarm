@@ -133,3 +133,10 @@ the time as "+30m". "In bed by 12:00 AM" now "Midnight". Mock-up caption shorten
 | 13 | Monthly card's lower edge under the price line | minor | Tighter alarm card and gaps |
 | 14 | Denied notifications: reminder silently missing | minor | "Reminders are off. Cancel in Settings before Tuesday to pay nothing." |
 | 15 | "Every day" and the Repeat row say the same thing | minor | Not changed: folding the switch into the card reworks the snapshot-tested alarm panel; left for later |
+
+## Pass 4 (2026-11-21 09:00 to 10:30)
+
+Verified: UI flows A and B green on the iPhone 13 simulator, 37 screens in `docs/img/v11/pass4/`. Own check of
+the screens: the fade from critic 3 #2 still let the price line sit on top of the plan text, so the footer now
+has its own band and the list ends above it (re-run green, screen `b10-plan`). All 3 majors from critic 3 are
+fixed. No 4th critic was run: the phone link was down and the morning came first; the next pass starts with one.

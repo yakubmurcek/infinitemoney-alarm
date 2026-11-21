@@ -326,10 +326,16 @@ struct PlanStep: View {
                 .padding(.top, 14)
                 .padding(.bottom, 16)
                 .background(
-                    LinearGradient(colors: [.clear, Color.nebulaVoid.opacity(0.9)], startPoint: .top, endPoint: .center)
+                    Color.nebulaVoid.opacity(0.55)
                         .ignoresSafeArea()
                 )
-                .padding(.top, -24)
+                .overlay(alignment: .top) {
+                    // Soft edge so the list fades into the footer instead of being cut.
+                    LinearGradient(colors: [.clear, Color.nebulaVoid.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 24)
+                        .offset(y: -24)
+                        .allowsHitTesting(false)
+                }
                 .transition(.opacity)
             } else {
                 Spacer()
