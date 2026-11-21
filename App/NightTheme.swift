@@ -47,6 +47,29 @@ extension View {
     }
 }
 
+// MARK: - Sentences with a time and a name
+
+/// House style inside serif titles: the time in SF Rounded, the person's
+/// name in italic. `Text` interpolation keeps it one wrapping line.
+enum Styled {
+    /// "Wake at 05:30 like *Satya Nadella*."
+    static func sentence(_ parts: [Part], size: CGFloat) -> Text {
+        parts.reduce(Text(verbatim: "")) { line, part in
+            switch part {
+            case .plain(let s): Text("\(line)\(Text(verbatim: s))")
+            case .time(let s): Text("\(line)\(Text(verbatim: s).font(.system(size: size * 0.95, weight: .regular, design: .rounded)).monospacedDigit())")
+            case .name(let s): Text("\(line)\(Text(verbatim: s).italic())")
+            }
+        }
+    }
+
+    enum Part { case plain(String), time(String), name(String) }
+
+    static func wakeLike(time: String, name: String, size: CGFloat) -> Text {
+        sentence([.plain("Wake at "), .time(time), .plain(" like "), .name(name), .plain(".")], size: size)
+    }
+}
+
 // MARK: - Eyebrow
 
 struct Eyebrow: View {

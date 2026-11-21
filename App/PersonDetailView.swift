@@ -239,6 +239,7 @@ struct PersonDetailView: View {
                 // dynamic entry a minute later, or a wake time corrected in
                 // an update) leaves the button lit, so a tap moves it.
                 isSet: scheduledAlarm?.rings(at: wake) == true,
+                isLocked: !Store.shared.hasAccess,
                 accent: accent,
                 action: {
                     // `allowsHitTesting` on the button stops touches only. A
@@ -258,6 +259,13 @@ struct PersonDetailView: View {
                 }
             )
             .disabled(isRemoving)
+
+            if !Store.shared.hasAccess, let plan = Store.shared.plans.first(where: { $0.trialDays != nil }), let days = plan.trialDays {
+                Text("\(days) days free, then \(plan.price)/\(plan.unit)")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.65))
+                    .padding(.top, -4)
+            }
 
             // Real people only; the diagnostic entry is generated. App Review
             // guideline 5.2 wants no implied endorsement. It sits in the fixed
@@ -466,7 +474,7 @@ private struct Hero: View {
             // Only a real portrait earns a spot here; the monogram would
             // repeat the name right under it.
             if person.avatarImage != nil {
-                PersonAvatar(person: person, accent: accent, size: 84)
+                PersonAvatar(person: person, accent: accent, size: 68)
                     .shadow(color: accent.glow.opacity(0.45), radius: 18)
                     .padding(.bottom, 6)
             }
@@ -476,7 +484,7 @@ private struct Hero: View {
                 .lineLimit(2)
 
             Text(person.name)
-                .scaledFont(38, relativeTo: .largeTitle, design: .serif)
+                .scaledFont(34, relativeTo: .largeTitle, design: .serif)
                 .italic()
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
@@ -490,8 +498,8 @@ private struct Hero: View {
                 trim: ringTrim,
                 showsSummary: !typeSize.isAccessibilitySize
             )
-            .frame(width: 256, height: 256)
-            .padding(.top, 10)
+            .frame(width: 224, height: 224)
+            .padding(.top, 4)
             .visualEffect { content, geo in
                 let minY = geo.frame(in: .scrollView).minY
                 let scrolled = max(0, -minY)
@@ -729,7 +737,7 @@ private struct MorningNotes: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(text)
-                .scaledFont(20, relativeTo: .title3, design: .serif)
+                .scaledFont(18, relativeTo: .title3, design: .serif)
                 .foregroundStyle(.white.opacity(0.92))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -889,8 +897,16 @@ private struct AlarmCTA: View {
     let time: String
     let isScheduling: Bool
     let isSet: Bool
+    /// No Pro yet: the button says it unlocks, and that the trial is free.
+    var isLocked = false
     let accent: AccentSignature
     let action: () -> Void
+
+    private var label: String {
+        if isScheduling { return "Setting alarm…" }
+        if isSet { return "Alarm on for \(time)" }
+        return isLocked ? "Unlock to wake at \(time)" : "Wake at \(time)"
+    }
 
     var body: some View {
         Button(action: action) {
@@ -900,12 +916,12 @@ private struct AlarmCTA: View {
                         Image(systemName: "circle.dotted")
                             .symbolEffect(.rotate, options: .repeating)
                     } else {
-                        Image(systemName: isSet ? "checkmark" : "alarm.fill")
+                        Image(systemName: isSet ? "checkmark" : isLocked ? "lock.fill" : "alarm.fill")
                     }
                 }
                 // The text says it all; VoiceOver would read the glyph first.
                 .accessibilityHidden(true)
-                Text(isScheduling ? "Setting alarm…" : isSet ? "Alarm on for \(time)" : "Wake at \(time)")
+                Text(label)
             }
             .font(.headline)
             .monospacedDigit()

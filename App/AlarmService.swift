@@ -51,6 +51,18 @@ struct AlarmOperations {
     /// because `AlarmKit.Alarm` cannot be constructed in tests.
     var fetchAll: () throws -> [AlarmSnapshot]
 
+    #if DEBUG
+    /// `-StubAlarms` (device screenshot runs): alarms live in memory only, so
+    /// a run that dies mid-test can never leave a real alarm on the phone.
+    nonisolated(unsafe) static var stubStore: [UUID: AlarmSnapshot] = [:]
+    static let stub = AlarmOperations(
+        cancel: { stubStore[$0] = nil },
+        schedule: { _, _ in },
+        fetchAll: { Array(stubStore.values) }
+    )
+    static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains("-StubAlarms") }
+    #endif
+
     static let live = AlarmOperations(
         cancel: { try AlarmManager.shared.cancel(id: $0) },
         schedule: {
@@ -136,7 +148,13 @@ enum AlarmSetState: Equatable {
 }
 
 actor AlarmService {
+    #if DEBUG
+    static let shared = AlarmOperations.isStubbed
+        ? AlarmService(ops: .stub, provideAuthState: { .authorized }, readAuthState: { .authorized })
+        : AlarmService()
+    #else
     static let shared = AlarmService()
+    #endif
 
     private let ops: AlarmOperations
     private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
@@ -235,6 +253,12 @@ actor AlarmService {
 
         let wake = resolved ?? person.resolvedWake()
         let id = Self.alarmID(for: person)
+        #if DEBUG
+        if AlarmOperations.isStubbed {
+            AlarmOperations.stubStore[id] = AlarmSnapshot(id: id, hour: wake.hour, minute: wake.minute, repeats: repeatsDaily)
+            return
+        }
+        #endif
         let config = Self.makeConfiguration(for: person, wake: wake, repeatsDaily: repeatsDaily)
 
         let outcome = await performReplace(id: id, config: config, personName: person.name)

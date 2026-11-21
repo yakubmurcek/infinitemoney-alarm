@@ -15,19 +15,25 @@ struct PaywallPlan: Identifiable, Equatable {
     /// Free trial length for this person, nil when there is none.
     let trialDays: Int?
 
-    /// The line next to the button: what is charged, when, and that it renews.
+    /// The line right above the button: what is charged and when.
     var termsLine: String {
         if let trialDays {
-            return "\(trialDays) days free, then \(price)/\(unit). Renews automatically until you cancel in Settings, at least 24 hours before the trial ends."
+            return "\(trialDays) days free, then \(price)/\(unit). Cancel anytime."
         }
-        return "\(price)/\(unit). Renews automatically until you cancel in Settings, at least 24 hours before the period ends."
+        return "\(price)/\(unit). Cancel anytime."
+    }
+
+    /// Under the button: that it renews and how to stop it (3.1.2).
+    var renewalLine: String {
+        let end = trialDays == nil ? "the period ends" : "the trial ends"
+        return "Renews automatically unless you cancel in Settings at least 24 hours before \(end)."
     }
 
     #if DEBUG
     static let standIn: [PaywallPlan] = [
         PaywallPlan(
             id: Store.ProductID.annual, title: "Yearly", price: "$29.99", unit: "year",
-            detail: "3 days free, then $2.49/month", badge: "SAVE 74%", trialDays: 3
+            detail: "3 days free, then $2.49/month", badge: "SAVE 75%", trialDays: 3
         ),
         PaywallPlan(
             id: Store.ProductID.monthly, title: "Monthly", price: "$9.99", unit: "month",

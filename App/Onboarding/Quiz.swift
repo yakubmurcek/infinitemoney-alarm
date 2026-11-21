@@ -16,6 +16,8 @@ enum Quiz {
         let title: String
         var detail: String?
         var symbol: String?
+        /// The title is a time range, set in SF Rounded.
+        var isTime = false
     }
 
     static let goals: [Option] = [
@@ -27,11 +29,17 @@ enum Quiz {
         Option(id: "family", title: "Time with family", symbol: "house"),
     ]
 
+    /// Short names for the plan's "your extra time" row.
+    private static let goalShort: [String: String] = [
+        "workout": "Training", "deep_work": "Deep work", "side_project": "Your project",
+        "read": "Reading", "calm": "A calm start", "family": "Family",
+    ]
+
     static let currentWake: [Option] = [
-        Option(id: "before_6", title: "Before 6:00"),
-        Option(id: "6_7", title: "6:00 to 7:00"),
-        Option(id: "7_8", title: "7:00 to 8:00"),
-        Option(id: "after_8", title: "After 8:00"),
+        Option(id: "before_6", title: "Before 6:00", isTime: true),
+        Option(id: "6_7", title: "6:00 to 7:00", isTime: true),
+        Option(id: "7_8", title: "7:00 to 8:00", isTime: true),
+        Option(id: "after_8", title: "After 8:00", isTime: true),
         Option(id: "varies", title: "It changes every day"),
     ]
 
@@ -93,10 +101,25 @@ enum Quiz {
         return diff > 0 ? diff : nil
     }
 
+    /// "Train before work · Deep work": what the extra time is for, from
+    /// the first question. Nil when they skipped it.
+    static func goalsLine(_ goals: Set<String>) -> String? {
+        let picked = Self.goals.filter { goals.contains($0.id) }.compactMap { goalShort[$0.id] }
+        guard !picked.isEmpty else { return nil }
+        return picked.prefix(2).joined(separator: " · ")
+    }
+
+    /// Someone on the roster who wakes at least an hour earlier than their
+    /// current band, for a plan whose pick gains them nothing.
+    static func earlierSuggestion(currentWake: String?, people: [Person], excluding id: String) -> Person? {
+        let real = Person.inWakeOrder(people.filter { $0.dynamicOffsetMinutes == nil && $0.id != id })
+        return real.last { minutesEarlier(target: $0, currentWake: currentWake).map { $0 >= 60 } ?? false }
+    }
+
     /// One line that answers their obstacle with what the app actually does.
     static func obstacleAnswer(_ obstacle: String?) -> String {
         switch obstacle {
-        case "snooze": return "The alarm rings like Clock's, through silent mode and Focus, at their exact minute."
+        case "snooze": return "One alarm at their exact minute, through silent mode and Focus. No snooze to bargain with."
         case "late_nights": return "You get their bedtime too, so the early alarm starts the night before."
         case "phone": return "Their bedtime tells you when to put the phone down."
         case "no_reason": return "Their first hour is on the card: copy it until you have your own."

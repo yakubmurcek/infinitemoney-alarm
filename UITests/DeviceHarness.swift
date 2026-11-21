@@ -24,7 +24,11 @@ final class DeviceHarness: XCTestCase {
 
     private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments += ["-AlarmAudit", "-StoreStandIn", "-AppStoreScreenshots", "-HideTestEntry"] + extra
+        // -StubAlarms: no real alarm ever reaches AlarmKit in these runs
+        // (pass 1 proved a real set/remove on the phone). Set REAL_ALARMS=1
+        // in the test environment to use real ones again.
+        let stub = ProcessInfo.processInfo.environment["REAL_ALARMS"] == "1" ? [] : ["-StubAlarms"]
+        app.launchArguments += ["-AlarmAudit", "-StoreStandIn", "-AppStoreScreenshots", "-HideTestEntry"] + stub + extra
         app.launch()
         // A system prompt left from an earlier run survives a reinstall and
         // would sit over every screen.
@@ -69,6 +73,20 @@ final class DeviceHarness: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
+    /// Taps an option card until it reads as selected: right after a step
+    /// transition the first tap can land while the card is still moving.
+    private func choose(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let card = option(title)
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "missing option \(title)", file: file, line: line)
+        for _ in 0..<3 {
+            card.tap()
+            if card.isSelected { return }
+            usleep(600_000)
+            if card.isSelected { return }
+        }
+        XCTAssertTrue(card.isSelected, "option \(title) never selected", file: file, line: line)
+    }
+
     /// If the notification prompt shows anyway, answer it so it can't block
     /// the next screens (or the next test).
     private func denyNotificationsIfAsked(timeout: TimeInterval = 3) {
@@ -101,13 +119,13 @@ final class DeviceHarness: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["What would you do with an earlier start?"].waitForExistence(timeout: 5))
         snap("goals-empty")
-        tap(option("Deep work, no messages"))
-        tap(option("Train before work"))
+        choose("Deep work, no messages")
+        choose("Train before work")
         snap("goals")
         tap(app.buttons["Continue"])
 
         XCTAssertTrue(app.staticTexts["When do you get up now?"].waitForExistence(timeout: 5))
-        tap(option("7:00 to 8:00"))
+        choose("7:00 to 8:00")
         snap("current-wake")
         tap(app.buttons["Continue"])
 
@@ -120,16 +138,18 @@ final class DeviceHarness: XCTestCase {
         tap(app.buttons["Continue"])
 
         XCTAssertTrue(app.staticTexts["What usually stops you?"].waitForExistence(timeout: 5))
-        tap(option("I hit snooze"))
+        choose("I hit snooze")
         snap("obstacle")
         tap(app.buttons["Continue"])
 
         snap("plan-building")
-        XCTAssertTrue(app.buttons["See my plan"].waitForExistence(timeout: 10))
+        let commit = app.buttons["planCommit"]
+        XCTAssertTrue(commit.waitForExistence(timeout: 12))
         snap("plan")
+        XCTAssertTrue(app.staticTexts["planNextLine"].label.contains("$29.99/year"), app.staticTexts["planNextLine"].label)
         app.swipeUp()
         snap("plan-scrolled")
-        tap(app.buttons["See my plan"])
+        commit.press(forDuration: 1.6)
         XCTAssertTrue(app.staticTexts["paywallHeadline"].waitForExistence(timeout: 8))
     }
 
@@ -163,19 +183,23 @@ final class DeviceHarness: XCTestCase {
         tap(app.buttons["paywallBuy"])
         XCTAssertTrue(app.staticTexts["firstAlarmTitle"].waitForExistence(timeout: 8))
         snap("first-alarm")
+        XCTAssertTrue(app.staticTexts["firstAlarmTrialLine"].exists)
         // No trial reminder on his phone: switch it off before setting the alarm.
-        let reminder = app.switches.firstMatch
-        if reminder.exists, "\(reminder.value ?? "")" == "1" {
+        let reminder = app.switches["firstAlarmReminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 3))
+        if "\(reminder.value ?? "")" == "1" {
             reminder.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
             sleep(1)
         }
-        note("reminder switch: \(reminder.value ?? "nil")")
+        note("reminder switch: \(reminder.value ?? "nil"), repeat: \(app.switches["firstAlarmRepeat"].value ?? "nil")")
 
         tap(app.buttons["Set my 08:00 alarm"])
         allowSystemAlert()
         denyNotificationsIfAsked()
-        let setTitle = app.staticTexts["Alarm set for 08:00."]
-        XCTAssertTrue(setTitle.waitForExistence(timeout: 10), audit)
+        let setTitle = app.staticTexts["firstAlarmTitle"]
+        let deadlineSet = Date().addingTimeInterval(10)
+        while !setTitle.label.contains("every day") && Date() < deadlineSet { usleep(300_000) }
+        XCTAssertTrue(setTitle.label.contains("Alarm set for"), setTitle.label + " " + audit)
         snap("first-alarm-set")
         XCTAssertEqual(alarmCount(), 1, audit)
         note(audit)
@@ -219,9 +243,9 @@ final class DeviceHarness: XCTestCase {
         XCTAssertTrue(app.buttons["unlockBanner"].waitForExistence(timeout: 8))
         snap("list-locked")
         tap(app.buttons["matchCard"])
-        XCTAssertTrue(app.buttons["Wake at 05:30"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Unlock to wake at 05:30"].waitForExistence(timeout: 8))
         snap("detail-locked")
-        app.buttons["Wake at 05:30"].tap()
+        app.buttons["Unlock to wake at 05:30"].tap()
         XCTAssertTrue(app.staticTexts["paywallHeadline"].waitForExistence(timeout: 8))
         snap("paywall-from-detail")
         XCTAssertEqual(alarmCount(), 0, audit)
@@ -242,6 +266,7 @@ final class DeviceHarness: XCTestCase {
         sleep(2)
         XCTAssertEqual(alarmCount(), 0, audit)
         XCTAssertTrue(audit.contains("NOTIFICATIONS: 0"), audit)
+        XCTAssertFalse(audit.contains("REAL: 1"), audit)
         note(audit)
     }
 }

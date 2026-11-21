@@ -37,3 +37,35 @@ Own notes before the critic: the "..." menu button floats over the cards when th
 subscription" wraps with a hyphen in the menu; the paywall header (X, avatar) collides when scrolled.
 
 Screens: `docs/img/v11/pass1/`.
+
+### Critic 1 (fresh subagent; saw only the app, the pass-1 screens and the research): 8 major, 17 minor
+
+| # | Finding | Sev | Pass 2 change |
+|---|---|---|---|
+| 1 | Onboarding alarm rang once; a 3-day trial got one morning | major | First alarm repeats every day by default ("Repeat every day" switch on the step); later alarms default to daily |
+| 2 | Default (yearly) paywall showed no benefits (3.1.2 "benefits not clear") | major | Three benefit lines on every plan |
+| 3 | Monthly card hidden under the button on iPhone 13 | major | Smaller avatar and headline, horizontal trial timeline, tighter cards: both plans and the button on one screen |
+| 4 | Faces sell on welcome/plan/paywall, "not affiliated" only on list/detail | major | Not-affiliated line on the welcome and the paywall |
+| 5 | "See my plan" opened a price | major | "Next: 3 days free, then $29.99/year." above a "Hold to commit to 08:00" button |
+| 6 | Goals answer unused; no gain row when the pick isn't earlier | major | "Your extra time" row from the goals; "Want more morning? *X* wakes at 05:30" switch when the pick gains nothing; new snooze line |
+| 7 | Detail note cut mid-sentence; grammar | major | Smaller avatar, name and dial so the note shows; "Runs on the treadmill" |
+| 8 | "..." menu floated over scrolled cards | major | Menu moved into the header, scrolls away |
+| 9 | Price line under the button, small | minor | "3 days free, then $29.99/year. Cancel anytime." right above the button |
+| 10 | "if notifications are on" hedge | minor | "We remind you" |
+| 11 | "Day 3: charged" while the trial ends on day 4 | minor | Timeline by weekday: Today / reminder day / charge day, from the real dates |
+| 12 | "Real wake times" vs "estimates" | minor | "as they told Vogue, CNBC and 60 Minutes" |
+| 13 | Locked "Wake at" looked live | minor | Lock icon, "Unlock to wake at 05:30", "3 days free, then $29.99/year" under it |
+| 14 | X delayed 2.5 s even when opened on purpose | minor | Immediate outside onboarding |
+| 15 | Restore message resized the footer | minor | Toast at the top, gone after 4 s |
+| 16 | Names not italic and times not rounded inside titles; quiz times | minor | `Styled` sentences: time in SF Rounded, name italic; quiz time options rounded; welcome ring caption in italic |
+| 17 | Progress bar full on the plan while loading | minor | Bar stops short of full on the plan |
+| 18 | No proof on the paywall | minor | Loader checks "the source: <interview>"; the plan shows the source (paywall kept short for #3) |
+| 19 | No commitment step | minor | Hold to commit |
+| 20 | No "you're in" moment | minor | "TRIAL STARTED" / "PRO UNLOCKED", "Free until Monday. We remind you Saturday." |
+| 21 | No bedtime help | minor | "In bed by midnight", optional silent "Bedtime nudge at 23:30" |
+| 22 | Match card only "ON" | minor | "Rings in 7h 2m · Every day" on the match card |
+| 23 | "Manage subscrip-tion" | minor | "Subscription" |
+| 24 | Ticker names clipped at the edges | minor | Longer edge fade |
+| 25 | SAVE 74% for 74.98% | minor | Rounded: SAVE 75% |
+
+Not done as asked: #1 "Weekdays" chip (the alarm model is daily or once; weekdays would touch every alarm screen, left for later).

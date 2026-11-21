@@ -30,7 +30,7 @@ struct WelcomeStep: View {
         VStack(spacing: 0) {
             Spacer(minLength: 24)
 
-            OrbitRing(time: "04:15", caption: "BOB IGER", accent: .dawnBand, markers: mornings)
+            OrbitRing(time: "04:15", caption: "Bob Iger", captionIsName: true, accent: .dawnBand, markers: mornings)
                 .frame(width: 230, height: 230)
                 .opacity(visible ? 1 : 0)
                 .scaleEffect(visible ? 1 : 0.92)
@@ -47,7 +47,7 @@ struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Real wake times and bedtimes of \(tickerPeople.count) CEOs and founders, from interviews in Vogue, CNBC and 60 Minutes. Pick one and their alarm is set.")
+                Text("Wake times and bedtimes of \(tickerPeople.count) CEOs and founders, as they told Vogue, CNBC and 60 Minutes. Pick one and their alarm is set.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
@@ -69,9 +69,13 @@ struct WelcomeStep: View {
                 .padding(.horizontal, 24)
             Text(priceLine)
                 .font(.footnote)
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundStyle(.white.opacity(0.55))
                 .padding(.top, 10)
-                .padding(.bottom, 12)
+            Text("Not affiliated with or endorsed by anyone shown.")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.35))
+                .padding(.top, 4)
+                .padding(.bottom, 10)
         }
         .onAppear { visible = true }
     }
@@ -110,7 +114,16 @@ private struct WakeTicker: View {
             }
         }
         .frame(height: 48)
-        .mask(LinearGradient(colors: [.clear, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0), .init(color: .clear, location: 0.06),
+                    .init(color: .black, location: 0.3), .init(color: .black, location: 0.7),
+                    .init(color: .clear, location: 0.94), .init(color: .clear, location: 1),
+                ],
+                startPoint: .leading, endPoint: .trailing
+            )
+        )
         .accessibilityElement()
         .accessibilityLabel(people.prefix(3).map { "\($0.name) \($0.wakeTime)" }.joined(separator: ", "))
     }
@@ -193,7 +206,9 @@ private struct PersonOptionCard: View {
 struct PlanStep: View {
     let person: Person
     let answers: QuizAnswers
+    let people: [Person]
     let accent: AccentSignature
+    let onSwitch: (Person) -> Void
     let onContinue: () -> Void
 
     @State private var progress = 0
@@ -201,11 +216,29 @@ struct PlanStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var building: [String] {
-        [
+        var lines = [
             "Reading your answers",
             "Matching \(person.name)'s hours",
             "Working out your bedtime",
         ]
+        if let source = person.source { lines.append("Checking the source: \(source)") }
+        return lines
+    }
+
+    private var gained: Int? { Quiz.minutesEarlier(target: person, currentWake: answers.currentWake) }
+
+    private var suggestion: Person? {
+        guard gained == nil, answers.currentWake != "varies" else { return nil }
+        return Quiz.earlierSuggestion(currentWake: answers.currentWake, people: people, excluding: person.id)
+    }
+
+    /// Said before the hold, so the price never comes as a surprise.
+    private var nextLine: String {
+        if Store.shared.hasAccess { return "Next: your first alarm." }
+        if let plan = Store.shared.plans.first(where: { $0.trialDays != nil }), let days = plan.trialDays {
+            return "Next: \(days) days free, then \(plan.price)/\(plan.unit)."
+        }
+        return "Next: your free trial."
     }
 
     var body: some View {
@@ -220,10 +253,17 @@ struct PlanStep: View {
                 .scrollIndicators(.hidden)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
 
-                PrimaryButton(title: "See my plan", accent: accent, action: onContinue)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 16)
-                    .transition(.opacity)
+                VStack(spacing: 10) {
+                    Text(nextLine)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .accessibilityIdentifier("planNextLine")
+                    HoldButton(title: "Hold to commit to \(person.wakeTime)", accent: accent, action: onContinue)
+                        .accessibilityIdentifier("planCommit")
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .transition(.opacity)
             } else {
                 Spacer()
                 buildingView
@@ -231,7 +271,7 @@ struct PlanStep: View {
             }
         }
         .task {
-            let step: Duration = reduceMotion ? .milliseconds(250) : .milliseconds(650)
+            let step: Duration = reduceMotion ? .milliseconds(250) : .milliseconds(600)
             for i in 1...building.count {
                 try? await Task.sleep(for: step)
                 withAnimation(.easeOut(duration: 0.3)) { progress = i }
@@ -247,27 +287,33 @@ struct PlanStep: View {
                 .frame(width: 96, height: 96)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Array(building.enumerated()), id: \.offset) { i, line in
-                    HStack(spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
                         Image(systemName: progress > i ? "checkmark.circle.fill" : "circle.dotted")
                             .foregroundStyle(progress > i ? accent.glow : .white.opacity(0.3))
                             .contentTransition(.symbolEffect(.replace))
                         Text(line)
                             .font(.callout)
                             .foregroundStyle(.white.opacity(progress > i ? 0.9 : 0.45))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
+            .padding(.horizontal, 32)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Building your plan")
     }
 
     private var result: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            StepHeader(eyebrow: "YOUR PLAN", title: "Wake at \(person.wakeTime), like \(person.name).", subtitle: nil)
+        VStack(alignment: .leading, spacing: 20) {
+            StepHeader(
+                eyebrow: "YOUR PLAN",
+                styledTitle: Styled.sentence([.plain("Wake at "), .time(person.wakeTime), .plain(", like "), .name(person.name), .plain(".")], size: 32),
+                subtitle: nil
+            )
 
             HStack(spacing: 16) {
-                PersonAvatar(person: person, accent: accent, size: 58)
+                PersonAvatar(person: person, accent: accent, size: 54)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(person.name)
                         .font(.system(.title3, design: .serif).italic())
@@ -278,24 +324,46 @@ struct PlanStep: View {
                 }
                 Spacer()
             }
-            .padding(16)
+            .padding(14)
             .glassSurface(cornerRadius: 22)
 
             VStack(spacing: 0) {
-                PlanRow(symbol: "alarm", title: "Alarm", value: person.wakeTime, accent: accent)
+                PlanRow(symbol: "alarm", title: "Alarm, every day", value: person.wakeTime, accent: accent)
                 Divider().overlay(Color.white.opacity(0.08))
                 PlanRow(symbol: "moon.stars", title: "In bed by", value: person.sleepTime, accent: accent)
                 if let minutes = Quiz.sleepMinutes(for: person) {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "bed.double", title: "Sleep", value: Quiz.durationText(minutes: minutes), accent: accent)
                 }
-                if let earlier = Quiz.minutesEarlier(target: person, currentWake: answers.currentWake) {
+                if let gained {
                     Divider().overlay(Color.white.opacity(0.08))
-                    PlanRow(symbol: "sunrise", title: "Gained each morning", value: "+\(Quiz.durationText(minutes: earlier))", accent: accent)
+                    PlanRow(symbol: "sunrise", title: "Gained each morning", value: "+\(Quiz.durationText(minutes: gained))", accent: accent)
+                }
+                if let goals = Quiz.goalsLine(answers.goals) {
+                    Divider().overlay(Color.white.opacity(0.08))
+                    PlanRow(symbol: "sparkles", title: "Your extra time", value: goals, accent: accent, valueIsTime: false)
                 }
             }
             .padding(.horizontal, 16)
             .glassSurface(cornerRadius: 22)
+
+            if let suggestion {
+                Button { onSwitch(suggestion) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sunrise.fill").foregroundStyle(accent.glow)
+                        Styled.sentence([.plain("Want more morning? "), .name(suggestion.name), .plain(" wakes at "), .time(suggestion.wakeTime), .plain(".")], size: 16)
+                            .font(.callout)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 4)
+                        Image(systemName: "arrow.right").foregroundStyle(.white.opacity(0.5))
+                    }
+                    .padding(14)
+                    .glassSurface(cornerRadius: 18)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityIdentifier("planSuggestion")
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Eyebrow(text: "THEIR FIRST HOUR", size: 10)
@@ -306,7 +374,7 @@ struct PlanStep: View {
                 if let source = person.source {
                     Text("Source: \(source)")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(.white.opacity(0.45))
                 }
             }
 
@@ -327,6 +395,7 @@ private struct PlanRow: View {
     let title: String
     let value: String
     let accent: AccentSignature
+    var valueIsTime = true
 
     var body: some View {
         HStack {
@@ -336,10 +405,12 @@ private struct PlanRow: View {
             Text(title)
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.7))
-            Spacer()
+            Spacer(minLength: 10)
             Text(value)
-                .font(.system(.title3, design: .rounded).weight(.medium).monospacedDigit())
+                .font(valueIsTime ? .system(.title3, design: .rounded).weight(.medium).monospacedDigit() : .callout.weight(.medium))
                 .foregroundStyle(.white)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
         }
         .padding(.vertical, 13)
         .accessibilityElement(children: .combine)
@@ -370,7 +441,7 @@ private struct ProgressRing: View {
 // MARK: - First alarm
 
 /// After unlocking: the alarm permission, asked at the moment it means
-/// something, then their person's alarm, set for tomorrow.
+/// something, then their person's alarm, every day from tomorrow.
 struct FirstAlarmStep: View {
     let person: Person
     let accent: AccentSignature
@@ -378,21 +449,37 @@ struct FirstAlarmStep: View {
 
     @State private var state: Phase = .ask
     @State private var remindTrial = true
+    @State private var repeatsDaily = true
+    @State private var nudge = false
     private let hasTrial = Store.shared.activeTrialProductID != nil
 
     enum Phase: Equatable { case ask, working, set(String), denied, failed }
+
+    private var trialPlan: PaywallPlan? { Store.shared.plans.first { $0.trialDays != nil } }
+
+    /// "Free until Thursday. We remind you Tuesday."
+    private var trialLine: String? {
+        guard hasTrial else { return nil }
+        let days = trialPlan?.trialDays ?? 3
+        let now = Date()
+        let end = now.addingTimeInterval(TimeInterval(days) * 86_400).formatted(.dateTime.weekday(.wide))
+        guard remindTrial, let remind = TrialReminder.fireDate(trialDays: days, from: now) else {
+            return "Free until \(end)."
+        }
+        return "Free until \(end). We remind you \(remind.formatted(.dateTime.weekday(.wide)))."
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
             OrbitRing(time: person.wakeTime, caption: "TOMORROW", accent: accent)
-                .frame(width: 210, height: 210)
+                .frame(width: 190, height: 190)
                 .accessibilityHidden(true)
-            Spacer(minLength: 20)
+            Spacer(minLength: 18)
 
             VStack(spacing: 12) {
                 Eyebrow(text: headerEyebrow)
-                Text(title)
+                title
                     .scaledFont(30, relativeTo: .largeTitle, design: .serif)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
@@ -403,21 +490,40 @@ struct FirstAlarmStep: View {
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if let trialLine, state == .ask || state == .working {
+                    Text(trialLine)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(accent.glow)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("firstAlarmTrialLine")
+                }
             }
             .padding(.horizontal, 28)
 
-            if hasTrial, state == .ask {
-                Toggle(isOn: $remindTrial) {
-                    Text("Remind me before my trial ends")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
+            if state == .ask || state == .working {
+                VStack(spacing: 0) {
+                    SettingToggle(title: "Repeat every day", isOn: $repeatsDaily, accent: accent, id: "firstAlarmRepeat")
+                    if hasTrial {
+                        Divider().overlay(Color.white.opacity(0.08))
+                        SettingToggle(title: "Remind me before my trial ends", isOn: $remindTrial, accent: accent, id: "firstAlarmReminder")
+                    }
                 }
-                .tint(accent.primary)
                 .padding(.horizontal, 18)
-                .padding(.vertical, 12)
                 .glassSurface(cornerRadius: 18)
                 .padding(.horizontal, 24)
-                .padding(.top, 22)
+                .padding(.top, 20)
+            } else if case .set = state, let time = BedtimeNudge.nudgeText(for: person) {
+                SettingToggle(title: "Bedtime nudge at \(time)", isOn: $nudge, accent: accent, id: "firstAlarmNudge")
+                    .padding(.horizontal, 18)
+                    .glassSurface(cornerRadius: 18)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 20)
+                    .onChange(of: nudge) { _, on in
+                        Task {
+                            if on { nudge = await BedtimeNudge.schedule(for: person) } else { BedtimeNudge.cancel() }
+                            Analytics.track(.bedtimeNudge, ["on": nudge])
+                        }
+                    }
             }
 
             Spacer(minLength: 24)
@@ -448,23 +554,27 @@ struct FirstAlarmStep: View {
     }
 
     private var headerEyebrow: String {
-        if case .set = state { return "ALARM ON" }
-        return "LAST STEP"
+        switch state {
+        case .set: return "ALARM ON"
+        case .ask, .working: return hasTrial ? "TRIAL STARTED" : "PRO UNLOCKED"
+        default: return "ALMOST THERE"
+        }
     }
 
-    private var title: String {
+    private var title: Text {
         switch state {
-        case .ask, .working: "Let \(person.name)'s morning ring."
-        case .set(let time): "Alarm set for \(time)."
-        case .denied: "Alarms are off for now."
-        case .failed: "That didn't work."
+        case .ask, .working: Styled.sentence([.plain("Let "), .name(person.name), .plain("'s morning ring.")], size: 30)
+        case .set(let time):
+            Styled.sentence([.plain("Alarm set for "), .time(time), .plain(repeatsDaily ? ", every day." : ".")], size: 30)
+        case .denied: Text("Alarms are off for now.")
+        case .failed: Text("That didn't work.")
         }
     }
 
     private var subtitle: String {
         switch state {
         case .ask, .working: "iOS asks once to allow alarms. Like Clock, they ring through silent mode and Focus."
-        case .set: "In bed by \(person.sleepTime) to make it easy. Change it any time from their page."
+        case .set: "In bed by \(Bedtime.spoken(person.sleepTime)) to make it easy. Change it any time from their page."
         case .denied: "Turn on alarms in Settings when you are ready. You can set it from their page."
         case .failed: "You can set it from their page in the list."
         }
@@ -472,6 +582,7 @@ struct FirstAlarmStep: View {
 
     private func setAlarm() async {
         state = .working
+        UserDefaults.standard.set(repeatsDaily, forKey: DefaultsKey.repeatsDaily)
         let auth = await AlarmService.shared.requestAuthorization()
         Analytics.track(.alarmPermission, ["result": "\(auth)", "where": "onboarding"])
         guard auth == .authorized else {
@@ -481,9 +592,10 @@ struct FirstAlarmStep: View {
         }
         do {
             let wake = person.resolvedWake()
-            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: wake, repeatsDaily: false)
-            AlarmLedger.recordScheduled(person: person, wake: wake, repeats: false)
-            Analytics.track(.alarmSet, ["person": person.id, "repeats": false, "where": "onboarding"])
+            let daily = repeatsDaily
+            try await AlarmService.shared.scheduleWakeAlarm(for: person, at: wake, repeatsDaily: daily)
+            AlarmLedger.recordScheduled(person: person, wake: wake, repeats: daily)
+            Analytics.track(.alarmSet, ["person": person.id, "repeats": daily, "where": "onboarding"])
             state = .set(wake.display)
         } catch {
             state = .failed
@@ -493,10 +605,27 @@ struct FirstAlarmStep: View {
 
     private func scheduleReminderIfWanted() async {
         guard hasTrial, remindTrial else { return }
-        let plan = Store.shared.plans.first { $0.trialDays != nil }
         await TrialReminder.schedule(
-            trialDays: plan?.trialDays ?? 3,
-            price: plan.map { "\($0.price)/\($0.unit)" }
+            trialDays: trialPlan?.trialDays ?? 3,
+            price: trialPlan.map { "\($0.price)/\($0.unit)" }
         )
+    }
+}
+
+private struct SettingToggle: View {
+    let title: String
+    @Binding var isOn: Bool
+    let accent: AccentSignature
+    let id: String
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.85))
+        }
+        .tint(accent.primary)
+        .accessibilityIdentifier(id)
+        .padding(.vertical, 11)
     }
 }

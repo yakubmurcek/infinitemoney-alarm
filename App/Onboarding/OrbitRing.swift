@@ -5,6 +5,8 @@ import SwiftUI
 struct OrbitRing: View {
     let time: String
     let caption: String
+    /// A person's name: italic serif instead of the tracked caps eyebrow.
+    var captionIsName = false
     let accent: AccentSignature
     /// Day fractions drawn as faint stars on the ring.
     var markers: [Double] = []
@@ -59,7 +61,13 @@ struct OrbitRing: View {
                         .position(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
 
                     VStack(spacing: 6) {
-                        Eyebrow(text: caption, size: 10, tracking: 3.0, opacity: 0.6)
+                        if captionIsName {
+                            Text(caption)
+                                .font(.system(.footnote, design: .serif).italic())
+                                .foregroundStyle(.white.opacity(0.65))
+                        } else {
+                            Eyebrow(text: caption, size: 10, tracking: 3.0, opacity: 0.6)
+                        }
                         Text(time)
                             .font(.system(size: 46, weight: .ultraLight, design: .rounded).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.95))

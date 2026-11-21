@@ -61,7 +61,7 @@ struct PeopleListView: View {
                                 Eyebrow(text: "YOUR MATCH", size: 10)
                                     .padding(.leading, 4)
                                 NavigationLink(value: match) {
-                                    PersonCard(person: match, now: now, alarm: alarms[AlarmService.alarmID(for: match)])
+                                    PersonCard(person: match, now: now, alarm: alarms[AlarmService.alarmID(for: match)], showsCountdown: true)
                                 }
                                 .buttonStyle(PressStyle())
                                 .accessibilityIdentifier("matchCard")
@@ -116,11 +116,6 @@ struct PeopleListView: View {
                     .scrollIndicators(.hidden)
                 }
             }
-            .overlay(alignment: .topTrailing) {
-                AccountMenu()
-                    .padding(.trailing, 16)
-                    .padding(.top, 6)
-            }
             .sheet(isPresented: $showPaywall) {
                 PaywallView(
                     context: .list(person: match),
@@ -165,7 +160,14 @@ private struct Header: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "WAKE LIKE")
+            // The menu scrolls away with the title; pinned, it floated over
+            // the cards.
+            HStack {
+                Eyebrow(text: "WAKE LIKE")
+                Spacer()
+                AccountMenu()
+            }
+            .padding(.top, -14)
 
             Text("the ones who\nbuilt the future")
                 .scaledFont(42, relativeTo: .largeTitle, design: .serif)
@@ -238,6 +240,8 @@ struct PersonCard: View {
     var now: Date = Date()
     /// This person's scheduled alarm, if any.
     var alarm: AlarmSnapshot? = nil
+    /// "Rings in 7h 2m · Every day" under the name, for the match card.
+    var showsCountdown = false
 
     private var wake: ResolvedWake { person.resolvedWake(now: now) }
     private var accent: AccentSignature { personAccent(for: person, now: now) }
@@ -269,9 +273,10 @@ struct PersonCard: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .truncationMode(.tail)
-                    Text(person.role)
+                    Text(subtitle)
                         .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.55))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(showsCountdown && alarm != nil ? 0.8 : 0.55))
                         .lineLimit(1)
                 }
                 .layoutPriority(1)
@@ -319,6 +324,11 @@ struct PersonCard: View {
                 .strokeBorder(accent.primary.opacity(alarm == nil ? 0.0 : 0.65), lineWidth: 1)
         )
         .shadow(color: alarm == nil ? .clear : accent.glow.opacity(0.35), radius: 18)
+    }
+
+    private var subtitle: String {
+        guard showsCountdown, let alarm, let countdown = alarm.countdownText(now: now) else { return person.role }
+        return alarm.repeats ? "\(countdown) · Every day" : countdown
     }
 
     /// The alarm's own time when it isn't the one shown on the card. Next to
@@ -524,7 +534,7 @@ private struct AccountMenu: View {
             } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
             Button {
                 Task { await manageSubscriptions() }
-            } label: { Label("Manage subscription", systemImage: "creditcard") }
+            } label: { Label("Subscription", systemImage: "creditcard") }
             Button {
                 openURL(URL(string: "https://apps.apple.com/app/id6817108927?action=write-review")!)
             } label: { Label("Rate Sleep Like CEO", systemImage: "star") }

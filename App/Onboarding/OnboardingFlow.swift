@@ -96,7 +96,8 @@ struct OnboardingFlow: View {
             .accessibilityLabel("Back")
 
             QuizProgress(
-                fraction: Double((Self.quizSteps.firstIndex(of: step) ?? 0) + 1) / Double(Self.quizSteps.count),
+                // One more than the steps shown: the plan isn't the end.
+                fraction: Double((Self.quizSteps.firstIndex(of: step) ?? 0) + 1) / Double(Self.quizSteps.count + 1),
                 accent: accent
             )
             .accessibilityElement()
@@ -156,7 +157,10 @@ struct OnboardingFlow: View {
             }
         case .plan:
             if let match {
-                PlanStep(person: match, answers: answers, accent: accent) {
+                PlanStep(person: match, answers: answers, people: people, accent: accent, onSwitch: { picked in
+                    answers.targetPersonID = picked.id
+                    Analytics.track(.onboardingAnswer, ["question": "target_switch", "answer": picked.id])
+                }) {
                     // Someone who already has access (a 1.0 download or an
                     // active subscription after a reinstall) never sees a
                     // price they don't owe.
@@ -193,6 +197,10 @@ struct OnboardingFlow: View {
             "match": match?.id ?? "",
         ])
         if let match { UserDefaults.standard.set(match.id, forKey: DefaultsKey.matchedPersonID) }
+        // The onboarding alarm repeats daily; the next ones default to that too.
+        if UserDefaults.standard.object(forKey: DefaultsKey.repeatsDaily) == nil {
+            UserDefaults.standard.set(true, forKey: DefaultsKey.repeatsDaily)
+        }
         withAnimation(.easeInOut(duration: 0.6)) { hasOnboarded = true }
     }
 }
@@ -222,13 +230,25 @@ private struct QuizProgress: View {
 
 struct StepHeader: View {
     let eyebrow: String
-    let title: String
+    let title: Text
     let subtitle: String?
+
+    init(eyebrow: String, title: String, subtitle: String?) {
+        self.eyebrow = eyebrow
+        self.title = Text(title)
+        self.subtitle = subtitle
+    }
+
+    init(eyebrow: String, styledTitle: Text, subtitle: String?) {
+        self.eyebrow = eyebrow
+        self.title = styledTitle
+        self.subtitle = subtitle
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: eyebrow)
-            Text(title)
+            title
                 .scaledFont(32, relativeTo: .largeTitle, design: .serif)
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -265,6 +285,61 @@ struct PrimaryButton: View {
     }
 }
 
+/// "Hold to commit": the capsule fills while pressed and fires after a
+/// second. A small, deliberate yes before the price (research: Wayk,
+/// RiseGuide). VoiceOver activates it directly.
+struct HoldButton: View {
+    let title: String
+    let accent: AccentSignature
+    var duration: Double = 1.0
+    let action: () -> Void
+
+    @State private var progress: CGFloat = 0
+    @State private var fired = false
+
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(Color.nebulaVoid)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
+            .background {
+                ZStack(alignment: .leading) {
+                    LitCapsuleFill(accent: accent).opacity(0.5)
+                    GeometryReader { geo in
+                        LitCapsuleFill(accent: accent)
+                            .frame(width: max(geo.size.height, geo.size.width * progress))
+                            .opacity(progress > 0 ? 1 : 0)
+                    }
+                }
+            }
+            .clipShape(Capsule(style: .continuous))
+            .shadow(color: accent.glow.opacity(0.25 + 0.4 * progress), radius: 24, x: 0, y: 10)
+            .scaleEffect(1 - 0.02 * progress)
+            .contentShape(Capsule(style: .continuous))
+            .onLongPressGesture(minimumDuration: duration, maximumDistance: 40) {
+                fire()
+            } onPressingChanged: { pressing in
+                guard !fired else { return }
+                withAnimation(pressing ? .linear(duration: duration) : .easeOut(duration: 0.25)) {
+                    progress = pressing ? 1 : 0
+                }
+            }
+            .sensoryFeedback(.success, trigger: fired)
+            .accessibilityElement()
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { fire() }
+    }
+
+    private func fire() {
+        guard !fired else { return }
+        fired = true
+        progress = 1
+        action()
+    }
+}
+
 struct OptionCard: View {
     let option: Quiz.Option
     let selected: Bool
@@ -283,7 +358,7 @@ struct OptionCard: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(option.title)
-                        .font(.body.weight(.medium))
+                        .font(option.isTime ? .system(.body, design: .rounded).weight(.medium) : .body.weight(.medium))
                         .foregroundStyle(.white)
                     if let detail = option.detail {
                         Text(detail)

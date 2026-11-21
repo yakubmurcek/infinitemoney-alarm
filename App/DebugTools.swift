@@ -36,16 +36,19 @@ enum DebugTools {
     }
 
     static func auditText() -> String {
+        // Real AlarmKit alarms, plus the in-memory ones of a -StubAlarms run.
         guard let alarms = try? AlarmManager.shared.alarms else { return "ALARMS: error" }
-        if alarms.isEmpty { return "ALARMS: 0" }
-        let lines = alarms.map { alarm -> String in
+        let stubbed = Array(AlarmOperations.stubStore.values)
+        if alarms.isEmpty && stubbed.isEmpty { return "ALARMS: 0" }
+        var lines = alarms.map { alarm -> String in
             var when = "?"
             if case .relative(let r)? = alarm.schedule {
                 when = String(format: "%02d:%02d", r.time.hour, r.time.minute)
             }
             return "\(alarm.id.uuidString.prefix(8)) \(when) \(String(describing: alarm.state))"
         }
-        return "ALARMS: \(alarms.count) " + lines.joined(separator: " | ")
+        lines += stubbed.map { "\($0.id.uuidString.prefix(8)) \(String(format: "%02d:%02d", $0.hour ?? 0, $0.minute ?? 0)) stub" }
+        return "ALARMS: \(alarms.count + stubbed.count) REAL: \(alarms.count) " + lines.joined(separator: " | ")
     }
 }
 

@@ -57,18 +57,15 @@ struct PaywallView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 22) {
+                    VStack(spacing: 18) {
                         header
-                        if let selected, selected.trialDays != nil {
-                            TrialTimeline(plan: selected, accent: accent)
-                        } else {
-                            benefits
-                        }
+                        benefits
+                        PlanTimeline(plan: selected, accent: accent)
                         planPicker
                     }
                     .padding(.horizontal, 22)
-                    .padding(.top, 56)
-                    .padding(.bottom, 20)
+                    .padding(.top, 50)
+                    .padding(.bottom, 14)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -77,7 +74,23 @@ struct PaywallView: View {
             }
 
             topBar
+
+            if let message {
+                Text(message)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 11)
+                    .background(Capsule(style: .continuous).fill(Color.nebulaCoal.opacity(0.92)))
+                    .glassSurface(cornerRadius: 22, materialOpacity: 0.6, borderOpacity: 0.12)
+                    .padding(.horizontal, 30)
+                    .padding(.top, 60)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .accessibilityIdentifier("paywallMessage")
+            }
         }
+        .animation(.easeOut(duration: 0.3), value: message)
         .background {
             ZStack {
                 NebulaBackground()
@@ -90,9 +103,16 @@ struct PaywallView: View {
             if store.loadState != .loaded { await store.loadProducts() }
         }
         .task {
-            // Its own timer: a slow product load must not hide the way out.
-            try? await Task.sleep(for: .seconds(2.5))
+            // Opened on purpose (a locked alarm, the banner): the way out is
+            // there at once. In onboarding it waits a moment, on its own
+            // timer so a slow product load can't hide it.
+            if isOnboarding { try? await Task.sleep(for: .seconds(2.5)) }
             withAnimation(.easeOut(duration: 0.4)) { showClose = true }
+        }
+        .task(id: message) {
+            guard message != nil else { return }
+            try? await Task.sleep(for: .seconds(4))
+            message = nil
         }
         .onChange(of: store.hasAccess, initial: true) { _, unlocked in
             if unlocked, !didUnlock { didUnlock = true; onUnlocked() }
@@ -127,16 +147,16 @@ struct PaywallView: View {
                 .accessibilityIdentifier("paywallRestoreTop")
         }
         .padding(.horizontal, 18)
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     private var header: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             if let person = context.person {
-                PersonAvatar(person: person, accent: accent, size: 64)
+                PersonAvatar(person: person, accent: accent, size: 52)
             }
-            Text(headline)
-                .scaledFont(30, relativeTo: .largeTitle, design: .serif)
+            headline
+                .scaledFont(26, relativeTo: .title, design: .serif)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -144,17 +164,17 @@ struct PaywallView: View {
                 .accessibilityIdentifier("paywallHeadline")
             Text(subheadline)
                 .font(.callout)
-                .foregroundStyle(.white.opacity(0.65))
+                .foregroundStyle(.white.opacity(0.68))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var headline: String {
+    private var headline: Text {
         if let person = context.person {
-            return "Wake at \(person.wakeTime) like \(person.name)."
+            return Styled.wakeLike(time: person.wakeTime, name: person.name, size: 26)
         }
-        return "Wake up like the people you admire."
+        return Text("Wake up like the people you admire.")
     }
 
     private var subheadline: String {
@@ -164,15 +184,15 @@ struct PaywallView: View {
         return "Every routine, every alarm, every bedtime."
     }
 
+    /// What Pro is, on every plan: App Review looks for it (3.1.2).
     private var benefits: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            BenefitRow(symbol: "alarm.fill", text: "Real alarms at their exact minute, through silent mode", accent: accent)
+        VStack(alignment: .leading, spacing: 9) {
+            BenefitRow(symbol: "alarm.fill", text: "Alarms at their exact minute, through silent mode", accent: accent)
             BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, so the early start works", accent: accent)
             BenefitRow(symbol: "person.2.fill", text: "Every person on the list, and new ones as they're added", accent: accent)
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassSurface(cornerRadius: 22)
+        .padding(.horizontal, 6)
     }
 
     @ViewBuilder
@@ -192,7 +212,7 @@ struct PaywallView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 120)
         } else {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ForEach(plans) { plan in
                     PlanCard(plan: plan, selected: plan.id == selected?.id, accent: accent) {
                         selectedID = plan.id
@@ -204,13 +224,13 @@ struct PaywallView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 10) {
-            if let message {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.75))
+        VStack(spacing: 8) {
+            if let selected {
+                Text(selected.termsLine)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.82))
                     .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("paywallMessage")
+                    .accessibilityIdentifier("paywallTerms")
             }
             Button {
                 Task { await buy() }
@@ -222,7 +242,7 @@ struct PaywallView: View {
                     if busy { ProgressView().tint(.white) }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+                .padding(.vertical, 17)
                 .litCapsule(accent)
             }
             .buttonStyle(PressStyle(scale: 0.98))
@@ -230,12 +250,11 @@ struct PaywallView: View {
             .accessibilityIdentifier("paywallBuy")
 
             if let selected {
-                Text(selected.termsLine)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
+                Text(selected.renewalLine)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.5))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("paywallTerms")
             }
 
             HStack(spacing: 18) {
@@ -245,11 +264,16 @@ struct PaywallView: View {
                     .accessibilityIdentifier("paywallRestore")
             }
             .font(.caption.weight(.medium))
-            .foregroundStyle(.white.opacity(0.5))
+            .foregroundStyle(.white.opacity(0.55))
+
+            Text("Cartoon portraits. Times from public interviews. Not affiliated with anyone shown.")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.38))
+                .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 22)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.top, 10)
+        .padding(.bottom, 4)
         .background(
             LinearGradient(colors: [.clear, Color.nebulaVoid.opacity(0.85)], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
@@ -322,68 +346,84 @@ private struct BenefitRow: View {
                 .foregroundStyle(accent.glow)
                 .frame(width: 22)
             Text(text)
-                .font(.callout)
+                .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// Today, the reminder, the first charge: what a free trial actually does.
-private struct TrialTimeline: View {
-    let plan: PaywallPlan
+/// Today, the reminder, the first charge, by weekday: what a free trial
+/// actually does. The monthly plan gets the same three steps without a trial.
+private struct PlanTimeline: View {
+    let plan: PaywallPlan?
     let accent: AccentSignature
 
-    var body: some View {
-        let days = plan.trialDays ?? 7
-        VStack(alignment: .leading, spacing: 0) {
-            TimelineRow(symbol: "lock.open.fill", title: "Today", detail: "Every routine and alarm unlocked.", accent: accent, isLast: false)
-            TimelineRow(symbol: "bell.fill", title: "Day \(TrialReminder.reminderDay(trialDays: days))", detail: "We remind you before the trial ends, if notifications are on.", accent: accent, isLast: false)
-            TimelineRow(symbol: "star.fill", title: "Day \(days)", detail: "You're charged \(plan.price) for a \(plan.unit). Cancel before and pay nothing.", accent: accent, isLast: true)
+    private struct Step: Identifiable {
+        let id: Int
+        let symbol: String
+        let title: String
+        let detail: String
+    }
+
+    private var steps: [Step] {
+        guard let plan else { return [] }
+        if let days = plan.trialDays {
+            let now = Date()
+            let remind = TrialReminder.fireDate(trialDays: days, from: now) ?? now
+            let end = now.addingTimeInterval(TimeInterval(days) * 86_400)
+            return [
+                Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Everything unlocked, $0"),
+                Step(id: 1, symbol: "bell.fill", title: remind.formatted(.dateTime.weekday(.wide)), detail: "We remind you"),
+                Step(id: 2, symbol: "star.fill", title: end.formatted(.dateTime.weekday(.wide)), detail: "\(plan.price)/\(plan.unit) starts"),
+            ]
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        return [
+            Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Everything unlocked"),
+            Step(id: 1, symbol: "arrow.clockwise", title: "Every month", detail: "\(plan.price), renews"),
+            Step(id: 2, symbol: "xmark", title: "Anytime", detail: "Cancel in Settings"),
+        ]
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(steps) { step in
+                VStack(spacing: 6) {
+                    ZStack {
+                        Circle().fill(Color.nebulaVoid)
+                        Circle().fill(accent.primary.opacity(0.25))
+                        Image(systemName: step.symbol)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(accent.glow)
+                    }
+                    .frame(width: 30, height: 30)
+                    Text(step.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Text(step.detail)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.62))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .background(alignment: .top) {
+            Rectangle()
+                .fill(accent.primary.opacity(0.35))
+                .frame(height: 2)
+                .padding(.horizontal, 60)
+                .padding(.top, 14)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity)
         .glassSurface(cornerRadius: 22)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct TimelineRow: View {
-    let symbol: String
-    let title: String
-    let detail: String
-    let accent: AccentSignature
-    let isLast: Bool
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                Circle().fill(accent.primary.opacity(0.22))
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(accent.glow)
-            }
-            .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.62))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.bottom, isLast ? 0 : 16)
-        }
-        .background(alignment: .topLeading) {
-            if !isLast {
-                Rectangle()
-                    .fill(accent.primary.opacity(0.35))
-                    .frame(width: 2)
-                    .padding(.top, 34)
-                    .offset(x: 15)
-            }
-        }
+        .accessibilityIdentifier("paywallTimeline")
     }
 }
 
@@ -428,7 +468,7 @@ private struct PlanCard: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 15)
+            .padding(.vertical, 12)
             .glassSurface(cornerRadius: 20, materialOpacity: selected ? 0.7 : 0.4, borderOpacity: selected ? 0 : 0.08)
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)

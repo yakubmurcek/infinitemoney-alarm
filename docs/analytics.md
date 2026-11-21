@@ -36,6 +36,7 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
 | `alarm_rang` | `person`, `minutes_ago` | at the next launch after a ring time passed (AlarmKit doesn't tell the app; inferred from the alarms the app set) |
 | `woke_on_time` | `person`, `count` | app opened within an hour after a ring |
 | `rating_prompt_shown` | | after the 2nd on-time morning |
+| `bedtime_nudge` | `on` | the optional nightly bedtime reminder switched on or off |
 
 **The funnel to watch:** `onboarding_step_viewed` by `index` (drop per screen) → `paywall_shown` →
 `purchase_completed` → `alarm_set` → `woke_on_time` → `returned` day 2 / 7. Trial to paid comes from App Store

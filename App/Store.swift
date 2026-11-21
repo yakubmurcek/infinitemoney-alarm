@@ -95,7 +95,7 @@ final class Store {
         guard let annual, let monthly, monthly.price > 0 else { return nil }
         let yearOfMonthly = monthly.price * 12
         let saving = (yearOfMonthly - annual.price) / yearOfMonthly * 100
-        let rounded = NSDecimalNumber(decimal: saving).intValue
+        let rounded = Int((NSDecimalNumber(decimal: saving).doubleValue).rounded())
         return rounded >= 10 ? "SAVE \(rounded)%" : nil
     }
 

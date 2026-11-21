@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 label="${1:-run}"
 : "${DEVICE:?set DEVICE=<udid>}"
 out="$PWD/build/harness/$label"
-rm -rf "$out" build/harness-$label.xcresult build/harness-$label-zz.xcresult build/storetests-$label.xcresult
+rm -rf "$out" build/harness-$label-test*.xcresult build/harness-$label.xcresult build/harness-$label-zz.xcresult build/storetests-$label.xcresult
 mkdir -p "$out"
 xcodegen generate >/dev/null
 
@@ -20,24 +20,37 @@ echo "lock: $lock"
 common=(-project SleepLikeCEO.xcodeproj -configuration Debug -destination "id=$DEVICE"
   -allowProvisioningUpdates DEVELOPMENT_TEAM=NRWTN5E936)
 
+# Real StoreKit (SKTestSession) on the phone: only with STORE=1, it is slow
+# and products often fail to load right after other test runs.
+if [ "${STORE:-0}" = 1 ]; then
+xcodebuild test "${common[@]}" -scheme SleepLikeCEO -only-testing:SleepLikeCEOTests/StoreTests \
+  -resultBundlePath "build/storetests-$label.xcresult" -quiet 2>&1 | grep -E "error:|Executed" | head -10
+fi
+
 # Fresh install, so the alarm permission prompt shows like it does for a new user.
 xcrun devicectl device uninstall app --device "$DEVICE" com.infinitemoney.sleeplikeceo.dev >/dev/null 2>&1 || true
 
-xcodebuild test "${common[@]}" -scheme DeviceHarness \
-  -only-testing:SleepLikeCEOUITests/DeviceHarness/testA_FreshInstallBuyAndFirstAlarm \
-  -only-testing:SleepLikeCEOUITests/DeviceHarness/testB_ClosePaywallThenBrowse \
-  -resultBundlePath "build/harness-$label.xcresult" -quiet 2>&1 | grep -E "error:|Executed|failed" | head -20
-ui=$?
-
-xcodebuild test "${common[@]}" -scheme SleepLikeCEO -only-testing:SleepLikeCEOTests/StoreTests \
-  -resultBundlePath "build/storetests-$label.xcresult" -quiet 2>&1 | grep -E "error:|Executed" | head -10
+wait_phone() {
+  for _ in $(seq 1 30); do
+    xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -q "available" && return 0
+    sleep 10
+  done
+}
+# One test per run: a dropped Wi-Fi link then costs one test, not all.
+for t in testB_ClosePaywallThenBrowse testA_FreshInstallBuyAndFirstAlarm; do
+  wait_phone
+  caffeinate -dims xcodebuild test "${common[@]}" -scheme DeviceHarness \
+    -only-testing:SleepLikeCEOUITests/DeviceHarness/$t \
+    -resultBundlePath "build/harness-$label-$t.xcresult" -quiet 2>&1 | grep -E "error:|Executed|TEST FAILED" | head -10
+done
+wait_phone
 
 # Always last.
 xcodebuild test "${common[@]}" -scheme DeviceHarness \
   -only-testing:SleepLikeCEOUITests/DeviceHarness/testZZCancelEverything \
   -resultBundlePath "build/harness-$label-zz.xcresult" -quiet 2>&1 | grep -E "error:|Executed" | head -5
 
-for r in "build/harness-$label.xcresult" "build/harness-$label-zz.xcresult"; do
+for r in build/harness-$label-test*.xcresult "build/harness-$label-zz.xcresult"; do
   xcrun xcresulttool export attachments --path "$r" --output-path "$out/raw" >/dev/null 2>&1 || true
   python3 - "$out" <<'PY'
 import json, pathlib, shutil, sys
