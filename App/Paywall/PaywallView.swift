@@ -57,14 +57,14 @@ struct PaywallView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 18) {
+                    VStack(spacing: 14) {
                         header
                         benefits
                         PlanTimeline(plan: selected, accent: accent)
                         planPicker
                     }
                     .padding(.horizontal, 22)
-                    .padding(.top, 50)
+                    .padding(.top, 44)
                     .padding(.bottom, 14)
                 }
                 .scrollIndicators(.hidden)
@@ -153,7 +153,7 @@ struct PaywallView: View {
     private var header: some View {
         VStack(spacing: 10) {
             if let person = context.person {
-                PersonAvatar(person: person, accent: accent, size: 52)
+                PersonAvatar(person: person, accent: accent, size: 44)
             }
             headline
                 .scaledFont(26, relativeTo: .title, design: .serif)
@@ -186,10 +186,10 @@ struct PaywallView: View {
 
     /// What Pro is, on every plan: App Review looks for it (3.1.2).
     private var benefits: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            BenefitRow(symbol: "alarm.fill", text: "Alarms at their exact minute, through silent mode", accent: accent)
-            BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, so the early start works", accent: accent)
-            BenefitRow(symbol: "person.2.fill", text: "Every person on the list, and new ones as they're added", accent: accent)
+        VStack(alignment: .leading, spacing: 7) {
+            BenefitRow(symbol: "alarm.fill", text: "Alarms at their exact minute, even on silent", accent: accent)
+            BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, so mornings work", accent: accent)
+            BenefitRow(symbol: "person.2.fill", text: "Everyone on the list, plus new people", accent: accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 6)
@@ -266,7 +266,7 @@ struct PaywallView: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(.white.opacity(0.55))
 
-            Text("Cartoon portraits. Times from public interviews. Not affiliated with anyone shown.")
+            Text("Cartoon portraits. Not affiliated with anyone shown.")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.38))
                 .multilineTextAlignment(.center)
@@ -373,7 +373,7 @@ private struct PlanTimeline: View {
             let remind = TrialReminder.fireDate(trialDays: days, from: now) ?? now
             let end = now.addingTimeInterval(TimeInterval(days) * 86_400)
             return [
-                Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Everything unlocked, $0"),
+                Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Full access, $0"),
                 Step(id: 1, symbol: "bell.fill", title: remind.formatted(.dateTime.weekday(.wide)), detail: "We remind you"),
                 Step(id: 2, symbol: "star.fill", title: end.formatted(.dateTime.weekday(.wide)), detail: "\(plan.price)/\(plan.unit) starts"),
             ]

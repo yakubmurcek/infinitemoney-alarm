@@ -328,7 +328,7 @@ struct PersonCard: View {
 
     private var subtitle: String {
         guard showsCountdown, let alarm, let countdown = alarm.countdownText(now: now) else { return person.role }
-        return alarm.repeats ? "\(countdown) · Every day" : countdown
+        return countdown
     }
 
     /// The alarm's own time when it isn't the one shown on the card. Next to

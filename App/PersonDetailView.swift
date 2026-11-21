@@ -474,7 +474,7 @@ private struct Hero: View {
             // Only a real portrait earns a spot here; the monogram would
             // repeat the name right under it.
             if person.avatarImage != nil {
-                PersonAvatar(person: person, accent: accent, size: 68)
+                PersonAvatar(person: person, accent: accent, size: 58)
                     .shadow(color: accent.glow.opacity(0.45), radius: 18)
                     .padding(.bottom, 6)
             }
@@ -498,7 +498,7 @@ private struct Hero: View {
                 trim: ringTrim,
                 showsSummary: !typeSize.isAccessibilitySize
             )
-            .frame(width: 224, height: 224)
+            .frame(width: 204, height: 204)
             .padding(.top, 4)
             .visualEffect { content, geo in
                 let minY = geo.frame(in: .scrollView).minY
@@ -737,7 +737,7 @@ private struct MorningNotes: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(text)
-                .scaledFont(18, relativeTo: .title3, design: .serif)
+                .scaledFont(17, relativeTo: .title3, design: .serif)
                 .foregroundStyle(.white.opacity(0.92))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
