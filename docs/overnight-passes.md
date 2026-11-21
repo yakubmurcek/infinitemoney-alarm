@@ -69,3 +69,16 @@ Screens: `docs/img/v11/pass1/`.
 | 25 | SAVE 74% for 74.98% | minor | Rounded: SAVE 75% |
 
 Not done as asked: #1 "Weekdays" chip (the alarm model is daily or once; weekdays would touch every alarm screen, left for later).
+
+## Pass 2 (2026-11-21 01:40 to 05:50)
+
+Verified: UI flows A and B green on an iPhone 13 simulator (iOS 26.4), 36 screens in `docs/img/v11/pass2/`.
+The phone run broke twice: the Mac went to sleep at 03:35 (keep-awake now held, runs wrapped in
+`caffeinate`) and the iPhone's Wi-Fi debug link drops while it is locked. Safety: the dev app was found
+uninstalled, so no test alarm could exist; device screenshot runs now use `-StubAlarms` (alarms in memory
+only, audit shows `REAL: 0`), pass 1 already proved a real set and removal on the phone.
+
+Own check of the screens before the critic: both plans and the button now fit on the paywall; the locked
+detail shows the whole note; the alarm-on detail still cuts the note's last line under the alarm panel.
+Unit tests on the simulator: 57 pass; the 20 snapshot tests mismatch because their baselines are iOS 27 and
+the only simulator is 26.4; StoreTests need the phone (8/8 there in pass 1).
