@@ -21,8 +21,9 @@ POSTHOG_API_KEY="$(secrets get POSTHOG_API_KEY 2>/dev/null || true)"
 xcodebuild archive -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$out/SleepLikeCEO.xcarchive" \
   -allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$KEY_ID" \
-  -authenticationKeyIssuerID "$ISSUER" POSTHOG_API_KEY="$POSTHOG_API_KEY" \
-  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" -quiet
+  -authenticationKeyIssuerID "$ISSUER" POSTHOG_API_KEY="$POSTHOG_API_KEY" DEVELOPMENT_TEAM=NRWTN5E936 -quiet
+# Archive signs with the automatic (development) setup, so package resource
+# bundles sign too; the export below re-signs with the App Store profile.
 
 cat > "$out/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
