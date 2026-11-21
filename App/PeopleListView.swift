@@ -55,6 +55,14 @@ struct PeopleListView: View {
                             if !store.hasAccess {
                                 UnlockBanner(person: match) { showPaywall = true }
                                     .padding(.bottom, 6)
+                            } else if let match, alarms.isEmpty, searchText.isEmpty {
+                                // Paid, and nothing rings yet ("Set it later").
+                                NavigationLink(value: match) {
+                                    SetAlarmBanner(person: match)
+                                }
+                                .buttonStyle(PressStyle())
+                                .accessibilityIdentifier("setAlarmBanner")
+                                .padding(.bottom, 6)
                             }
 
                             if let match, searchText.isEmpty {
@@ -65,6 +73,13 @@ struct PeopleListView: View {
                                 }
                                 .buttonStyle(PressStyle())
                                 .accessibilityIdentifier("matchCard")
+                                MatchAlarmSwitch(
+                                    person: match,
+                                    alarm: alarms[AlarmService.alarmID(for: match)],
+                                    locked: !store.hasAccess,
+                                    onLocked: { showPaywall = true },
+                                    onChanged: { await refreshAlarms() }
+                                )
                                 Eyebrow(text: "EVERYONE", size: 10)
                                     .padding(.leading, 4)
                                     .padding(.top, 10)
@@ -495,7 +510,7 @@ private struct UnlockBanner: View {
                     Text("Unlock alarms")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
-                    Text(person.map { "Start waking at \($0.wakeTime) like \($0.name)." } ?? "Set any of these mornings as your alarm.")
+                    Text(person.map { "Start waking at \(Clock.spoken($0.wakeTime)) like \($0.name)." } ?? "Set any of these mornings as your alarm.")
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
@@ -511,6 +526,89 @@ private struct UnlockBanner: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityIdentifier("unlockBanner")
+    }
+}
+
+private struct SetAlarmBanner: View {
+    let person: Person
+
+    var body: some View {
+        let accent = personAccent(for: person)
+        HStack(spacing: 14) {
+            Image(systemName: "alarm.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(accent.glow)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Set your \(Clock.spoken(person.wakeTime)) alarm")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                Styled.sentence([.plain("Like "), .name(person.name), .plain(", from tomorrow.")], size: 13)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.4))
+        }
+        .padding(16)
+        .glassSurface(cornerRadius: 20)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.45), lineWidth: 1))
+    }
+}
+
+/// The match's alarm as a switch, right on the home list (research: Alarmy's
+/// home is the alarm itself). Locked: opens the paywall instead.
+private struct MatchAlarmSwitch: View {
+    let person: Person
+    let alarm: AlarmSnapshot?
+    let locked: Bool
+    let onLocked: () -> Void
+    let onChanged: () async -> Void
+
+    @State private var busy = false
+    @AppStorage(DefaultsKey.repeatsDaily) private var prefersDaily = true
+
+    var body: some View {
+        let accent = personAccent(for: person)
+        let time = Clock.spoken(person.wakeTime)
+        Toggle(isOn: Binding(get: { alarm != nil }, set: { on in Task { await set(on) } })) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(alarm == nil ? "Alarm off" : "Alarm on")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(alarm.map { $0.repeats ? "Every day at \(time)" : "Once, at \(time)" } ?? "Turn on to wake at \(time)")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .tint(accent.primary)
+        .disabled(busy)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .glassSurface(cornerRadius: 18)
+        .accessibilityIdentifier("matchSwitch")
+    }
+
+    private func set(_ on: Bool) async {
+        if locked { onLocked(); return }
+        busy = true
+        defer { busy = false }
+        if on {
+            let wake = person.resolvedWake()
+            let daily = prefersDaily
+            guard await AlarmService.shared.requestAuthorization() == .authorized else { return }
+            do {
+                try await AlarmService.shared.scheduleWakeAlarm(for: person, at: wake, repeatsDaily: daily)
+                AlarmLedger.recordScheduled(person: person, wake: wake, repeats: daily)
+                Analytics.track(.alarmSet, ["person": person.id, "repeats": daily, "where": "list_switch"])
+            } catch {}
+        } else {
+            _ = await AlarmService.shared.removeAlarm(for: person)
+            AlarmLedger.recordRemoved(personID: person.id)
+            Analytics.track(.alarmRemoved, ["person": person.id, "where": "list_switch"])
+        }
+        await onChanged()
     }
 }
 

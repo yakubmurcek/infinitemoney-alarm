@@ -81,6 +81,13 @@ enum Quiz {
         return (wakeMin - bedMin + 1440) % 1440
     }
 
+    /// "+30m", "+1h", "+1h 45m": small chips.
+    static func shortDuration(minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        if h == 0 { return "\(m)m" }
+        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
+    }
+
     static func durationText(minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
         return m == 0 ? "\(h) hours" : "\(h)h \(m)m"

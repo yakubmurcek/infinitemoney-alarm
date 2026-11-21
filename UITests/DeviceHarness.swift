@@ -137,6 +137,12 @@ final class DeviceHarness: XCTestCase {
         snap("target-picked")
         tap(app.buttons["Continue"])
 
+        // Only when the pick is earlier than they get up now.
+        if app.staticTexts["gainValue"].waitForExistence(timeout: 3) {
+            snap("gain")
+            tap(app.buttons["Continue"])
+        }
+
         XCTAssertTrue(app.staticTexts["What usually stops you?"].waitForExistence(timeout: 5))
         choose("I hit snooze")
         snap("obstacle")
@@ -193,7 +199,7 @@ final class DeviceHarness: XCTestCase {
         }
         note("reminder switch: \(reminder.value ?? "nil"), repeat: \(app.switches["firstAlarmRepeat"].value ?? "nil")")
 
-        tap(app.buttons["Set my 08:00 alarm"])
+        tap(app.buttons["firstAlarmSet"])
         allowSystemAlert()
         denyNotificationsIfAsked()
         let setTitle = app.staticTexts["firstAlarmTitle"]
@@ -243,9 +249,10 @@ final class DeviceHarness: XCTestCase {
         XCTAssertTrue(app.buttons["unlockBanner"].waitForExistence(timeout: 8))
         snap("list-locked")
         tap(app.buttons["matchCard"])
-        XCTAssertTrue(app.buttons["Unlock to wake at 05:30"].waitForExistence(timeout: 8))
+        let unlock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Unlock to wake at")).firstMatch
+        XCTAssertTrue(unlock.waitForExistence(timeout: 8))
         snap("detail-locked")
-        app.buttons["Unlock to wake at 05:30"].tap()
+        unlock.tap()
         XCTAssertTrue(app.staticTexts["paywallHeadline"].waitForExistence(timeout: 8))
         snap("paywall-from-detail")
         XCTAssertEqual(alarmCount(), 0, audit)

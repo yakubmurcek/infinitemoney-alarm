@@ -223,6 +223,7 @@ struct PersonDetailView: View {
 
             AlarmPanel(
                 alarm: scheduledAlarm,
+                showsRepeat: Store.shared.hasAccess || scheduledAlarm != nil,
                 now: now,
                 repeatsDaily: repeatBinding,
                 isBusy: isScheduling || isRemoving,
@@ -231,34 +232,38 @@ struct PersonDetailView: View {
                 onRemove: { removeTask = Task { await removeAlarm() } }
             )
 
-            AlarmCTA(
-                time: wake.display,
-                isScheduling: isScheduling,
-                // "Alarm on for 04:15" only when the alarm really rings at
-                // the time on the button. An alarm at another time (a
-                // dynamic entry a minute later, or a wake time corrected in
-                // an update) leaves the button lit, so a tap moves it.
-                isSet: scheduledAlarm?.rings(at: wake) == true,
-                isLocked: !Store.shared.hasAccess,
-                accent: accent,
-                action: {
-                    // `allowsHitTesting` on the button stops touches only. A
-                    // VoiceOver or Switch Control activation still lands, and a
-                    // second schedule cancelled the first, whose cleanup then
-                    // ended "Setting alarm…" while the second still ran.
-                    guard !isScheduling else { return }
-                    guard Store.shared.hasAccess else {
-                        showPaywall = true
-                        return
+            // Once the alarm rings at this time the panel above is the control;
+            // a second big button for the same alarm crowded the note away.
+            if !(scheduledAlarm?.rings(at: wake) == true) || isScheduling {
+                AlarmCTA(
+                    time: wake.display,
+                    isScheduling: isScheduling,
+                    // "Alarm on for 04:15" only when the alarm really rings at
+                    // the time on the button. An alarm at another time (a
+                    // dynamic entry a minute later, or a wake time corrected in
+                    // an update) leaves the button lit, so a tap moves it.
+                    isSet: scheduledAlarm?.rings(at: wake) == true,
+                    isLocked: !Store.shared.hasAccess,
+                    accent: accent,
+                    action: {
+                        // `allowsHitTesting` on the button stops touches only. A
+                        // VoiceOver or Switch Control activation still lands, and a
+                        // second schedule cancelled the first, whose cleanup then
+                        // ended "Setting alarm…" while the second still ran.
+                        guard !isScheduling else { return }
+                        guard Store.shared.hasAccess else {
+                            showPaywall = true
+                            return
+                        }
+                        // Claimed now, not when the task starts, so two
+                        // activations in one run-loop turn can't both pass.
+                        isScheduling = true
+                        scheduleTask?.cancel()
+                        scheduleTask = Task { await schedule() }
                     }
-                    // Claimed now, not when the task starts, so two
-                    // activations in one run-loop turn can't both pass.
-                    isScheduling = true
-                    scheduleTask?.cancel()
-                    scheduleTask = Task { await schedule() }
-                }
-            )
-            .disabled(isRemoving)
+                )
+                .disabled(isRemoving)
+            }
 
             if !Store.shared.hasAccess, let plan = Store.shared.plans.first(where: { $0.trialDays != nil }), let days = plan.trialDays {
                 Text("\(days) days free, then \(plan.price)/\(plan.unit)")
@@ -737,7 +742,7 @@ private struct MorningNotes: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(text)
-                .scaledFont(17, relativeTo: .title3, design: .serif)
+                .font(.body)
                 .foregroundStyle(.white.opacity(0.92))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -782,6 +787,8 @@ private struct AffiliationLine: View {
 /// "Repeat every day" switch. Internal, not private, for snapshot tests.
 struct AlarmPanel: View {
     let alarm: AlarmSnapshot?
+    /// Off while Pro is locked: no live settings on an alarm you can't set.
+    var showsRepeat = true
     let now: Date
     @Binding var repeatsDaily: Bool
     let isBusy: Bool
@@ -851,11 +858,14 @@ struct AlarmPanel: View {
                 .padding(.vertical, 12)
                 .transition(.opacity)
 
-                Rectangle()
-                    .fill(Color.white.opacity(0.08))
-                    .frame(height: 0.5)
+                if showsRepeat {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.08))
+                        .frame(height: 0.5)
+                }
             }
 
+            if showsRepeat {
             Toggle(isOn: $repeatsDaily) {
                 HStack(spacing: 12) {
                     Image(systemName: "repeat")
@@ -877,6 +887,7 @@ struct AlarmPanel: View {
             .accessibilityHint(alarm == nil
                 ? "Makes the next alarm you set ring every morning"
                 : "Changes this alarm right away")
+            }
         }
         .padding(.horizontal, 14)
         .glassSurface(cornerRadius: 22, materialOpacity: 0.5, borderOpacity: 0.10)
@@ -903,9 +914,10 @@ private struct AlarmCTA: View {
     let action: () -> Void
 
     private var label: String {
+        let spoken = Clock.spoken(time)
         if isScheduling { return "Setting alarm…" }
-        if isSet { return "Alarm on for \(time)" }
-        return isLocked ? "Unlock to wake at \(time)" : "Wake at \(time)"
+        if isSet { return "Alarm on for \(spoken)" }
+        return isLocked ? "Unlock to wake at \(spoken)" : "Wake at \(spoken)"
     }
 
     var body: some View {

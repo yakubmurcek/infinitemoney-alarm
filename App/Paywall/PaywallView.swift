@@ -64,7 +64,7 @@ struct PaywallView: View {
                         planPicker
                     }
                     .padding(.horizontal, 22)
-                    .padding(.top, 44)
+                    .padding(.top, 52)
                     .padding(.bottom, 14)
                 }
                 .scrollIndicators(.hidden)
@@ -75,20 +75,6 @@ struct PaywallView: View {
 
             topBar
 
-            if let message {
-                Text(message)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 11)
-                    .background(Capsule(style: .continuous).fill(Color.nebulaCoal.opacity(0.92)))
-                    .glassSurface(cornerRadius: 22, materialOpacity: 0.6, borderOpacity: 0.12)
-                    .padding(.horizontal, 30)
-                    .padding(.top, 60)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .accessibilityIdentifier("paywallMessage")
-            }
         }
         .animation(.easeOut(duration: 0.3), value: message)
         .background {
@@ -141,10 +127,6 @@ struct PaywallView: View {
             .accessibilityLabel("Close")
             .accessibilityIdentifier("paywallClose")
             Spacer()
-            Button("Restore") { Task { await restore() } }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.6))
-                .accessibilityIdentifier("paywallRestoreTop")
         }
         .padding(.horizontal, 18)
         .padding(.top, 4)
@@ -153,7 +135,7 @@ struct PaywallView: View {
     private var header: some View {
         VStack(spacing: 10) {
             if let person = context.person {
-                PersonAvatar(person: person, accent: accent, size: 44)
+                AlarmMock(person: person, accent: accent)
             }
             headline
                 .scaledFont(26, relativeTo: .title, design: .serif)
@@ -172,7 +154,7 @@ struct PaywallView: View {
 
     private var headline: Text {
         if let person = context.person {
-            return Styled.wakeLike(time: person.wakeTime, name: person.name, size: 26)
+            return Styled.wakeLike(time: Clock.spoken(person.wakeTime), name: person.name, size: 26)
         }
         return Text("Wake up like the people you admire.")
     }
@@ -187,9 +169,9 @@ struct PaywallView: View {
     /// What Pro is, on every plan: App Review looks for it (3.1.2).
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 7) {
-            BenefitRow(symbol: "alarm.fill", text: "Alarms at their exact minute, even on silent", accent: accent)
-            BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, so mornings work", accent: accent)
-            BenefitRow(symbol: "person.2.fill", text: "Everyone on the list, plus new people", accent: accent)
+            BenefitRow(symbol: "alarm.fill", text: "Switch to anyone, any day, as often as you like", accent: accent)
+            BenefitRow(symbol: "moon.stars.fill", text: "Their bedtime, with a nightly nudge", accent: accent)
+            BenefitRow(symbol: "person.2.fill", text: "New people added as we research them", accent: accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 6)
@@ -225,7 +207,14 @@ struct PaywallView: View {
 
     private var footer: some View {
         VStack(spacing: 8) {
-            if let selected {
+            if let message {
+                Text(message)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(accent.glow)
+                    .multilineTextAlignment(.center)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("paywallMessage")
+            } else if let selected {
                 Text(selected.termsLine)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.white.opacity(0.82))
@@ -334,6 +323,39 @@ struct PaywallView: View {
 }
 
 // MARK: - Pieces
+
+/// What they're paying for, drawn like the alarm itself: the time, whose
+/// morning, tomorrow.
+private struct AlarmMock: View {
+    let person: Person
+    let accent: AccentSignature
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PersonAvatar(person: person, accent: accent, size: 38)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(person.name)
+                    .font(.system(.subheadline, design: .serif).italic())
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("Every day")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            Spacer(minLength: 8)
+            Text(person.wakeTime)
+                .font(.system(size: 34, weight: .light, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+            Image(systemName: "alarm.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(accent.glow)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassSurface(cornerRadius: 20, materialOpacity: 0.55, borderOpacity: 0.1)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.35), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+}
 
 private struct BenefitRow: View {
     let symbol: String

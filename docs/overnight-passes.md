@@ -82,3 +82,34 @@ Own check of the screens before the critic: both plans and the button now fit on
 detail shows the whole note; the alarm-on detail still cuts the note's last line under the alarm panel.
 Unit tests on the simulator: 57 pass; the 20 snapshot tests mismatch because their baselines are iOS 27 and
 the only simulator is 26.4; StoreTests need the phone (8/8 there in pass 1).
+
+### Critic 2 (fresh subagent, pass-2 screens): 7 major, 13 minor
+
+| # | Finding | Sev | Pass 3 change |
+|---|---|---|---|
+| 1 | Benefits read as a fixed list (3.1.2(a) ongoing value) | major | "Switch to anyone, any day, as often as you like" / "Their bedtime, with a nightly nudge" / "New people added as we research them" |
+| 2 | Hold button looked disabled | major | Full cream at rest, hand icon, "Press and hold" line, darker gold sweep while held |
+| 3 | 24-hour times confuse US users | major | Sentences, rows, buttons and toggles follow the phone's 12/24-hour setting ("8:00 AM", "Midnight"); the big clock numerals keep their look |
+| 4 | Alarm-on detail: three controls, note covered | major | The big button hides while the alarm is on; the panel is the control; Repeat hidden while locked |
+| 5 | Paywall shows no product moment | major | Alarm mock-up at the top: portrait, name, 08:00, alarm icon |
+| 6 | No value screen | major | New "+2 hours every morning, 730 hours a year, about 18 work weeks" step after the pick, skipped when the pick gains nothing |
+| 7 | Home has no alarm switch | major | "Alarm on / off" switch under the match card (locked: opens the paywall); a skip-one-day switch is not possible with AlarmKit's daily schedule |
+| 8 | Target list gives no "earlier than you" signal | minor | "+2h" under each earlier time |
+| 9 | Plan: name twice, obstacle below the fold | minor | Person card dropped (avatar and role above the title), obstacle line right under the table |
+| 10 | Bare loader | minor | Portrait inside the progress ring |
+| 11 | Restore toast covered the headline | minor | Message replaces the price line above the button for 4 s |
+| 12 | Restore twice | minor | Footer only |
+| 13 | Stand-in plan detail read like a monthly bill | minor | Same copy as the real StoreKit card: "3 days free, then $29.99/year ($2.49/mo)" |
+| 14 | "CEOs and founders" includes an editor | minor | "10 leaders" |
+| 15 | Disabled Continue invisible, square checks | minor | Disabled at 50%, round checks everywhere |
+| 16 | Pink/gold times and the unlabeled bar on list cards | minor | Not changed: the per-person accent and hour bar are the store-frame look the brief says to keep |
+| 17 | List title italic | minor | Not changed: same reason (sunrise store look, PR #32/#33) |
+| 18 | Serif body text on the detail | minor | SF Pro body |
+| 19 | "Not now" lets a payer skip the alarm | minor | "Set it later", plus a "Set your 8:00 AM alarm" banner on the list until one is set |
+| 20 | Live Repeat toggle on a locked alarm | minor | Hidden while locked |
+
+## Pass 3 (2026-11-21 06:30 to 07:15)
+
+Verified: UI flows A and B green on the iPhone 13 simulator, 37 screens in `docs/img/v11/pass3/` (new gain
+screen in flow B). Own check: target chips first read "+0h 30m" and squeezed names to two lines; moved under
+the time as "+30m". "In bed by 12:00 AM" now "Midnight". Mock-up caption shortened to "Every day".

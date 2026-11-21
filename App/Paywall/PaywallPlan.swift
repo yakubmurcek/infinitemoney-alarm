@@ -33,7 +33,7 @@ struct PaywallPlan: Identifiable, Equatable {
     static let standIn: [PaywallPlan] = [
         PaywallPlan(
             id: Store.ProductID.annual, title: "Yearly", price: "$29.99", unit: "year",
-            detail: "3 days free, then $2.49/month", badge: "SAVE 75%", trialDays: 3
+            detail: "3 days free, then $29.99/year ($2.49/mo)", badge: "SAVE 75%", trialDays: 3
         ),
         PaywallPlan(
             id: Store.ProductID.monthly, title: "Monthly", price: "$9.99", unit: "month",

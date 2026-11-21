@@ -5,7 +5,7 @@ import SwiftUI
 /// funnel shows where people drop.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, goals, currentWake, target, obstacle, plan, paywall, firstAlarm
+        case welcome, goals, currentWake, target, gain, obstacle, plan, paywall, firstAlarm
 
         var analyticsName: String {
             switch self {
@@ -13,6 +13,7 @@ struct OnboardingFlow: View {
             case .goals: "goals"
             case .currentWake: "current_wake"
             case .target: "target_hour"
+            case .gain: "gain"
             case .obstacle: "obstacle"
             case .plan: "plan"
             case .paywall: "paywall"
@@ -36,7 +37,7 @@ struct OnboardingFlow: View {
 
     /// The quiz part that shows a progress bar (welcome, paywall and the
     /// alarm step don't).
-    private static let quizSteps: [Step] = [.goals, .currentWake, .target, .obstacle, .plan]
+    private static let quizSteps: [Step] = [.goals, .currentWake, .target, .gain, .obstacle, .plan]
 
     var body: some View {
         ZStack {
@@ -67,7 +68,7 @@ struct OnboardingFlow: View {
         switch step {
         case .welcome: 0.25
         case .goals, .currentWake: 0.15
-        case .target, .obstacle: 0.4
+        case .target, .gain, .obstacle: 0.4
         case .plan, .paywall, .firstAlarm: 1
         }
     }
@@ -139,9 +140,13 @@ struct OnboardingFlow: View {
                 advance(to: .target)
             }
         case .target:
-            TargetHourStep(people: people, selection: $answers.targetPersonID, accent: accent) {
+            TargetHourStep(people: people, selection: $answers.targetPersonID, currentWake: answers.currentWake, accent: accent) {
                 Analytics.track(.onboardingAnswer, ["question": "target", "answer": answers.targetPersonID ?? ""])
-                advance(to: .obstacle)
+                advance(to: gainMinutes == nil ? .obstacle : .gain)
+            }
+        case .gain:
+            if let match, let gainMinutes {
+                GainStep(person: match, minutes: gainMinutes, accent: accent) { advance(to: .obstacle) }
             }
         case .obstacle:
             SingleChoiceStep(
@@ -188,7 +193,15 @@ struct OnboardingFlow: View {
     private func back() {
         guard let i = Self.quizSteps.firstIndex(of: step) else { return }
         goingBack = true
-        step = i == 0 ? .welcome : Self.quizSteps[i - 1]
+        var previous = i == 0 ? Step.welcome : Self.quizSteps[i - 1]
+        if previous == .gain, gainMinutes == nil { previous = .target }
+        step = previous
+    }
+
+    /// Minutes a day the pick gains them; nil skips the gain screen.
+    private var gainMinutes: Int? {
+        guard let match else { return nil }
+        return Quiz.minutesEarlier(target: match, currentWake: answers.currentWake)
     }
 
     private func finish() {
@@ -277,7 +290,7 @@ struct PrimaryButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
                 .litCapsule(accent)
-                .opacity(enabled ? 1 : 0.35)
+                .opacity(enabled ? 1 : 0.5)
         }
         .buttonStyle(PressStyle(scale: 0.98))
         .disabled(!enabled)
@@ -298,16 +311,21 @@ struct HoldButton: View {
     @State private var fired = false
 
     var body: some View {
-        Text(title)
+        HStack(spacing: 10) {
+            Image(systemName: "hand.tap.fill")
+                .accessibilityHidden(true)
+            Text(title)
+        }
             .font(.headline)
             .foregroundStyle(Color.nebulaVoid)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
             .background {
                 ZStack(alignment: .leading) {
-                    LitCapsuleFill(accent: accent).opacity(0.5)
+                    LitCapsuleFill(accent: accent)
                     GeometryReader { geo in
-                        LitCapsuleFill(accent: accent)
+                        Capsule(style: .continuous)
+                            .fill(accent.glow.opacity(0.75))
                             .frame(width: max(geo.size.height, geo.size.width * progress))
                             .opacity(progress > 0 ? 1 : 0)
                     }
@@ -367,7 +385,7 @@ struct OptionCard: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Image(systemName: selected ? (multi ? "checkmark.square.fill" : "checkmark.circle.fill") : (multi ? "square" : "circle"))
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20))
                     .foregroundStyle(selected ? accent.glow : .white.opacity(0.25))
             }

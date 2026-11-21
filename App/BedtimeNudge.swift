@@ -15,7 +15,7 @@ enum BedtimeNudge {
     }
 
     static func nudgeText(for person: Person) -> String? {
-        nudgeTime(for: person).map { String(format: "%02d:%02d", $0.hour, $0.minute) }
+        nudgeTime(for: person).map { Clock.spoken(String(format: "%02d:%02d", $0.hour, $0.minute)) }
     }
 
     /// Asks for notification permission, then repeats every night. Returns
@@ -27,7 +27,7 @@ enum BedtimeNudge {
         guard granted, let time = nudgeTime(for: person) else { return false }
         let content = UNMutableNotificationContent()
         content.title = "Bedtime in \(leadMinutes) minutes"
-        content.body = "In bed by \(Bedtime.spoken(person.sleepTime)) to wake at \(person.wakeTime) like \(person.name)."
+        content.body = "In bed by \(Clock.bedtime(person.sleepTime)) to wake at \(Clock.spoken(person.wakeTime)) like \(person.name)."
         content.sound = nil
         var parts = DateComponents()
         parts.hour = time.hour
@@ -45,9 +45,24 @@ enum BedtimeNudge {
     }
 }
 
-/// "midnight" reads better than "00:00" in a sentence.
-enum Bedtime {
+/// Times inside sentences and rows follow the phone's 12/24-hour setting
+/// ("5:30 AM" in the US). The big clock numerals keep the 24-hour look.
+enum Clock {
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("jmm")
+        return f
+    }()
+
     static func spoken(_ hhmm: String) -> String {
-        hhmm == "00:00" ? "midnight" : hhmm
+        guard let c = Person.components(from: hhmm),
+              let date = Calendar.current.date(bySettingHour: c.hour, minute: c.minute, second: 0, of: Date())
+        else { return hhmm }
+        return formatter.string(from: date)
+    }
+
+    /// "midnight" reads better than "00:00" or "12:00 AM".
+    static func bedtime(_ hhmm: String) -> String {
+        hhmm == "00:00" ? "midnight" : spoken(hhmm)
     }
 }

@@ -47,7 +47,7 @@ struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Wake times and bedtimes of \(tickerPeople.count) CEOs and founders, as they told Vogue, CNBC and 60 Minutes. Pick one and their alarm is set.")
+                Text("Wake times and bedtimes of \(tickerPeople.count) leaders, as they told Vogue, CNBC and 60 Minutes. Pick one and their alarm is set.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
@@ -134,6 +134,7 @@ private struct WakeTicker: View {
 struct TargetHourStep: View {
     let people: [Person]
     @Binding var selection: String?
+    var currentWake: String? = nil
     let accent: AccentSignature
     let onContinue: () -> Void
 
@@ -149,7 +150,11 @@ struct TargetHourStep: View {
             canContinue: selection != nil
         ) {
             ForEach(Person.inWakeOrder(people.filter { $0.dynamicOffsetMinutes == nil })) { person in
-                PersonOptionCard(person: person, selected: selection == person.id) {
+                PersonOptionCard(
+                    person: person,
+                    selected: selection == person.id,
+                    gain: Quiz.minutesEarlier(target: person, currentWake: currentWake)
+                ) {
                     selection = person.id
                 }
             }
@@ -160,16 +165,25 @@ struct TargetHourStep: View {
 private struct PersonOptionCard: View {
     let person: Person
     let selected: Bool
+    var gain: Int? = nil
     let action: () -> Void
 
     var body: some View {
         let accent = personAccent(for: person)
         Button(action: action) {
             HStack(spacing: 14) {
-                Text(person.wakeTime)
-                    .font(.system(size: 24, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .frame(width: 74, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(person.wakeTime)
+                        .font(.system(size: 24, weight: .medium, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white)
+                    if let gain {
+                        // How much earlier than they get up now.
+                        Text("+\(Quiz.shortDuration(minutes: gain))")
+                            .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                            .foregroundStyle(accent.glow)
+                    }
+                }
+                .frame(width: 74, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
                         .font(.system(.body, design: .serif).italic())
@@ -198,6 +212,47 @@ private struct PersonOptionCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("target-\(person.id)")
+    }
+}
+
+// MARK: - Gain
+
+/// What the earlier hour adds up to, between the pick and the obstacle.
+struct GainStep: View {
+    let person: Person
+    let minutes: Int
+    let accent: AccentSignature
+    let onContinue: () -> Void
+
+    private var yearHours: Int { minutes * 365 / 60 }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            VStack(spacing: 18) {
+                Eyebrow(text: "YOUR EXTRA TIME")
+                Text("+\(Quiz.durationText(minutes: minutes))")
+                    .font(.system(size: 72, weight: .light, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .accessibilityIdentifier("gainValue")
+                Text("every morning")
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.7))
+                Text("That's \(yearHours) hours a year, about \(yearHours / 40) work weeks of your own.")
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Styled.sentence([.plain("Waking at "), .time(Clock.spoken(person.wakeTime)), .plain(" like "), .name(person.name), .plain(".")], size: 16)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            .padding(.horizontal, 32)
+            Spacer()
+            PrimaryButton(title: "Continue", accent: accent, action: onContinue)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+        }
     }
 }
 
@@ -258,7 +313,11 @@ struct PlanStep: View {
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
                         .accessibilityIdentifier("planNextLine")
-                    HoldButton(title: "Hold to commit to \(person.wakeTime)", accent: accent, action: onContinue)
+                    Text("Press and hold")
+                        .font(.caption.weight(.semibold))
+                        .tracking(1)
+                        .foregroundStyle(accent.glow)
+                    HoldButton(title: "Hold to commit to \(Clock.spoken(person.wakeTime))", accent: accent, action: onContinue)
                         .accessibilityIdentifier("planCommit")
                 }
                 .padding(.horizontal, 24)
@@ -283,8 +342,8 @@ struct PlanStep: View {
 
     private var buildingView: some View {
         VStack(spacing: 26) {
-            ProgressRing(fraction: Double(progress) / Double(building.count), accent: accent)
-                .frame(width: 96, height: 96)
+            ProgressRing(fraction: Double(progress) / Double(building.count), accent: accent, person: person)
+                .frame(width: 120, height: 120)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Array(building.enumerated()), id: \.offset) { i, line in
                     HStack(alignment: .top, spacing: 12) {
@@ -306,31 +365,22 @@ struct PlanStep: View {
 
     private var result: some View {
         VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .center, spacing: 10) {
+                PersonAvatar(person: person, accent: accent, size: 34)
+                Text(person.role)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
             StepHeader(
                 eyebrow: "YOUR PLAN",
-                styledTitle: Styled.sentence([.plain("Wake at "), .time(person.wakeTime), .plain(", like "), .name(person.name), .plain(".")], size: 32),
+                styledTitle: Styled.sentence([.plain("Wake at "), .time(Clock.spoken(person.wakeTime)), .plain(", like "), .name(person.name), .plain(".")], size: 32),
                 subtitle: nil
             )
 
-            HStack(spacing: 16) {
-                PersonAvatar(person: person, accent: accent, size: 54)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(person.name)
-                        .font(.system(.title3, design: .serif).italic())
-                        .foregroundStyle(.white)
-                    Text(person.role)
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.55))
-                }
-                Spacer()
-            }
-            .padding(14)
-            .glassSurface(cornerRadius: 22)
-
             VStack(spacing: 0) {
-                PlanRow(symbol: "alarm", title: "Alarm, every day", value: person.wakeTime, accent: accent)
+                PlanRow(symbol: "alarm", title: "Alarm, every day", value: Clock.spoken(person.wakeTime), accent: accent)
                 Divider().overlay(Color.white.opacity(0.08))
-                PlanRow(symbol: "moon.stars", title: "In bed by", value: person.sleepTime, accent: accent)
+                PlanRow(symbol: "moon.stars", title: "In bed by", value: Clock.bedtime(person.sleepTime).capitalized, accent: accent)
                 if let minutes = Quiz.sleepMinutes(for: person) {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "bed.double", title: "Sleep", value: Quiz.durationText(minutes: minutes), accent: accent)
@@ -347,11 +397,20 @@ struct PlanStep: View {
             .padding(.horizontal, 16)
             .glassSurface(cornerRadius: 22)
 
+            Label {
+                Text(Quiz.obstacleAnswer(answers.obstacle))
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(accent.glow)
+            }
+
             if let suggestion {
                 Button { onSwitch(suggestion) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "sunrise.fill").foregroundStyle(accent.glow)
-                        Styled.sentence([.plain("Want more morning? "), .name(suggestion.name), .plain(" wakes at "), .time(suggestion.wakeTime), .plain(".")], size: 16)
+                        Styled.sentence([.plain("Want more morning? "), .name(suggestion.name), .plain(" wakes at "), .time(Clock.spoken(suggestion.wakeTime)), .plain(".")], size: 16)
                             .font(.callout)
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.leading)
@@ -376,15 +435,6 @@ struct PlanStep: View {
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.45))
                 }
-            }
-
-            Label {
-                Text(Quiz.obstacleAnswer(answers.obstacle))
-                    .font(.callout)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "checkmark.seal.fill").foregroundStyle(accent.glow)
             }
         }
     }
@@ -420,6 +470,7 @@ private struct PlanRow: View {
 private struct ProgressRing: View {
     let fraction: Double
     let accent: AccentSignature
+    var person: Person? = nil
 
     var body: some View {
         ZStack {
@@ -429,10 +480,14 @@ private struct ProgressRing: View {
                 .stroke(accent.glow, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .shadow(color: accent.glow.opacity(0.6), radius: 6)
-            Text("\(Int(fraction * 100))%")
-                .font(.system(.title3, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white)
-                .contentTransition(.numericText())
+            if let person {
+                PersonAvatar(person: person, accent: accent, size: 92)
+            } else {
+                Text("\(Int(fraction * 100))%")
+                    .font(.system(.title3, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .contentTransition(.numericText())
+            }
         }
         .animation(.easeOut(duration: 0.5), value: fraction)
     }
@@ -530,11 +585,12 @@ struct FirstAlarmStep: View {
 
             switch state {
             case .ask, .working:
-                PrimaryButton(title: "Set my \(person.wakeTime) alarm", accent: accent, enabled: state == .ask) {
+                PrimaryButton(title: "Set my \(Clock.spoken(person.wakeTime)) alarm", accent: accent, enabled: state == .ask) {
                     Task { await setAlarm() }
                 }
+                .accessibilityIdentifier("firstAlarmSet")
                 .padding(.horizontal, 24)
-                Button("Not now") {
+                Button("Set it later") {
                     Task {
                         await scheduleReminderIfWanted()
                         onDone()
@@ -565,7 +621,7 @@ struct FirstAlarmStep: View {
         switch state {
         case .ask, .working: Styled.sentence([.plain("Let "), .name(person.name), .plain("'s morning ring.")], size: 30)
         case .set(let time):
-            Styled.sentence([.plain("Alarm set for "), .time(time), .plain(repeatsDaily ? ", every day." : ".")], size: 30)
+            Styled.sentence([.plain("Alarm set for "), .time(Clock.spoken(time)), .plain(repeatsDaily ? ", every day." : ".")], size: 30)
         case .denied: Text("Alarms are off for now.")
         case .failed: Text("That didn't work.")
         }
@@ -574,7 +630,7 @@ struct FirstAlarmStep: View {
     private var subtitle: String {
         switch state {
         case .ask, .working: "iOS asks once to allow alarms. Like Clock, they ring through silent mode and Focus."
-        case .set: "In bed by \(Bedtime.spoken(person.sleepTime)) to make it easy. Change it any time from their page."
+        case .set: "In bed by \(Clock.bedtime(person.sleepTime)) to make it easy. Change it any time from their page."
         case .denied: "Turn on alarms in Settings when you are ready. You can set it from their page."
         case .failed: "You can set it from their page in the list."
         }
