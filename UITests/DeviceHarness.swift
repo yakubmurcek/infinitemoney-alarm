@@ -24,7 +24,7 @@ final class DeviceHarness: XCTestCase {
 
     private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments += ["-AlarmAudit", "-StoreStandIn", "-AppStoreScreenshots"] + extra
+        app.launchArguments += ["-AlarmAudit", "-StoreStandIn", "-AppStoreScreenshots", "-HideTestEntry"] + extra
         app.launch()
         // A system prompt left from an earlier run survives a reinstall and
         // would sit over every screen.

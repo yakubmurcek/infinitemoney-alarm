@@ -17,3 +17,23 @@ Run started 2026-11-20 23:50 CET from `docs/overnight-1.1-brief.md`. Task #1730.
 | Faces in store frames | #28 portraits are on the list | Capture store shots with portraits hidden; Content Rights untouched. |
 | Session dies mid-night | | Push after every milestone, `tasks note 1730`; upload a TestFlight build right after pass 1. |
 | Research helpers clash in his Chrome | 3 helpers | Each in its own tab, read-only, no sign-ups. |
+
+## Pass 1 (2026-11-21 00:55 to 01:15)
+
+Built: merged stack + quiz onboarding (welcome, 4 questions, plan loader, plan), hard paywall with trial timeline,
+first-alarm step with trial reminder, browse-only list after closing the paywall, account menu, PostHog events,
+rating prompt after the 2nd on-time morning, ASO texts in the 1.1 version.
+
+Verified on the iPhone 13 over Wi-Fi (`scripts/device-harness.sh pass1`), silent:
+
+| Check | Result |
+|---|---|
+| A: fresh install, quiz, paywall, monthly/annual switch, restore with nothing, buy trial, first alarm set (08:00), alarm removed | pass; audit ALARMS 1 then 0 |
+| B: quiz, close the paywall (X after 2.5 s), locked list, locked detail, paywall from "Wake at", account menu | pass; ALARMS 0 throughout |
+| StoreKit 2 on device (`SKTestSession`): products, annual trial, monthly, restore, trial used up, expiry locks again, verify | 8/8 alone; products failed to load when run right after the UI tests (known device quirk, rerun green) |
+| Final cancel-everything | ALARMS 0, NOTIFICATIONS 0 |
+
+Own notes before the critic: the "..." menu button floats over the cards when the list scrolls; "Manage
+subscription" wraps with a hyphen in the menu; the paywall header (X, avatar) collides when scrolled.
+
+Screens: `docs/img/v11/pass1/`.

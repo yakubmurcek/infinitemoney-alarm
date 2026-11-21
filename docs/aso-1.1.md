@@ -44,4 +44,4 @@ New in 1.1
 • A short quiz that matches you with a routine and builds your plan: alarm, bedtime, hours of sleep
 • Your match sits at the top of the list
 • Sleep Like CEO Pro: alarms for everyone in the app. If you had 1.0, it stays free for you
-• A rating prompt only after real mornings, never during setup
+• A new menu for restore, your subscription, support and rating
