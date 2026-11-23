@@ -63,33 +63,33 @@ struct SnapshotTests {
 
     // Note: no snapshot for dynamic-offset Person cards — `displayWakeTime`
     // shifts every minute, so the rendered time isn't deterministic. The
-    // sparkle-vs-moon icon swap is covered by accentMoonBadgeSparkleForDynamic.
+    // sparkle-vs-monogram swap is covered by monogramBadgeSparkleForDynamic.
 
-    // MARK: - AccentMoonBadge, one per band
+    // MARK: - MonogramBadge, one per band
 
-    @Test func accentMoonBadgeViolet() {
+    @Test func monogramBadgeViolet() {
         assertBadge(for: makePerson(wakeTime: "02:00"))
     }
 
-    @Test func accentMoonBadgeRose() {
+    @Test func monogramBadgeRose() {
         assertBadge(for: makePerson(wakeTime: "05:00"))
     }
 
-    @Test func accentMoonBadgeAmber() {
+    @Test func monogramBadgeAmber() {
         assertBadge(for: makePerson(wakeTime: "06:30"))
     }
 
-    @Test func accentMoonBadgePeach() {
+    @Test func monogramBadgePeach() {
         assertBadge(for: makePerson(wakeTime: "07:45"))
     }
 
-    @Test func accentMoonBadgeSparkleForDynamic() {
+    @Test func monogramBadgeSparkleForDynamic() {
         assertBadge(for: makePerson(wakeTime: "00:00", offset: 5))
     }
 
     // MARK: - PersonAvatar with a portrait (list + detail sizes)
     //
-    // Without a portrait PersonAvatar renders AccentMoonBadge, which the badge
+    // Without a portrait PersonAvatar renders MonogramBadge, which the badge
     // snapshots above already cover.
 
     @Test func personAvatarPortraitList() {
@@ -158,7 +158,7 @@ struct SnapshotTests {
     /// before 07:00 or so. 10:00 + any small offset stays peach.
     private func assertBadge(for person: Person, fileID: StaticString = #fileID, file: StaticString = #filePath, testName: String = #function, line: UInt = #line, column: UInt = #column) {
         let view = hosted(
-            AccentMoonBadge(accent: personAccent(for: person, now: Self.fixedMorning), person: person),
+            MonogramBadge(accent: personAccent(for: person, now: Self.fixedMorning), person: person),
             width: 80,
             height: 80
         )

@@ -36,6 +36,9 @@ extension Person {
             let data = try Data(contentsOf: url)
             let decoded = try JSONDecoder().decode([Person].self, from: data)
             #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-HideTestEntry") {
+                return inWakeOrder(decoded.filter { $0.dynamicOffsetMinutes == nil })
+            }
             return inWakeOrder(decoded)
             #else
             return inWakeOrder(decoded.filter { $0.dynamicOffsetMinutes == nil })

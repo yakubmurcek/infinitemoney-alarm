@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Mock: three App Store frames drawn as one 3852x2778 canvas, then sliced into
+     1284x2778 frames so the sky and the tilted phone run across the seams.
+     ?theme=dawn (night on the left, sunrise on the right) or ?theme=light. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "SF"; src: url("file:///System/Library/Fonts/SFNS.ttf"); font-weight: 100 1000; }
+  @font-face { font-family: "SFR"; src: url("file:///System/Library/Fonts/SFNSRounded.ttf"); font-weight: 100 1000; }
+  :root { --ink: #FFFFFF; --sub: rgba(255,255,255,.72); --accent: #FFB27A; }
+  .light { --ink: #1E1630; --sub: #6A5E78; --accent: #E2622B; }
+  html, body { margin: 0; width: 3852px; height: 2778px; overflow: hidden; }
+  body { position: relative; font-family: "SF", sans-serif; color: var(--ink); }
+
+  .sky { position: absolute; inset: 0; }
+  .dawn .sky {
+    background:
+      radial-gradient(1400px 900px at 3500px 2950px, rgba(255,196,120,.95), rgba(255,140,80,.55) 35%, transparent 70%),
+      linear-gradient(90deg, #0E0A22 0%, #24164A 30%, #4A2462 55%, #A8456A 78%, #F08A4E 100%);
+  }
+  .dawn .sky::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, transparent 40%, rgba(0,0,0,.15) 100%);
+  }
+  .light .sky {
+    background:
+      radial-gradient(1100px 700px at 3500px 2900px, rgba(255,170,110,.55), transparent 70%),
+      linear-gradient(90deg, #EEE9F6 0%, #F6EEEA 50%, #FBE7D6 100%);
+  }
+  .sun {
+    position: absolute; left: 3200px; top: 2380px; width: 620px; height: 620px; border-radius: 50%;
+    background: radial-gradient(circle, #FFE7B8 0%, #FFC27F 45%, #FF9A5C 100%);
+    box-shadow: 0 0 180px 60px rgba(255,170,100,.55);
+  }
+  .light .sun { box-shadow: 0 0 140px 40px rgba(255,150,90,.35); }
+
+  .copy { position: absolute; top: 190px; width: 1124px; }
+  h1 { font-weight: 800; font-size: 150px; line-height: 1.0; letter-spacing: -4px; margin: 0; }
+  h1 em { font-style: normal; color: var(--accent); }
+  p { font-weight: 500; font-size: 54px; line-height: 1.25; color: var(--sub); margin: 40px 0 0; letter-spacing: -.5px; }
+
+  .phone {
+    position: absolute; width: 1000px; height: 2164px; border-radius: 150px;
+    background: #0A0A10; padding: 26px; box-sizing: border-box;
+    box-shadow: 0 0 0 4px #2A2A33 inset, 0 80px 160px rgba(10,5,30,.45), 0 20px 50px rgba(10,5,30,.35);
+  }
+  .phone img { width: 100%; height: 100%; border-radius: 124px; display: block; }
+</style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="sun"></div>
+
+  <div class="copy" style="left:100px">
+    <h1>Wake up<br>like a <em>CEO.</em></h1>
+    <p>Real wake times from 10 founders<br>and leaders. One tap sets yours.</p>
+  </div>
+  <div class="phone" style="left:784px; top:900px; transform: rotate(-9deg)"><img id="a"></div>
+
+  <div class="copy" style="left:1384px; padding-left:420px; width:704px; top:1000px">
+    <h1 style="font-size:132px">First one up:<br><em>04:15.</em></h1>
+    <p>Sorted from the earliest riser to 08:00.</p>
+  </div>
+
+  <div class="copy" style="left:2668px">
+    <h1>See the night<br>behind it.</h1>
+    <p>Bedtime, wake time and hours<br>of sleep for every person.</p>
+  </div>
+  <div class="phone" style="left:2810px; top:820px;"><img id="b"></div>
+
+  <script>
+    const q = new URLSearchParams(location.search);
+    document.body.className = q.get("theme") || "dawn";
+    document.getElementById("a").src = q.get("a");
+    document.getElementById("b").src = q.get("b");
+  </script>
+</body>
+</html>

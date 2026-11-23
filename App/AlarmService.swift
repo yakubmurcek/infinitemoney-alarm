@@ -51,6 +51,18 @@ struct AlarmOperations {
     /// because `AlarmKit.Alarm` cannot be constructed in tests.
     var fetchAll: () throws -> [AlarmSnapshot]
 
+    #if DEBUG
+    /// `-StubAlarms` (device screenshot runs): alarms live in memory only, so
+    /// a run that dies mid-test can never leave a real alarm on the phone.
+    nonisolated(unsafe) static var stubStore: [UUID: AlarmSnapshot] = [:]
+    static let stub = AlarmOperations(
+        cancel: { stubStore[$0] = nil },
+        schedule: { _, _ in },
+        fetchAll: { Array(stubStore.values) }
+    )
+    static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains("-StubAlarms") }
+    #endif
+
     static let live = AlarmOperations(
         cancel: { try AlarmManager.shared.cancel(id: $0) },
         schedule: {
@@ -81,6 +93,20 @@ struct AlarmSnapshot: Equatable, Sendable {
             matching: DateComponents(hour: hour, minute: minute, second: 0),
             matchingPolicy: .nextTime
         )
+    }
+
+    /// The alarm's own wall-clock time, or `nil` when it has none. What the
+    /// screen must show for an alarm that already exists: the person's wake
+    /// time can differ from it (a dynamic entry, or a time corrected in a
+    /// later release).
+    var wake: ResolvedWake? {
+        guard let hour, let minute else { return nil }
+        return ResolvedWake(hour: hour, minute: minute, display: String(format: "%02d:%02d", hour, minute))
+    }
+
+    /// Whether this alarm rings at `wake`.
+    func rings(at wake: ResolvedWake) -> Bool {
+        hour == wake.hour && minute == wake.minute
     }
 
     /// "Rings in 2h 40m", the way the Clock app confirms an alarm. Rounds up
@@ -122,10 +148,18 @@ enum AlarmSetState: Equatable {
 }
 
 actor AlarmService {
+    #if DEBUG
+    static let shared = AlarmOperations.isStubbed
+        ? AlarmService(ops: .stub, provideAuthState: { .authorized }, readAuthState: { .authorized })
+        : AlarmService()
+    #else
     static let shared = AlarmService()
+    #endif
 
     private let ops: AlarmOperations
     private let provideAuthState: () async throws -> AlarmManager.AuthorizationState
+    /// The current permission, read without ever showing a prompt.
+    private let readAuthState: () -> AlarmManager.AuthorizationState
     private var cachedAuthorized = false
     private var pendingAuth: Task<AuthorizationOutcome, Never>?
 
@@ -133,18 +167,37 @@ actor AlarmService {
         ops: AlarmOperations = .live,
         provideAuthState: @escaping () async throws -> AlarmManager.AuthorizationState = {
             try await AlarmManager.shared.requestAuthorization()
+        },
+        readAuthState: @escaping () -> AlarmManager.AuthorizationState = {
+            AlarmManager.shared.authorizationState
         }
     ) {
         self.ops = ops
         self.provideAuthState = provideAuthState
+        self.readAuthState = readAuthState
     }
 
-    /// Triggers the iOS authorization prompt on first call; subsequent calls
-    /// return the cached result without crossing the daemon boundary.
+    /// The permission as it stands right now, without prompting. For screens
+    /// that need to notice a change made in Settings.
+    func currentAuthorization() -> AuthorizationOutcome {
+        switch readAuthState() {
+        case .authorized: return .authorized
+        case .denied: return .denied
+        default: return .unknown
+        }
+    }
+
+    /// Triggers the iOS authorization prompt on first call. Later calls trust
+    /// the cached grant only after a prompt-free re-read confirms it: the
+    /// permission can be revoked in Settings at any time, and a stale grant
+    /// let `scheduleWakeAlarm` cancel the existing alarm before finding out.
     /// Concurrent callers share a single in-flight request.
     @discardableResult
     func requestAuthorization() async -> AuthorizationOutcome {
-        if cachedAuthorized { return .authorized }
+        if cachedAuthorized {
+            if readAuthState() == .authorized { return .authorized }
+            cachedAuthorized = false
+        }
         if let pending = pendingAuth { return await pending.value }
 
         let provideAuthState = self.provideAuthState
@@ -200,6 +253,12 @@ actor AlarmService {
 
         let wake = resolved ?? person.resolvedWake()
         let id = Self.alarmID(for: person)
+        #if DEBUG
+        if AlarmOperations.isStubbed {
+            AlarmOperations.stubStore[id] = AlarmSnapshot(id: id, hour: wake.hour, minute: wake.minute, repeats: repeatsDaily)
+            return
+        }
+        #endif
         let config = Self.makeConfiguration(for: person, wake: wake, repeatsDaily: repeatsDaily)
 
         let outcome = await performReplace(id: id, config: config, personName: person.name)

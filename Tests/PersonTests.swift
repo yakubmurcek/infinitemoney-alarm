@@ -92,17 +92,21 @@ struct PersonTests {
         #expect(minute != nil && (0...59).contains(minute!))
     }
 
+    /// Resolves against a fixed instant. Reading the clock twice, once for
+    /// the expectation and once inside `wakeComponents`, flaked whenever the
+    /// two reads straddled an hour (the hour differed) or :59 -> :00 (the
+    /// one-minute slack saw a difference of 59).
     @Test func dynamicEntryReflectsCurrentTimePlusOffset() {
         let p = makePerson(wakeTime: "00:00", offset: 60)
-        let cal = Calendar.current
-        let target = Date().addingTimeInterval(60 * 60)
-        let expectedHour = cal.component(.hour, from: target)
-        let expectedMinute = cal.component(.minute, from: target)
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 9; comps.day = 11
+        comps.hour = 23; comps.minute = 59; comps.second = 30
+        let now = Calendar.current.date(from: comps)!
 
-        let comps = p.wakeComponents
-        // Allow 1 minute of slack to avoid flakes around minute boundaries.
-        #expect(comps.hour == expectedHour)
-        #expect(abs(comps.minute - expectedMinute) <= 1)
+        let wake = p.resolvedWake(now: now)
+        #expect(wake.hour == 0)
+        #expect(wake.minute == 59)
+        #expect(wake.display == "00:59")
     }
 
     // MARK: - wakeComponents
@@ -151,24 +155,25 @@ struct PersonTests {
     // MARK: - Bundled JSON
 
     @Test func bundledPeopleJSONLoadsAndIsValid() throws {
-        // #filePath is stable: the test source lives at Tests/PersonTests.swift,
-        // so people.json is always two levels up + App/people.json. If it
-        // doesn't resolve, that's a real failure — not a "skip silently."
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()      // Tests/
-            .deletingLastPathComponent()      // project root
-            .appendingPathComponent("App/people.json")
+        // The copy the app actually ships, read from the host app's bundle.
+        // A `#filePath` path pointed at the Mac's disk, so on the iPhone (the
+        // only device these tests run on) the file never opened and the test
+        // always failed. Missing from the bundle is a real failure too.
+        let url = try #require(Bundle.main.url(forResource: "people", withExtension: "json"))
 
         let data = try Data(contentsOf: url)
         let people = try JSONDecoder().decode([Person].self, from: data)
         #expect(people.count > 0)
 
-        for p in people {
-            if p.dynamicOffsetMinutes == nil {
-                let comps = p.wakeComponents
-                #expect((0...23).contains(comps.hour))
-                #expect((0...59).contains(comps.minute))
-            }
+        // The alarm slot is derived from the id, so two entries sharing one
+        // would overwrite each other's alarms.
+        #expect(Set(people.map(\.id)).count == people.count, "Duplicate ids in people.json")
+
+        // The strict parse, not `wakeComponents`: that one falls back to 07:00
+        // on a typo, so a range check on its result could never fail.
+        for p in people where p.dynamicOffsetMinutes == nil {
+            #expect(Person.components(from: p.wakeTime) != nil, "\(p.id): wakeTime \(p.wakeTime)")
+            #expect(Person.components(from: p.sleepTime) != nil, "\(p.id): sleepTime \(p.sleepTime)")
         }
     }
 

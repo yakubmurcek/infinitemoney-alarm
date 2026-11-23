@@ -111,7 +111,8 @@ final class AlarmServiceTests: XCTestCase {
     ) -> AlarmService {
         AlarmService(
             ops: ops,
-            provideAuthState: { authState }
+            provideAuthState: { authState },
+            readAuthState: { authState }
         )
     }
 
@@ -121,7 +122,8 @@ final class AlarmServiceTests: XCTestCase {
     ) -> AlarmService {
         AlarmService(
             ops: ops,
-            provideAuthState: { throw authError }
+            provideAuthState: { throw authError },
+            readAuthState: { .notDetermined }
         )
     }
 
@@ -207,6 +209,86 @@ final class AlarmServiceTests: XCTestCase {
         }
 
         XCTAssertEqual(tracer.ops, [], "Destructive ops must not run when unauthorized")
+    }
+
+    /// Regression test: permission revoked in Settings after a successful
+    /// schedule. The cached grant used to wave the next replace through, so
+    /// the existing alarm was cancelled before the denial surfaced.
+    func testRevokedPermissionNeverCancelsExistingAlarm() async {
+        let tracer = OpTracer()
+        let granted = LockBox(true)
+        let ops = AlarmOperations(
+            cancel: { _ in tracer.record(.cancel) },
+            schedule: { _, _ in
+                tracer.record(.schedule)
+                if !granted.value { throw TestScheduleError.persistent }
+            },
+            fetchAll: { [] }
+        )
+        let service = AlarmService(
+            ops: ops,
+            provideAuthState: { granted.value ? .authorized : .denied },
+            readAuthState: { granted.value ? .authorized : .denied }
+        )
+
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+        } catch {
+            XCTFail("First schedule should succeed, got: \(error)")
+        }
+        XCTAssertEqual(tracer.ops, [.cancel, .schedule])
+
+        granted.set(false)
+        do {
+            try await service.scheduleWakeAlarm(for: makePerson())
+            XCTFail("Expected notAuthorized")
+        } catch let error as AlarmServiceError {
+            XCTAssertEqual(error, .notAuthorized)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(tracer.ops, [.cancel, .schedule], "No destructive op may run after revocation")
+    }
+
+    /// The re-check must not bring back the prompt: a still-valid grant is
+    /// confirmed by the prompt-free read alone.
+    func testCachedGrantSkipsThePromptWhenStillValid() async {
+        let prompts = OpTracer()
+        let service = AlarmService(
+            ops: AlarmOperations(cancel: { _ in }, schedule: { _, _ in }, fetchAll: { [] }),
+            provideAuthState: {
+                prompts.record(.schedule)
+                return .authorized
+            },
+            readAuthState: { .authorized }
+        )
+
+        _ = await service.requestAuthorization()
+        _ = await service.requestAuthorization()
+        XCTAssertEqual(prompts.ops.count, 1)
+    }
+
+    func testCurrentAuthorizationReadsWithoutPrompting() async {
+        let prompts = OpTracer()
+        func service(_ state: AlarmManager.AuthorizationState) -> AlarmService {
+            AlarmService(
+                ops: AlarmOperations(cancel: { _ in }, schedule: { _, _ in }, fetchAll: { [] }),
+                provideAuthState: {
+                    prompts.record(.schedule)
+                    return state
+                },
+                readAuthState: { state }
+            )
+        }
+
+        let authorized = await service(.authorized).currentAuthorization()
+        let denied = await service(.denied).currentAuthorization()
+        let undetermined = await service(.notDetermined).currentAuthorization()
+        XCTAssertEqual(authorized, .authorized)
+        XCTAssertEqual(denied, .denied)
+        XCTAssertEqual(undetermined, .unknown)
+        XCTAssertEqual(prompts.ops, [], "Reading the state must never prompt")
     }
 
     // MARK: - Retry after the destructive cancel

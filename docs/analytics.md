@@ -1,10 +1,52 @@
 # Analytics: where the numbers are
 
-The app itself sends nothing (no SDK, no network requests, "Data Not Collected" on the privacy label). That is a selling
-point in every launch post, so every number below comes from Apple, not from the app. Don't add an analytics SDK
-without asking Jakub first: it changes the privacy label and the "no tracking" line.
+Two sources. **Apple** (App Store Connect) counts everyone who sees, views and downloads the listing. **PostHog**
+(from 1.1) counts what people do inside the app: each onboarding screen, the paywall, purchases, alarms, returns.
+Version 1.0 sends nothing; its "Data Not Collected" label stays true for 1.0 only.
 
 App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, live since 2026-10-07.
+
+## In-app analytics (PostHog, from 1.1)
+
+- **Where:** PostHog EU cloud (`https://eu.i.posthog.com`), project key in the vault as `POSTHOG_API_KEY`. The
+  release build reads it at build time (`POSTHOG_API_KEY=$(secrets get POSTHOG_API_KEY)` on the `xcodebuild`
+  line, see `scripts/release-testflight.sh`); no key = the SDK is never started and the app sends nothing.
+  Debug builds never send unless launched with `-AnalyticsInDebug`.
+- **Settings in PostHog** (Project settings, once): "Discard client IP data" on (the privacy policy says so). The
+  app itself sets `disableGeoIp`, no surveys, no push-notification capture, person profiles never.
+- **What the app sends** (`App/Analytics.swift`): no autocapture, no screen views, no lifecycle events, no session
+  replay, no person profiles. Each event carries PostHog's default context (random install id, app version, OS,
+  device model, locale, time zone).
+
+| Event | Properties | Fired when |
+|---|---|---|
+| `app_opened` | `day` (1 = install day) | every launch |
+| `returned` | `day` (2 or 7) | opened again on calendar day 2 / day 7, once each |
+| `onboarding_step_viewed` | `step` (welcome, goals, current_wake, target_hour, obstacle, plan, paywall, first_alarm), `index` | each onboarding screen |
+| `onboarding_answered` | `question`, `answer` | each quiz answer |
+| `onboarding_completed` | `unlocked`, `match` | leaving onboarding (bought or closed) |
+| `paywall_shown` | `source` (onboarding, set_alarm), `person` | paywall on screen |
+| `plan_selected` | `product` | plan tapped |
+| `purchase_started` / `purchase_completed` / `purchase_failed` / `purchase_cancelled` | `product`, `trial`, `reason`, `where` | buy button, Apple sheet result, close button |
+| `trial_started` | `product` | a purchase that started the free trial |
+| `restore_tapped` / `restore_finished` | `source`, `result` | Restore |
+| `alarm_permission` | `result`, `where` | the AlarmKit prompt |
+| `person_viewed` | `person` | a detail screen opens |
+| `alarm_set` / `alarm_removed` | `person`, `repeats`, `where` | alarm scheduled / removed |
+| `alarm_rang` | `person`, `minutes_ago` | at the next launch after a ring time passed (AlarmKit doesn't tell the app; inferred from the alarms the app set) |
+| `woke_on_time` | `person`, `count` | app opened within an hour after a ring |
+| `rating_prompt_shown` | | after the 2nd on-time morning |
+| `bedtime_nudge` | `on` | the optional nightly bedtime reminder switched on or off |
+
+**The funnel to watch:** `onboarding_step_viewed` by `index` (drop per screen) → `paywall_shown` →
+`purchase_completed` → `alarm_set` → `woke_on_time` → `returned` day 2 / 7. Trial to paid comes from App Store
+Connect (Sales and Trends, subscription events), not PostHog: the app doesn't see renewals while closed.
+
+Keep these four in step whenever an event or SDK changes: this file, `App/PrivacyInfo.xcprivacy`,
+`PRIVACY_POLICY.md` (served at https://sleeplikeceo.vercel.app) and the App Privacy answers in App Store Connect
+(`docs/app-privacy-labels-1.1.md`).
+
+## App Store numbers (Apple)
 
 ## The funnel and where each step comes from
 
@@ -17,7 +59,7 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
 | Liked it | ratings and reviews per country | `asc reviews ratings --all`, `asc reviews` | everyone who rated |
 | Found by search | rank for each listing keyword (US) | iTunes Search API, top 200 | public, close to (not exactly) the App Store app's order |
 
-"Set an alarm" is not measurable without code in the app. Sessions are the nearest proxy.
+"Set an alarm" was not measurable in 1.0; from 1.1 it is the PostHog `alarm_set` event.
 
 ## How agents read them
 

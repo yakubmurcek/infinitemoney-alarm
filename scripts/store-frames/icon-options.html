@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Five flat icon directions in the app's palette, 1024x1024 each. ?v=1..5
+     Flat shapes and solid colors only: iOS 26 adds its own Liquid Glass. -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "NY"; font-style: italic; src: url("file:///System/Library/Fonts/NewYorkItalic.ttf"); font-weight: 100 1000; }
+  html,body{margin:0;width:1024px;height:1024px;overflow:hidden} svg{display:block}
+</style></head>
+<body><svg id="s" width="1024" height="1024" viewBox="0 0 1024 1024"></svg>
+<script>
+const NIGHT = "#0F0D2B", PLUM = "#2A1846", ROSE = "#F0708F", AMBER = "#FFB867", CREAM = "#FFF1DC", VIOLET = "#8B6CF6";
+const v = new URLSearchParams(location.search).get("v") || "1";
+const s = document.getElementById("s");
+const deg = a => a * Math.PI / 180;
+const P = (cx, cy, r, a) => [cx + r * Math.sin(deg(a)), cy - r * Math.cos(deg(a))];
+const art = {
+  // 1. Flat horizon: one solid half sun on a hard horizon, a solid arc over it.
+  "1": () => `
+    <rect width="1024" height="1024" fill="${NIGHT}"/>
+    <rect y="640" width="1024" height="384" fill="${PLUM}"/>
+    <path d="M272,640 A240,240 0 0 1 752,640 Z" fill="${AMBER}"/>
+    <path d="M152,640 A360,360 0 0 1 872,640" fill="none" stroke="${ROSE}" stroke-width="56" stroke-linecap="round"/>`,
+  // 2. Watch dial: crisp ticks, a lit sleep window, one sun dot at 04:15.
+  "2": () => {
+    let t = ""; const cx = 512, cy = 512;
+    for (let i = 0; i < 48; i++) {
+      const a = i * 7.5, major = i % 4 === 0, r1 = major ? 330 : 350, r2 = 380;
+      const [x1, y1] = P(cx, cy, r1, a), [x2, y2] = P(cx, cy, r2, a);
+      t += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CREAM}" stroke-opacity="${major ? .9 : .35}" stroke-width="${major ? 16 : 8}" stroke-linecap="round"/>`;
+    }
+    const a1 = 22 / 24 * 360, a2 = 4.25 / 24 * 360 + 360, R = 270;
+    const [x1, y1] = P(cx, cy, R, a1), [x2, y2] = P(cx, cy, R, a2);
+    return `<rect width="1024" height="1024" fill="${NIGHT}"/>${t}
+      <path d="M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}" fill="none" stroke="${ROSE}" stroke-width="60" stroke-linecap="round"/>
+      <circle cx="${x2}" cy="${y2}" r="62" fill="${AMBER}"/>`;
+  },
+  // 3. Banded sunrise: the sun cut by the horizon in flat stripes, poster style.
+  "3": () => {
+    let bands = ""; const ys = [560, 620, 668, 706, 736];
+    ys.forEach((y, i) => bands += `<rect x="0" y="${y}" width="1024" height="${18 + i * 6}" fill="${PLUM}"/>`);
+    return `<rect width="1024" height="1024" fill="${PLUM}"/>
+      <rect width="1024" height="760" fill="${NIGHT}"/>
+      <clipPath id="c"><rect width="1024" height="760"/></clipPath>
+      <circle cx="512" cy="600" r="330" fill="${ROSE}" clip-path="url(#c)"/>
+      <circle cx="512" cy="600" r="230" fill="${AMBER}" clip-path="url(#c)"/>${bands}
+      <rect y="760" width="1024" height="264" fill="${PLUM}"/>`;
+  },
+  // 4. The wake time itself, set in the app's serif italic, with a sun dot.
+  "4": () => `
+    <rect width="1024" height="1024" fill="${NIGHT}"/>
+    <text x="500" y="640" text-anchor="middle" font-family="NY" font-style="italic" font-weight="600" font-size="440" fill="${CREAM}" letter-spacing="-12">4:15</text>
+    <circle cx="512" cy="790" r="44" fill="${AMBER}"/>
+    <rect x="232" y="782" width="210" height="16" rx="8" fill="${ROSE}"/>
+    <rect x="582" y="782" width="210" height="16" rx="8" fill="${ROSE}"/>`,
+  // 5. Concentric arcs: the dial's colors as three flat rainbow bands over a sun.
+  "5": () => {
+    const band = (r, w, c) => `<path d="M${512 - r},700 A${r},${r} 0 0 1 ${512 + r},700" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+    return `<rect width="1024" height="1024" fill="${NIGHT}"/>
+      ${band(400, 84, VIOLET)}${band(300, 84, ROSE)}${band(200, 84, AMBER)}
+      <path d="M412,700 A100,100 0 0 1 612,700 Z" fill="${CREAM}"/>
+      <rect y="700" width="1024" height="324" fill="${PLUM}"/>`;
+  },
+};
+s.innerHTML = art[v]();
+</script></body></html>

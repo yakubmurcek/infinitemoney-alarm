@@ -1,4 +1,5 @@
 import Combine
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -18,6 +19,11 @@ struct PeopleListView: View {
     /// setting a second person quietly stacked a second alarm.
     @State private var alarms: [UUID: AlarmSnapshot] = [:]
     @Environment(\.scenePhase) private var scenePhase
+    @State private var store = Store.shared
+    @State private var showPaywall = false
+    @AppStorage(DefaultsKey.matchedPersonID) private var matchedID: String = ""
+
+    private var match: Person? { people.first { $0.id == matchedID } }
 
     private var filteredPeople: [Person] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -41,19 +47,51 @@ struct PeopleListView: View {
                     .foregroundStyle(.white.opacity(0.7))
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Header()
-                                .padding(.top, 32)
-                                .padding(.bottom, 14)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Header(count: people.filter { $0.dynamicOffsetMinutes == nil }.count)
+                                .padding(.top, 28)
+                                .padding(.bottom, 10)
+
+                            if !store.hasAccess {
+                                UnlockBanner(person: match) { showPaywall = true }
+                                    .padding(.bottom, 6)
+                            } else if let match, alarms.isEmpty, searchText.isEmpty {
+                                // Paid, and nothing rings yet ("Set it later").
+                                NavigationLink(value: match) {
+                                    SetAlarmBanner(person: match)
+                                }
+                                .buttonStyle(PressStyle())
+                                .accessibilityIdentifier("setAlarmBanner")
+                                .padding(.bottom, 6)
+                            }
+
+                            if let match, searchText.isEmpty {
+                                Eyebrow(text: "YOUR MATCH", size: 10)
+                                    .padding(.leading, 4)
+                                NavigationLink(value: match) {
+                                    PersonCard(person: match, now: now, alarm: alarms[AlarmService.alarmID(for: match)], showsCountdown: true)
+                                }
+                                .buttonStyle(PressStyle())
+                                .accessibilityIdentifier("matchCard")
+                                MatchAlarmSwitch(
+                                    person: match,
+                                    alarm: alarms[AlarmService.alarmID(for: match)],
+                                    locked: !store.hasAccess,
+                                    onLocked: { showPaywall = true },
+                                    onChanged: { await refreshAlarms() }
+                                )
+                                Eyebrow(text: "EVERYONE", size: 10)
+                                    .padding(.leading, 4)
+                                    .padding(.top, 10)
+                            }
 
                             SearchField(text: $searchText)
                                 .padding(.bottom, 4)
 
                             if filteredPeople.isEmpty && !searchText.isEmpty {
-                                Text("NO MATCHES")
-                                    .font(.system(size: 11, design: .rounded).weight(.semibold))
-                                    .foregroundStyle(.white.opacity(0.45))
-                                    .tracking(2.4)
+                                Text("No one by that name yet.")
+                                    .font(.system(.callout, design: .serif).italic())
+                                    .foregroundStyle(.white.opacity(0.55))
                                     .frame(maxWidth: .infinity)
                                     .padding(.top, 28)
                             } else {
@@ -75,13 +113,30 @@ struct PeopleListView: View {
                                         value: hasAppeared
                                     )
                                 }
+
+                                // The portraits are likenesses of real people,
+                                // so the list says up front that none of them
+                                // is involved (App Review 5.2).
+                                Text("Cartoon portraits drawn for this app. Not affiliated with or endorsed by anyone shown.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.5))
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, 16)
                             }
                         }
-                        .padding(.horizontal, 22)
+                        .padding(.horizontal, 20)
                         .padding(.bottom, 40)
                     }
                     .scrollIndicators(.hidden)
                 }
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(
+                    context: .list(person: match),
+                    onUnlocked: { showPaywall = false },
+                    onClose: { showPaywall = false }
+                )
             }
             .navigationBarHidden(true)
             .navigationDestination(for: Person.self) { person in
@@ -116,24 +171,36 @@ extension PeopleListView {
 // MARK: - Header
 
 private struct Header: View {
+    let count: Int
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("WAKE LIKE")
-                .font(.system(size: 12, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white.opacity(0.50))
-                .tracking(3.8)
+            // The menu scrolls away with the title; pinned, it floated over
+            // the cards.
+            HStack {
+                Eyebrow(text: "WAKE LIKE")
+                Spacer()
+                AccountMenu()
+            }
+            .padding(.top, -14)
 
             Text("the ones who\nbuilt the future")
-                .font(.system(size: 40, weight: .regular, design: .serif))
+                .scaledFont(42, relativeTo: .largeTitle, design: .serif)
                 .italic()
-                .foregroundStyle(.white)
-                .lineSpacing(4)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [.white, Color.accentPeach.mix(with: .white, by: 0.55)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .lineSpacing(0)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Rectangle()
-                .fill(Color.white.opacity(0.10))
-                .frame(width: 36, height: 1)
-                .padding(.top, 6)
+            Text("\(count) morning routines from public interviews. Earliest riser first.")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -147,42 +214,35 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white.opacity(0.45))
 
-            TextField("", text: $text, prompt: Text("Find a routine").foregroundColor(.white.opacity(0.40)))
-                .font(.system(.body, design: .rounded))
+            TextField("", text: $text, prompt: Text("Search a name or company").foregroundColor(.white.opacity(0.40)))
+                .font(.body)
                 .foregroundStyle(.white.opacity(0.92))
+                .tint(.accentPeach)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
+                .accessibilityLabel("Search routines")
 
             if !text.isEmpty {
                 Button {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.40))
                 }
                 .buttonStyle(.plain)
+                // Without a label VoiceOver reads the symbol's name, which
+                // does not say what the button does.
+                .accessibilityLabel("Clear search")
             }
         }
-        .padding(.vertical, 11)
-        .padding(.horizontal, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(0.55)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(0.02))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
-        )
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .glassSurface(cornerRadius: 24, materialOpacity: 0.5, borderOpacity: 0.08)
     }
 }
 
@@ -195,78 +255,114 @@ struct PersonCard: View {
     var now: Date = Date()
     /// This person's scheduled alarm, if any.
     var alarm: AlarmSnapshot? = nil
+    /// "Rings in 7h 2m · Every day" under the name, for the match card.
+    var showsCountdown = false
 
     private var wake: ResolvedWake { person.resolvedWake(now: now) }
     private var accent: AccentSignature { personAccent(for: person, now: now) }
     private var wakeFrac: Double {
         Double(wake.hour * 60 + wake.minute) / 1440.0
     }
+    private var sleepFrac: Double? {
+        Person.components(from: person.sleepTime).map { Double($0.hour * 60 + $0.minute) / 1440.0 }
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 14) {
+        // At accessibility sizes the time drops under the name; side by side
+        // it squeezed the name into a narrow, many-line column.
+        let row = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        VStack(spacing: 16) {
+            row {
                 PersonAvatar(person: person, accent: accent)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
+                    // Scales with Dynamic Type like the role line, and wraps
+                    // to two lines rather than truncating at big sizes.
                     Text(person.name)
-                        .font(.system(size: 17, design: .serif).italic())
+                        .scaledFont(20, relativeTo: .body, design: .serif)
+                        .italic()
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.tail)
-                    Text(person.role)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.55))
+                    Text(subtitle)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(showsCountdown && alarm != nil ? 0.8 : 0.55))
                         .lineLimit(1)
                 }
+                .layoutPriority(1)
 
-                Spacer(minLength: 6)
+                if !typeSize.isAccessibilitySize {
+                    Spacer(minLength: 6)
+                }
 
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
                     Text(wake.display)
-                        .font(.system(size: 22, design: .rounded).weight(.medium).monospacedDigit())
-                        .foregroundStyle(accent.primary)
+                        .scaledFont(24, relativeTo: .title2, weight: .medium, design: .rounded)
+                        .monospacedDigit()
+                        .foregroundStyle(accent.primary.mix(with: .white, by: 0.2))
+                        .lineLimit(1)
+                        .fixedSize()
                     if let alarm {
                         HStack(spacing: 4) {
                             Image(systemName: "bell.fill")
-                                .font(.system(size: 8, weight: .semibold))
-                            Text(alarm.repeats ? "DAILY" : "ON")
-                                .font(.system(size: 10, design: .rounded).weight(.semibold))
-                                .tracking(1.6)
+                                .font(.system(size: 8, weight: .bold))
+                            Text(badgeText(for: alarm))
+                                .scaledFont(9, relativeTo: .caption2, weight: .bold)
+                                .tracking(1.4)
                         }
-                        .foregroundStyle(accent.primary.opacity(0.85))
+                        .foregroundStyle(Color.nebulaVoid)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(accent.primary))
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(alarm.repeats ? "Alarm on, every day" : "Alarm on")
+                        .accessibilityLabel(badgeAccessibilityLabel(for: alarm))
                     } else {
-                        Text("WAKE")
-                            .font(.system(size: 10, design: .rounded).weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.40))
-                            .tracking(1.6)
+                        Eyebrow(text: "WAKES", size: 9, tracking: 1.8, opacity: 0.40)
                     }
                 }
             }
 
-            HourBar(wakeFrac: wakeFrac, accent: accent)
+            HourBar(wakeFrac: wakeFrac, accent: accent, sleepFrac: sleepFrac)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 14)
+        .padding(.top, 16)
+        .padding(.bottom, 14)
         .padding(.horizontal, 16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(0.55)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.02))
-        )
+        .glassSurface(cornerRadius: 24, materialOpacity: 0.5, borderOpacity: 0.08)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(accent.primary.opacity(alarm == nil ? 0.0 : 0.65), lineWidth: 1)
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(accent.glow.opacity(alarm == nil ? 0.18 : 0.55), lineWidth: 1)
-                .blendMode(.plusLighter)
-        )
+        .shadow(color: alarm == nil ? .clear : accent.glow.opacity(0.35), radius: 18)
+    }
+
+    private var subtitle: String {
+        guard showsCountdown, let alarm, let countdown = alarm.countdownText(now: now) else { return person.role }
+        return countdown
+    }
+
+    /// The alarm's own time when it isn't the one shown on the card. Next to
+    /// "04:30" a bare "ON" claimed a 04:30 alarm while it still rang at 04:15
+    /// (a wake time corrected in an update), and the detail screen said
+    /// otherwise.
+    private func differentTime(of alarm: AlarmSnapshot) -> String? {
+        guard let own = alarm.wake, !alarm.rings(at: wake) else { return nil }
+        return own.display
+    }
+
+    func badgeText(for alarm: AlarmSnapshot) -> String {
+        let word = alarm.repeats ? "DAILY" : "ON"
+        return differentTime(of: alarm).map { "\(word) \($0)" } ?? word
+    }
+
+    func badgeAccessibilityLabel(for alarm: AlarmSnapshot) -> String {
+        let base = alarm.repeats ? "Alarm on, every day" : "Alarm on"
+        return differentTime(of: alarm).map { "\(base), at \($0)" } ?? base
     }
 }
 
@@ -276,10 +372,25 @@ extension Person {
     /// Illustrated portrait bundled as `avatar_<id>` in
     /// `Assets.xcassets/Avatars` (see `scripts/import-avatars.sh`); `nil` for
     /// anyone who doesn't have one yet.
-    var avatarImage: UIImage? { UIImage(named: "avatar_\(id)") }
+    var avatarImage: UIImage? {
+        #if DEBUG
+        // App Store captures: no faces in store screenshots (Content Rights).
+        if ProcessInfo.processInfo.arguments.contains("-HidePortraits") { return nil }
+        #endif
+        return UIImage(named: "avatar_\(id)")
+    }
+
+    /// "Bob Iger" -> "BI". Two letters at most, so a middle name never
+    /// crowds the badge.
+    var initials: String {
+        let letters = name.split(separator: " ").compactMap(\.first)
+        guard let first = letters.first else { return "" }
+        guard letters.count > 1, let last = letters.last else { return String(first) }
+        return String(first) + String(last)
+    }
 }
 
-/// The person's portrait on an accent glow, or the moon badge when there is
+/// The person's portrait on an accent glow, or their monogram when there is
 /// no portrait. `image` is injectable so snapshot tests don't depend on which
 /// avatars happen to be bundled.
 struct PersonAvatar: View {
@@ -322,14 +433,16 @@ struct PersonAvatar: View {
             // hear it twice.
             .accessibilityHidden(true)
         } else {
-            AccentMoonBadge(accent: accent, person: person, size: size)
+            MonogramBadge(accent: accent, person: person, size: size)
         }
     }
 }
 
-// MARK: - Moon badge
+// MARK: - Monogram badge
 
-struct AccentMoonBadge: View {
+/// Serif initials in a fine ring, like a signet. Tells people apart at a
+/// glance without a likeness; every card used to carry the same moon.
+struct MonogramBadge: View {
     let accent: AccentSignature
     let person: Person
     var size: CGFloat = 48
@@ -339,25 +452,213 @@ struct AccentMoonBadge: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [accent.primary.opacity(0.30), accent.primary.opacity(0.04)],
-                        center: .center,
-                        startRadius: size / 12,
-                        endRadius: size * 26 / 48
+                        colors: [accent.primary.opacity(0.26), accent.primary.opacity(0.04)],
+                        center: UnitPoint(x: 0.35, y: 0.25),
+                        startRadius: 0,
+                        endRadius: size * 0.75
                     )
                 )
-                .frame(width: size, height: size)
-            Image(systemName: iconName)
-                .font(.system(size: size * 20 / 48))
-                .foregroundStyle(accent.primary)
-        }
-    }
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [accent.primary.opacity(0.85), accent.primary.opacity(0.15)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
 
-    private var iconName: String {
-        person.dynamicOffsetMinutes != nil ? "sparkles" : "moon.stars.fill"
+            if person.dynamicOffsetMinutes != nil {
+                Image(systemName: "sparkles")
+                    .font(.system(size: size * 0.38))
+                    .foregroundStyle(accent.primary)
+            } else {
+                Text(person.initials)
+                    .font(.system(size: size * 0.36, weight: .regular, design: .serif))
+                    .foregroundStyle(accent.primary.mix(with: .white, by: 0.35))
+                    .tracking(0.5)
+            }
+        }
+        .frame(width: size, height: size)
+        // The name sits right next to it.
+        .accessibilityHidden(true)
     }
 }
 
 #Preview {
     PeopleListView()
         .preferredColorScheme(.dark)
+}
+
+
+// MARK: - Unlock and account
+
+/// Shown to people who closed the paywall: the list is browsable, alarms
+/// need Pro.
+private struct UnlockBanner: View {
+    let person: Person?
+    let action: () -> Void
+
+    var body: some View {
+        let accent = person.map { personAccent(for: $0) } ?? .dawnBand
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "alarm.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(accent.glow)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Unlock alarms")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(person.map { "Start waking at \(Clock.spoken($0.wakeTime)) like \($0.name)." } ?? "Set any of these mornings as your alarm.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(16)
+            .glassSurface(cornerRadius: 20)
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("unlockBanner")
+    }
+}
+
+private struct SetAlarmBanner: View {
+    let person: Person
+
+    var body: some View {
+        let accent = personAccent(for: person)
+        HStack(spacing: 14) {
+            Image(systemName: "alarm.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(accent.glow)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Set your \(Clock.spoken(person.wakeTime)) alarm")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                Styled.sentence([.plain("Like "), .name(person.name), .plain(", from tomorrow.")], size: 13)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.4))
+        }
+        .padding(16)
+        .glassSurface(cornerRadius: 20)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.45), lineWidth: 1))
+    }
+}
+
+/// The match's alarm as a switch, right on the home list (research: Alarmy's
+/// home is the alarm itself). Locked: opens the paywall instead.
+private struct MatchAlarmSwitch: View {
+    let person: Person
+    let alarm: AlarmSnapshot?
+    let locked: Bool
+    let onLocked: () -> Void
+    let onChanged: () async -> Void
+
+    @State private var busy = false
+    @AppStorage(DefaultsKey.repeatsDaily) private var prefersDaily = true
+
+    var body: some View {
+        let accent = personAccent(for: person)
+        let time = Clock.spoken(person.wakeTime)
+        Toggle(isOn: Binding(get: { alarm != nil }, set: { on in Task { await set(on) } })) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(alarm == nil ? "Alarm off" : "Alarm on")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(alarm.map { $0.repeats ? "Every day at \(time)" : "Once, at \(time)" } ?? "Turn on to wake at \(time)")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .tint(accent.primary)
+        .disabled(busy)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .glassSurface(cornerRadius: 18)
+        .accessibilityIdentifier("matchSwitch")
+    }
+
+    private func set(_ on: Bool) async {
+        if locked { onLocked(); return }
+        busy = true
+        defer { busy = false }
+        if on {
+            let wake = person.resolvedWake()
+            let daily = prefersDaily
+            guard await AlarmService.shared.requestAuthorization() == .authorized else { return }
+            do {
+                try await AlarmService.shared.scheduleWakeAlarm(for: person, at: wake, repeatsDaily: daily)
+                AlarmLedger.recordScheduled(person: person, wake: wake, repeats: daily)
+                Analytics.track(.alarmSet, ["person": person.id, "repeats": daily, "where": "list_switch"])
+            } catch {}
+        } else {
+            _ = await AlarmService.shared.removeAlarm(for: person)
+            AlarmLedger.recordRemoved(personID: person.id)
+            Analytics.track(.alarmRemoved, ["person": person.id, "where": "list_switch"])
+        }
+        await onChanged()
+    }
+}
+
+private struct AccountMenu: View {
+    @State private var restoreMessage: String?
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Menu {
+            Button {
+                Task {
+                    Analytics.track(.restoreTapped, ["source": "menu"])
+                    let outcome = await Store.shared.restore()
+                    Analytics.track(.restoreFinished, ["result": "\(outcome)", "source": "menu"])
+                    switch outcome {
+                    case .restored: restoreMessage = "Your subscription is active."
+                    case .nothingToRestore: restoreMessage = "No active subscription found for this Apple Account."
+                    case .failed(let reason): restoreMessage = reason
+                    }
+                }
+            } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
+            Button {
+                Task { await manageSubscriptions() }
+            } label: { Label("Subscription", systemImage: "creditcard") }
+            Button {
+                openURL(URL(string: "https://apps.apple.com/app/id6817108927?action=write-review")!)
+            } label: { Label("Rate Sleep Like CEO", systemImage: "star") }
+            Divider()
+            Button("Terms of Use") { openURL(Legal.terms) }
+            Button("Privacy Policy") { openURL(Legal.privacy) }
+            Button("Support") { openURL(Legal.support) }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 38, height: 38)
+                .glassSurface(cornerRadius: 19, materialOpacity: 0.35, borderOpacity: 0.06)
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("accountMenu")
+        .alert("Restore", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(restoreMessage ?? "")
+        }
+    }
+
+    @MainActor
+    private func manageSubscriptions() async {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        try? await AppStore.showManageSubscriptions(in: scene)
+    }
 }

@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- The App Store frames as one sunrise poster in the app's own look (NightTheme
+     colors, New York serif, SF Rounded times). One 6420x2778 canvas, sliced by
+     scripts/app-store-frames.sh into five 1284x2778 frames. The sky goes from night
+     (frame 1) to sunrise (frame 3) and on into morning (4, 5), like the app's sky
+     warms with the wake hour. The dial arc runs from 22:00 to the sun at 04:15 on the
+     seam of frames 2 and 3. Tilted phones straddle the seams of 1|2 and 4|5.
+     ?a= list png, &b= early detail png, &c= late detail png. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "NY"; src: url("file:///System/Library/Fonts/NewYork.ttf"); font-weight: 100 1000; }
+  @font-face { font-family: "NY"; font-style: italic; src: url("file:///System/Library/Fonts/NewYorkItalic.ttf"); font-weight: 100 1000; }
+  @font-face { font-family: "SF"; src: url("file:///System/Library/Fonts/SFNS.ttf"); font-weight: 100 1000; }
+  @font-face { font-family: "SFR"; src: url("file:///System/Library/Fonts/SFNSRounded.ttf"); font-weight: 100 1000; }
+  :root { --ink: #FBF6F1; --sub: rgba(251,246,241,.72); --amber: #FFC37A; --pink: #FF8FB4; }
+  html, body { margin: 0; width: 6420px; height: 2778px; overflow: hidden; background: #070A22; }
+  body { position: relative; color: var(--ink); font-family: "SF"; }
+  svg, canvas { position: absolute; left: 0; top: 0; }
+  .grain { position: absolute; inset: 0; z-index: 20; opacity: .09; mix-blend-mode: overlay; pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  .f { position: absolute; top: 170px; width: 1084px; z-index: 10; }
+  .f1 { left: 100px } .f2 { left: 1384px } .f3 { left: 2668px } .f4 { left: 3952px } .f5 { left: 5236px }
+  .eyebrow { font: 700 32px "SF"; letter-spacing: 9px; text-transform: uppercase; color: var(--sub); margin-bottom: 30px; }
+  h1 { font: 700 158px/0.98 "NY"; letter-spacing: -3.5px; margin: 0; text-shadow: 0 4px 40px rgba(7,10,34,.35); }
+  h1 i { font-weight: 500; color: var(--amber); letter-spacing: -2px; }
+  h1 i.p { color: var(--pink); }
+  p { font: 500 50px/1.3 "SF"; color: var(--sub); margin: 38px 0 0; letter-spacing: -.3px; }
+  p b { font-family: "SFR"; font-weight: 700; color: var(--ink); }
+
+  .phone { position: absolute; width: 940px; height: 2034px; border-radius: 142px; z-index: 6;
+    background: #05050A; padding: 22px; box-sizing: border-box;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.16) inset, 0 0 0 1px rgba(0,0,0,.6), 0 80px 160px rgba(5,3,20,.55); }
+  .phone img { width: 100%; height: 100%; border-radius: 120px; display: block; }
+  .pa { left: 820px; top: 1000px; transform: rotate(-9deg); }
+  .pb { left: 2790px; top: 860px; }
+  .pc { left: 4666px; top: 1040px; transform: rotate(8deg); }
+  .row { position: relative; font: 600 44px/1.2 "SF"; padding: 34px 0; }
+  .row + .row { border-top: 2px solid rgba(255,255,255,.16); }
+  .row span { display: block; font-weight: 500; font-size: 36px; color: var(--sub); margin-top: 8px; }
+
+  .pill { position: absolute; z-index: 12; font: 600 38px "SF"; color: rgba(251,246,241,.86); letter-spacing: .2px;
+    padding: 26px 46px; border-radius: 60px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(20px); white-space: nowrap; }
+
+  /* Liquid Glass: see-through, blurred, a bright specular rim and a soft top sheen. */
+  .glass { position: absolute; z-index: 12; box-sizing: border-box; color: var(--ink);
+    background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 45%, rgba(255,255,255,.10));
+    backdrop-filter: blur(36px) saturate(125%); -webkit-backdrop-filter: blur(36px) saturate(125%);
+    border: 2px solid rgba(255,255,255,.34);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 6px rgba(255,255,255,.10),
+      inset 0 0 40px rgba(255,255,255,.06), 0 30px 80px rgba(8,4,30,.40), 0 6px 18px rgba(8,4,30,.25); }
+  .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 20% 0%, rgba(255,255,255,.28), transparent 55%); }
+  .card { border-radius: 64px; padding: 44px 52px; }
+  .cap { border-radius: 999px; padding: 30px 48px; display: flex; align-items: center; gap: 26px; white-space: nowrap; }
+  .lab { font: 700 30px "SF"; letter-spacing: 6px; text-transform: uppercase; color: var(--sub); }
+  .num { font: 700 132px/1 "SFR"; letter-spacing: -2px; margin-top: 14px; }
+  .num small { font-size: 60px; color: var(--sub); font-weight: 600; letter-spacing: 0; }
+  .mini { font: 500 38px "SF"; color: var(--sub); margin-top: 12px; }
+  .cap b { font: 700 50px "SFR"; } .cap span { font: 600 40px "SF"; color: var(--sub); }
+  .tog { width: 124px; height: 72px; border-radius: 36px; background: #FA6B9E; position: relative;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.2); }
+  .tog::after { content: ""; position: absolute; right: 6px; top: 6px; width: 60px; height: 60px; border-radius: 50%;
+    background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+  .sundot { width: 22px; height: 22px; border-radius: 50%; background: #FFC37A; box-shadow: 0 0 18px #FFC37A; }
+</style>
+</head>
+<body>
+  <svg id="back" width="6420" height="2778" style="z-index:1"></svg>
+  <canvas id="stars" width="6420" height="2778" style="z-index:2"></canvas>
+  <svg id="dial" width="6420" height="2778" style="z-index:3"></svg>
+  <svg id="front" width="6420" height="2778" style="z-index:8; pointer-events:none"></svg>
+
+  <div class="f f1"><div class="eyebrow">Borrow a morning</div>
+    <h1>Wake up<br>like a <i>CEO.</i></h1>
+    <p>Real wake times of 10 founders and leaders.</p></div>
+  <div class="f f2"><div class="eyebrow">From 04:15 to 08:00</div>
+    <h1>Steal their<br><i class="p">morning.</i></h1>
+    <p>Set it once. It repeats every day.</p></div>
+  <div class="f f3"><div class="eyebrow">The part nobody tells you</div>
+    <h1>Early starts<br>at <i>night.</i></h1>
+    <p>Up at <b>04:15</b> means in bed by <b>22:00</b>.</p></div>
+  <div class="f f4"><div class="eyebrow">Not a 4 a.m. person?</div>
+    <h1>Some sleep<br>a full <i>8 hours.</i></h1>
+    <p>Wake times run all the way to <b>08:00</b>.</p></div>
+  <div class="f f5"><div class="eyebrow">Private by design</div>
+    <h1>No ads.<br>No account.<br>No <i>tracking.</i></h1></div>
+  <div class="glass card" style="left:5740px; top:1280px; width:600px; padding:16px 52px; background: linear-gradient(160deg, rgba(40,18,60,.30), rgba(40,18,60,.42))">
+    <div class="row">Rings in silent mode</div>
+    <div class="row">Repeats every day</div>
+    <div class="row">Works offline</div>
+  </div>
+  <div class="glass card" style="left:120px; top:2200px; width:480px">
+    <div class="lab">Alarm</div><div class="num">04:15</div></div>
+  <div class="glass card" style="left:2630px; top:2420px; width:480px">
+    <div class="lab">Sleep</div><div class="num">6h<small> 15m</small></div></div>
+
+  <div class="phone pa"><img id="a"></div>
+  <div class="phone pb"><img id="b"></div>
+  <div class="phone pc"><img id="c"></div>
+  <div class="grain"></div>
+
+  <script>
+    const q = new URLSearchParams(location.search);
+    document.getElementById("a").src = q.get("a");
+    document.getElementById("b").src = q.get("b");
+    document.getElementById("c").src = q.get("c");
+    const W = 6420, H = 2778, NS = "http://www.w3.org/2000/svg";
+    const mk = (svg, n, a, inner) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (inner) e.innerHTML = inner; svg.appendChild(e); return e; };
+    const back = document.getElementById("back"), front = document.getElementById("front");
+    const SUN = { x: 2568, y: 1930 };
+
+    mk(back, "defs", {}, `
+      <linearGradient id="skyX" x1="0" x2="1">
+        <stop offset="0" stop-color="#070A22"/><stop offset=".18" stop-color="#151239"/>
+        <stop offset=".312" stop-color="#3A1A55"/><stop offset=".408" stop-color="#8A3A6A"/>
+        <stop offset=".504" stop-color="#D9677A"/><stop offset=".6" stop-color="#F59A6C"/>
+        <stop offset=".8" stop-color="#E9866E"/><stop offset="1" stop-color="#C9707A"/></linearGradient>
+      <linearGradient id="skyY" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#05061A" stop-opacity=".85"/><stop offset=".45" stop-color="#05061A" stop-opacity=".25"/>
+        <stop offset=".75" stop-color="#05061A" stop-opacity="0"/></linearGradient>
+      <radialGradient id="halo" cx="${SUN.x}" cy="${SUN.y}" r="1500" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#FFD9A6" stop-opacity=".95"/><stop offset=".18" stop-color="#FFB07A" stop-opacity=".6"/>
+        <stop offset=".5" stop-color="#F0768A" stop-opacity=".22"/><stop offset="1" stop-color="#F0768A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sun" cx=".5" cy=".42" r=".6">
+        <stop offset="0" stop-color="#FFF6E6"/><stop offset=".55" stop-color="#FFD7A0"/><stop offset="1" stop-color="#FFAE72"/></radialGradient>`);
+    mk(back, "rect", { width: W, height: H, fill: "url(#skyX)" });
+    mk(back, "rect", { width: W, height: H, fill: "url(#skyY)" });
+    mk(back, "rect", { width: W, height: H, fill: "url(#halo)" });
+    mk(back, "circle", { cx: SUN.x, cy: SUN.y, r: 300, fill: "url(#sun)" });
+
+    // Rolling hills: a smooth path from a sum of sines.
+    function hill(svg, base, parts, fill, rim) {
+      const pts = [];
+      for (let x = -40; x <= W + 40; x += 24) {
+        let y = base; for (const [a, f, ph] of parts) y += a * Math.sin(x / f + ph);
+        pts.push([x, y]);
+      }
+      let d = `M${pts[0][0]},${H} L${pts[0][0]},${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) d += ` L${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+      d += ` L${W + 40},${H} Z`;
+      mk(svg, "path", { d, fill });
+      if (rim) {
+        let r = `M${pts[0][0]},${pts[0][1]}`; for (let i = 1; i < pts.length; i++) r += ` L${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+        mk(svg, "path", { d: r, fill: "none", stroke: rim, "stroke-width": 5 });
+      }
+    }
+    mk(back, "defs", {}, `
+      <linearGradient id="h1" x1="0" x2="1"><stop offset="0" stop-color="#2A1B52"/><stop offset=".6" stop-color="#7A3466"/><stop offset="1" stop-color="#C45A6E"/></linearGradient>
+      <linearGradient id="h2" x1="0" x2="1"><stop offset="0" stop-color="#1E1542"/><stop offset=".6" stop-color="#4E2258"/><stop offset="1" stop-color="#83395F"/></linearGradient>
+      <linearGradient id="rim" x1="0" x2="1"><stop offset="0" stop-color="#FFC9A0" stop-opacity="0"/><stop offset=".33" stop-color="#FFC9A0" stop-opacity=".25"/>
+        <stop offset=".4" stop-color="#FFE0B8" stop-opacity=".95"/><stop offset=".5" stop-color="#FFC9A0" stop-opacity=".35"/><stop offset="1" stop-color="#FFC9A0" stop-opacity=".1"/></linearGradient>`);
+    hill(back, 2010, [[70, 520, .3], [40, 230, 1.1], [18, 90, 2]], "url(#h1)", "url(#rim)");
+    hill(back, 2190, [[90, 610, 2.1], [35, 260, .4], [14, 110, 1.3]], "url(#h2)");
+    mk(front, "defs", {}, `
+      <linearGradient id="h3" x1="0" x2="1"><stop offset="0" stop-color="#140E30"/><stop offset=".65" stop-color="#2E1846"/><stop offset="1" stop-color="#4A2250"/></linearGradient>
+      <linearGradient id="h4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0922"/><stop offset="1" stop-color="#07051A"/></linearGradient>`);
+    hill(front, 2560, [[80, 700, 4.2], [30, 300, 1.7], [12, 120, .2]], "url(#h3)");
+    hill(front, 2700, [[60, 820, .9], [24, 340, 2.6], [10, 130, 1]], "url(#h4)");
+
+    // Stars only in the night part of the sky, thinning toward dawn.
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const c = document.getElementById("stars").getContext("2d");
+    for (let i = 0; i < 340; i++) {
+      const x = rnd() * 2600, y = rnd() * 1900, fade = Math.max(0, 1 - x / 2600) * Math.max(0, 1 - y / 2100);
+      const r = rnd() < .92 ? 1.4 + rnd() * 1.4 : 2.8 + rnd() * 1.6;
+      c.globalAlpha = (0.3 + rnd() * 0.7) * fade; c.fillStyle = "#FFFFFF";
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    }
+
+    // The app's dial as the night's path: from 22:00 on the left, over the top,
+    // down onto the sun at 04:15. Ticks every 15 minutes, like the in-app dial.
+    const dial = document.getElementById("dial");
+    const cx = 1249, cy = 2235, R = 1355;
+    const ang = h => { let d = h - 22; if (d < -12) d += 24; if (d > 12) d -= 24; return -70 + d * (146.8 / 6.25); };
+    const pt = (h, r = R) => { const a = ang(h) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+    const arc = (h1, h2, r = R) => { const [x1, y1] = pt(h1, r), [x2, y2] = pt(h2, r); return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`; };
+    mk(dial, "defs", {}, `<linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2568" y2="0">
+        <stop offset="0" stop-color="#7D61FA" stop-opacity=".35"/><stop offset=".55" stop-color="#FA6B9E"/><stop offset="1" stop-color="#FFC37A"/></linearGradient>`);
+    mk(dial, "path", { d: arc(21.5, 4.25), fill: "none", stroke: "rgba(255,255,255,.14)", "stroke-width": 3 });
+    for (let m = 0; m <= 27; m++) {
+      const h = (21.5 + m * 0.25) % 24; if (((h - 22 + 24) % 24) > 6.1) continue;
+      const major = Math.abs(h - Math.round(h)) < 0.01;
+      const [x1, y1] = pt(h, R + (major ? 26 : 12)), [x2, y2] = pt(h, R - (major ? 26 : 12));
+      mk(dial, "line", { x1, y1, x2, y2, stroke: `rgba(255,255,255,${major ? .42 : .16})`, "stroke-width": major ? 4 : 2, "stroke-linecap": "round" });
+    }
+    mk(dial, "path", { d: arc(22, 4.25), fill: "none", stroke: "url(#lit)", "stroke-width": 9, "stroke-linecap": "round" });
+    mk(dial, "text", { x: 2470, y: 1640, fill: "#FFE2BF", "font-family": "SFR", "font-weight": 700, "font-size": 60, "text-anchor": "end" }).textContent = "04:15";
+    for (const [h, r, dx, anchor] of [[22, -95, 0, "start"], [0, 75, 0, "middle"], [2, 75, 0, "middle"]]) {
+      let [x, y] = pt(h, R + r); x = Math.max(x, 70);
+      mk(dial, "text", { x: x + dx, y: y + 14, "text-anchor": anchor, fill: "rgba(251,246,241,.5)", "font-family": "SFR", "font-weight": 600, "font-size": 42 }).textContent = String(h).padStart(2, "0") + ":00";
+    }
+
+  </script>
+</body>
+</html>
