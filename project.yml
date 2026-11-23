@@ -63,7 +63,7 @@ targets:
       properties:
         CFBundleDisplayName: $(APP_DISPLAY_NAME)
         CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "5"
+        CFBundleVersion: "6"
         LSRequiresIPhoneOS: true
         # Paints the launch in the app's darkest nebula tone (`nebulaVoid`)
         # with the dial mark centered (drawn by scripts/make-icon.py).
