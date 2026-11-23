@@ -60,10 +60,8 @@ struct PaywallView: View {
                 // doesn't leave an empty band over the button.
                 GeometryReader { geo in
                     ScrollView {
-                        VStack(spacing: 18) {
+                        VStack(spacing: 28) {
                             header
-                            benefits
-                            PlanTimeline(plan: selected, accent: accent)
                             planPicker
                         }
                         .padding(.horizontal, 22)
@@ -140,7 +138,7 @@ struct PaywallView: View {
     private var header: some View {
         VStack(spacing: 12) {
             if let person = context.person {
-                PersonAvatar(person: person, accent: accent, size: 64)
+                PersonAvatar(person: person, accent: accent, size: 76)
             }
             headline
                 .scaledFont(26, relativeTo: .title, design: .serif)
@@ -149,7 +147,16 @@ struct PaywallView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("paywallHeadline")
+            Text(subline)
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.65))
+                .multilineTextAlignment(.center)
         }
+    }
+
+    private var subline: String {
+        if let days = selected?.trialDays { return "Free for \(days) days. We remind you before it ends." }
+        return "Every routine, every alarm, any day."
     }
 
     private var headline: Text {
@@ -157,17 +164,6 @@ struct PaywallView: View {
             return Styled.wakeLike(time: Clock.spoken(person.wakeTime), name: person.name, size: 26)
         }
         return Text("Wake up like the people you admire.")
-    }
-
-    /// What Pro is, on every plan: App Review looks for it (3.1.2).
-    private var benefits: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            BenefitRow(symbol: "alarm.fill", text: "Their alarm, even on silent", accent: accent)
-            BenefitRow(symbol: "moon.stars.fill", text: "Anyone, any day, with their bedtime", accent: accent)
-            BenefitRow(symbol: "person.2.fill", text: "New people as we research them", accent: accent)
-        }
-        .fixedSize()
-        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -199,7 +195,7 @@ struct PaywallView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             if let message {
                 Text(message)
                     .font(.footnote.weight(.medium))
@@ -207,13 +203,6 @@ struct PaywallView: View {
                     .multilineTextAlignment(.center)
                     .transition(.opacity)
                     .accessibilityIdentifier("paywallMessage")
-            }
-            if let selected {
-                Text(selected.termsLine)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.82))
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("paywallTerms")
             }
             Button {
                 Task { await buy() }
@@ -233,11 +222,12 @@ struct PaywallView: View {
             .accessibilityIdentifier("paywallBuy")
 
             if let selected {
-                Text(selected.renewalLine)
+                Text(selected.termsLine)
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("paywallTerms")
             }
 
             HStack(spacing: 18) {
@@ -247,20 +237,11 @@ struct PaywallView: View {
                     .accessibilityIdentifier("paywallRestore")
             }
             .font(.caption.weight(.medium))
-            .foregroundStyle(.white.opacity(0.55))
-
-            Text("Not affiliated with anyone shown.")
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.38))
-                .multilineTextAlignment(.center)
+            .foregroundStyle(.white.opacity(0.5))
         }
         .padding(.horizontal, 22)
         .padding(.top, 10)
         .padding(.bottom, 4)
-        .background(
-            LinearGradient(colors: [.clear, Color.nebulaVoid.opacity(0.85)], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
-        )
     }
 
     private var ctaTitle: String {
@@ -317,98 +298,6 @@ struct PaywallView: View {
 }
 
 // MARK: - Pieces
-
-private struct BenefitRow: View {
-    let symbol: String
-    let text: String
-    let accent: AccentSignature
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(accent.glow)
-                .frame(width: 22)
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// Today, the reminder, the first charge, by weekday: what a free trial
-/// actually does. The monthly plan gets the same three steps without a trial.
-private struct PlanTimeline: View {
-    let plan: PaywallPlan?
-    let accent: AccentSignature
-
-    private struct Step: Identifiable {
-        let id: Int
-        let symbol: String
-        let title: String
-        let detail: String
-    }
-
-    private var steps: [Step] {
-        guard let plan else { return [] }
-        if let days = plan.trialDays {
-            let now = Date()
-            let remind = TrialReminder.fireDate(trialDays: days, from: now) ?? now
-            let end = now.addingTimeInterval(TimeInterval(days) * 86_400)
-            return [
-                Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Full access, $0"),
-                Step(id: 1, symbol: "bell.fill", title: remind.formatted(.dateTime.weekday(.wide)), detail: "We remind you"),
-                Step(id: 2, symbol: "star.fill", title: end.formatted(.dateTime.weekday(.wide)), detail: "\(plan.price)/\(plan.unit) starts"),
-            ]
-        }
-        return [
-            Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "All unlocked"),
-            Step(id: 1, symbol: "arrow.clockwise", title: "Every month", detail: "\(plan.price), renews"),
-            Step(id: 2, symbol: "xmark", title: "Anytime", detail: "Cancel in Settings"),
-        ]
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(steps) { step in
-                VStack(spacing: 6) {
-                    ZStack {
-                        Circle().fill(Color.nebulaVoid)
-                        Circle().fill(accent.primary.opacity(0.25))
-                        Image(systemName: step.symbol)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(accent.glow)
-                    }
-                    .frame(width: 30, height: 30)
-                    Text(step.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    Text(step.detail)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.62))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .background(alignment: .top) {
-            Rectangle()
-                .fill(accent.primary.opacity(0.35))
-                .frame(height: 2)
-                .padding(.horizontal, 60)
-                .padding(.top, 14)
-        }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 6)
-        .frame(maxWidth: .infinity)
-        .glassSurface(cornerRadius: 22)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("paywallTimeline")
-    }
-}
 
 private struct PlanCard: View {
     let plan: PaywallPlan

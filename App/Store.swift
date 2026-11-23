@@ -71,12 +71,10 @@ final class Store {
             if isAnnual {
                 detail = annualMonthly.map { "\($0) a month, billed yearly" } ?? "Billed yearly"
             } else {
-                detail = "Billed monthly"
+                detail = "Cancel anytime"
             }
             if let trialDays, isAnnual {
-                // The billed amount leads; the per-month figure is only a hint.
                 detail = "\(trialDays) days free"
-                    + (annualMonthly.map { " · \($0)/mo" } ?? "")
             }
             return PaywallPlan(
                 id: product.id,
