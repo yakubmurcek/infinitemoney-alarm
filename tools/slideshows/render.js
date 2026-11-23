@@ -36,7 +36,7 @@ h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-s
 .num{position:absolute;top:120px;left:90px;font-size:34px;font-weight:600;color:#c9c2e8}
 .src{position:absolute;left:90px;right:150px;bottom:360px;font-size:24px;color:#8f88b5}
 .app{position:absolute;left:90px;right:90px;top:150px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.app h1{font-size:84px;max-width:880px}
+.app h1{font-size:84px;max-width:880px;text-wrap:balance}
 /* iPhone 15-style frame; the screen keeps the screenshot's real 1284x2778 ratio */
 .phone{width:452px;height:956px;margin-top:44px;padding:13px;border-radius:72px;background:#050409;position:relative;
  box-shadow:0 0 0 3px #3b3850,0 0 0 5px #15131f,0 30px 120px #7b5cff55}
