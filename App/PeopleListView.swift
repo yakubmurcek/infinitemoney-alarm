@@ -48,7 +48,7 @@ struct PeopleListView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
-                            Header(count: people.filter { $0.dynamicOffsetMinutes == nil }.count)
+                            Header()
                                 .padding(.top, 28)
                                 .padding(.bottom, 10)
 
@@ -73,16 +73,14 @@ struct PeopleListView: View {
                                 }
                                 .buttonStyle(PressStyle())
                                 .accessibilityIdentifier("matchCard")
-                                MatchAlarmSwitch(
-                                    person: match,
-                                    alarm: alarms[AlarmService.alarmID(for: match)],
-                                    locked: !store.hasAccess,
-                                    onLocked: { showPaywall = true },
-                                    onChanged: { await refreshAlarms() }
-                                )
-                                Eyebrow(text: "EVERYONE", size: 10)
-                                    .padding(.leading, 4)
-                                    .padding(.top, 10)
+                                // Locked, the unlock banner above is the one way in.
+                                if store.hasAccess {
+                                    MatchAlarmSwitch(
+                                        person: match,
+                                        alarm: alarms[AlarmService.alarmID(for: match)],
+                                        onChanged: { await refreshAlarms() }
+                                    )
+                                }
                             }
 
                             SearchField(text: $searchText)
@@ -171,7 +169,6 @@ extension PeopleListView {
 // MARK: - Header
 
 private struct Header: View {
-    let count: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -195,11 +192,6 @@ private struct Header: View {
                     )
                 )
                 .lineSpacing(0)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("\(count) morning routines from public interviews. Earliest riser first.")
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -562,8 +554,6 @@ private struct SetAlarmBanner: View {
 private struct MatchAlarmSwitch: View {
     let person: Person
     let alarm: AlarmSnapshot?
-    let locked: Bool
-    let onLocked: () -> Void
     let onChanged: () async -> Void
 
     @State private var busy = false
@@ -591,7 +581,6 @@ private struct MatchAlarmSwitch: View {
     }
 
     private func set(_ on: Bool) async {
-        if locked { onLocked(); return }
         busy = true
         defer { busy = false }
         if on {

@@ -72,15 +72,6 @@ enum Quiz {
         return real.first { $0.id == "satya_nadella" } ?? real.first
     }
 
-    /// Minutes between bedtime and wake time for a roster entry, if both parse.
-    static func sleepMinutes(for person: Person) -> Int? {
-        guard let wake = Person.components(from: person.wakeTime),
-              let bed = Person.components(from: person.sleepTime) else { return nil }
-        let wakeMin = wake.hour * 60 + wake.minute
-        let bedMin = bed.hour * 60 + bed.minute
-        return (wakeMin - bedMin + 1440) % 1440
-    }
-
     /// "+30m", "+1h", "+1h 45m": small chips.
     static func shortDuration(minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
