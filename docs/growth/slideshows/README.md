@@ -17,15 +17,15 @@ Apple shows a campaign only once 5 Apple Accounts have installed through it.
 ## Captions
 
 **1. Wake times** (`1-wake-times/`)
-> What time 6 famous CEOs say they wake up, earliest first. Iger is up at 4:15, Zuckerberg at 8. Which one would you copy? Free iPhone app, link in bio.
+> What time 6 famous CEOs say they wake up, earliest first. Iger is up at 4:15, Zuckerberg at 8. Which one would you copy? iPhone app, link in bio.
 > #morningroutine #ceo #productivity
 
 **2. Sleep hours** (`2-sleep-hours/`)
-> Bezos sleeps 8 hours, Gates 7, Musk about 6, and Musk says less than that gave him "brain pain". Pick a wake time, count back 8 hours, and that's your bedtime. Free iPhone app, link in bio.
+> Bezos sleeps 8 hours, Gates 7, Musk about 6, and Musk says less than that gave him "brain pain". Pick a wake time, count back 8 hours, and that's your bedtime. iPhone app, link in bio.
 > #sleep #productivity #billionaire #morningroutine
 
 **3. First hour** (`3-first-hour/`)
-> Four CEOs who are up before 6, and all four start with exercise, not email. Which morning would you try tomorrow? Free iPhone app, link in bio.
+> Four CEOs who are up before 6, and all four start with exercise, not email. Which morning would you try tomorrow? iPhone app, link in bio.
 > #morningroutine #ceo #discipline #productivity
 
 ## Sources (checked 2026-11-23)
@@ -45,4 +45,4 @@ Apple shows a campaign only once 5 Apple Accounts have installed through it.
 Left out on purpose: Nadella (5:30 vs 7am in different interviews), Gates/Musk/Bezos clock times (no first-hand source).
 Iger and Wintour aren't billionaires, so the "billionaires" slideshow uses only Bezos, Gates and Musk.
 
-Slides and captions say "free": true for the live 1.0. Once 1.1 (paywall with trial) ships, change it to "free to try".
+Slides and captions make no price claim: 1.1 adds a paywall, so "free" would not stay true (Jakub, 2026-11-23).
