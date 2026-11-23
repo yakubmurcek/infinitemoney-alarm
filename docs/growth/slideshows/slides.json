@@ -70,8 +70,9 @@
    },
    {
     "type": "app",
-    "title": "Pick one. Tap once. Your alarm rings at their time.",
-    "cta": "Sleep Like CEO · free on iPhone, no account"
+    "title": "Pick one. Your alarm rings at their time.",
+    "cta": "Sleep Like CEO",
+    "ctaSub": "Free on iPhone · no account"
    }
   ]
  },
@@ -121,8 +122,9 @@
    },
    {
     "type": "app",
-    "title": "Pick one. Tap once. Your alarm rings at their time.",
-    "cta": "Sleep Like CEO · free on iPhone, no account"
+    "title": "Pick one. Your alarm rings at their time.",
+    "cta": "Sleep Like CEO",
+    "ctaSub": "Free on iPhone · no account"
    }
   ]
  },
@@ -178,8 +180,9 @@
    },
    {
     "type": "app",
-    "title": "Pick one. Tap once. Your alarm rings at their time.",
-    "cta": "Sleep Like CEO · free on iPhone, no account"
+    "title": "Pick one. Your alarm rings at their time.",
+    "cta": "Sleep Like CEO",
+    "ctaSub": "Free on iPhone · no account"
    }
   ]
  }

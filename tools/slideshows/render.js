@@ -35,10 +35,16 @@ h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-s
 .habit{font-size:46px;line-height:1.35;margin-top:44px}
 .num{position:absolute;top:120px;left:90px;font-size:34px;font-weight:600;color:#c9c2e8}
 .src{position:absolute;left:90px;right:150px;bottom:360px;font-size:24px;color:#8f88b5}
-.phone{width:520px;border-radius:56px;border:8px solid #ffffff30;overflow:hidden;margin:46px 0 0}
+.app{position:absolute;left:90px;right:90px;top:220px;bottom:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.app h1{font-size:92px;max-width:880px}
+.phone{width:540px;height:830px;margin-top:56px;border-radius:64px;border:8px solid #ffffff2e;overflow:hidden;
+ box-shadow:0 30px 120px #7b5cff55;position:relative}
 .phone img{width:100%;display:block}
-.icon{width:120px;height:120px;border-radius:28px;vertical-align:middle;margin-right:28px}
-.cta{display:flex;align-items:center;font-size:46px;font-weight:600;margin-top:20px}
+.phone:after{content:'';position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(#0000,#0c0a1e)}
+.cta{display:flex;align-items:center;gap:30px;margin-top:56px;text-align:left}
+.icon{width:128px;height:128px;border-radius:30px;box-shadow:0 8px 30px #0008}
+.cta-name{font-size:50px;font-weight:800}
+.cta-sub{font-size:36px;color:#c9c2e8;margin-top:6px}
 `;
 
 function slideHtml(s) {
@@ -54,10 +60,11 @@ function slideHtml(s) {
       <div class="habit">${esc(s.habit)}</div></div>
       ${s.source ? `<div class="src">Source: ${esc(s.source)}</div>` : ''}`;
   } else if (s.type === 'app') {
-    body = `<div class="safe" style="top:160px;justify-content:flex-start">
-      <h1 style="font-size:96px">${esc(s.title)}</h1>
+    body = `<div class="app">
+      <h1>${esc(s.title)}</h1>
       <div class="phone"><img src="${img('app-list.png')}"></div>
-      <div class="cta" style="margin-top:40px"><img class="icon" src="${img('icon.png')}">${esc(s.cta)}</div></div>`;
+      <div class="cta"><img class="icon" src="${img('icon.png')}">
+        <div><div class="cta-name">${esc(s.cta)}</div><div class="cta-sub">${esc(s.ctaSub || '')}</div></div></div></div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="stars"></div>${body}</body></html>`;
 }
