@@ -35,13 +35,22 @@ h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-s
 .habit{font-size:46px;line-height:1.35;margin-top:44px}
 .num{position:absolute;top:120px;left:90px;font-size:34px;font-weight:600;color:#c9c2e8}
 .src{position:absolute;left:90px;right:150px;bottom:360px;font-size:24px;color:#8f88b5}
-.app{position:absolute;left:90px;right:90px;top:220px;bottom:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.app h1{font-size:92px;max-width:880px}
-.phone{width:540px;height:830px;margin-top:56px;border-radius:64px;border:8px solid #ffffff2e;overflow:hidden;
- box-shadow:0 30px 120px #7b5cff55;position:relative}
-.phone img{width:100%;display:block}
-.phone:after{content:'';position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(#0000,#0c0a1e)}
-.cta{display:flex;align-items:center;gap:30px;margin-top:56px;text-align:left}
+.app{position:absolute;left:90px;right:90px;top:150px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.app h1{font-size:84px;max-width:880px}
+/* iPhone 15-style frame; the screen keeps the screenshot's real 1284x2778 ratio */
+.phone{width:452px;height:956px;margin-top:44px;padding:13px;border-radius:72px;background:#050409;position:relative;
+ box-shadow:0 0 0 3px #3b3850,0 0 0 5px #15131f,0 30px 120px #7b5cff55}
+.phone:before,.phone:after{content:'';position:absolute;width:5px;border-radius:3px;background:#3b3850}
+.phone:before{left:-8px;top:190px;height:120px;box-shadow:0 -90px 0 -1px #3b3850}
+.phone:after{right:-8px;top:250px;height:150px}
+.screen{width:100%;height:100%;border-radius:59px;overflow:hidden;position:relative;background:#06050f}
+.screen img{width:100%;height:100%;display:block}
+.island{position:absolute;top:15px;left:50%;transform:translateX(-50%);width:122px;height:36px;border-radius:18px;background:#000}
+.status{position:absolute;top:19px;left:0;right:0;display:flex;justify-content:space-between;padding:0 44px 0 52px;
+ font:600 21px Inter,sans-serif;color:#fff}
+.status i{display:inline-block;width:34px;height:16px;border:2px solid #ffffffaa;border-radius:5px;position:relative;vertical-align:-2px}
+.status i:after{content:'';position:absolute;inset:2px 6px 2px 2px;background:#fff;border-radius:2px}
+.cta{display:flex;align-items:center;gap:30px;margin-top:48px;text-align:left}
 .icon{width:128px;height:128px;border-radius:30px;box-shadow:0 8px 30px #0008}
 .cta-name{font-size:50px;font-weight:800}
 .cta-sub{font-size:36px;color:#c9c2e8;margin-top:6px}
@@ -62,7 +71,8 @@ function slideHtml(s) {
   } else if (s.type === 'app') {
     body = `<div class="app">
       <h1>${esc(s.title)}</h1>
-      <div class="phone"><img src="${img('app-list.png')}"></div>
+      <div class="phone"><div class="screen"><img src="${img('app-list.png')}">
+        <div class="status"><span>9:41</span><span>5G <i></i></span></div><div class="island"></div></div></div>
       <div class="cta"><img class="icon" src="${img('icon.png')}">
         <div><div class="cta-name">${esc(s.cta)}</div><div class="cta-sub">${esc(s.ctaSub || '')}</div></div></div></div>`;
   }
