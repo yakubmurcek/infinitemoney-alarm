@@ -47,7 +47,7 @@ struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Wake times and bedtimes of \(tickerPeople.count) leaders, from their interviews with Vogue, CNBC, 60 Minutes and more. Pick one and their alarm is set.")
+                Text("Real wake times from their interviews.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
@@ -315,10 +315,6 @@ struct PlanStep: View {
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
                         .accessibilityIdentifier("planNextLine")
-                    Text("Press and hold")
-                        .font(.caption.weight(.semibold))
-                        .tracking(1)
-                        .foregroundStyle(accent.glow)
                     HoldButton(title: "Hold to commit to \(Clock.spoken(person.wakeTime))", accent: accent, action: onContinue)
                         .accessibilityIdentifier("planCommit")
                 }
@@ -378,13 +374,8 @@ struct PlanStep: View {
     }
 
     private var result: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .center, spacing: 10) {
-                PersonAvatar(person: person, accent: accent, size: 34)
-                Text(person.role)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.55))
-            }
+        VStack(alignment: .leading, spacing: 24) {
+            PersonAvatar(person: person, accent: accent, size: 56)
             StepHeader(
                 eyebrow: "YOUR PLAN",
                 styledTitle: Styled.sentence([.plain("Wake at "), .time(Clock.spoken(person.wakeTime)), .plain(", like "), .name(person.name), .plain(".")], size: 32),
@@ -395,10 +386,6 @@ struct PlanStep: View {
                 PlanRow(symbol: "alarm", title: "Alarm, every day", value: Clock.spoken(person.wakeTime), accent: accent)
                 Divider().overlay(Color.white.opacity(0.08))
                 PlanRow(symbol: "moon.stars", title: "In bed by", value: Clock.bedtime(person.sleepTime).prefix(1).uppercased() + Clock.bedtime(person.sleepTime).dropFirst(), accent: accent)
-                if let minutes = Quiz.sleepMinutes(for: person) {
-                    Divider().overlay(Color.white.opacity(0.08))
-                    PlanRow(symbol: "bed.double", title: "Sleep", value: Quiz.durationText(minutes: minutes), accent: accent)
-                }
                 if let gained {
                     Divider().overlay(Color.white.opacity(0.08))
                     PlanRow(symbol: "sunrise", title: "Gained each morning", value: "+\(Quiz.durationText(minutes: gained))", accent: accent)
@@ -436,19 +423,6 @@ struct PlanStep: View {
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityIdentifier("planSuggestion")
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Eyebrow(text: "THEIR FIRST HOUR", size: 10)
-                Text(person.notes)
-                    .font(.callout)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let source = person.source {
-                    Text("Source: \(source)")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.45))
-                }
             }
         }
     }

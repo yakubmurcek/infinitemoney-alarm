@@ -57,7 +57,7 @@ struct PaywallView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 18) {
                         header
                         benefits
                         PlanTimeline(plan: selected, accent: accent)
@@ -133,9 +133,9 @@ struct PaywallView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if let person = context.person {
-                AlarmMock(person: person, accent: accent)
+                PersonAvatar(person: person, accent: accent, size: 64)
             }
             headline
                 .scaledFont(26, relativeTo: .title, design: .serif)
@@ -144,11 +144,6 @@ struct PaywallView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("paywallHeadline")
-            Text(subheadline)
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.68))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -159,22 +154,15 @@ struct PaywallView: View {
         return Text("Wake up like the people you admire.")
     }
 
-    private var subheadline: String {
-        if selected?.trialDays != nil {
-            return "Try every routine free. No payment due now."
-        }
-        return "Every routine, every alarm, every bedtime."
-    }
-
     /// What Pro is, on every plan: App Review looks for it (3.1.2).
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 7) {
-            BenefitRow(symbol: "alarm.fill", text: "A real alarm at their minute every morning, even on silent", accent: accent)
-            BenefitRow(symbol: "moon.stars.fill", text: "Switch to anyone, any day, with their bedtime", accent: accent)
-            BenefitRow(symbol: "person.2.fill", text: "New people added as we research them", accent: accent)
+            BenefitRow(symbol: "alarm.fill", text: "Their alarm, even on silent", accent: accent)
+            BenefitRow(symbol: "moon.stars.fill", text: "Anyone, any day, with their bedtime", accent: accent)
+            BenefitRow(symbol: "person.2.fill", text: "New people as we research them", accent: accent)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 6)
+        .fixedSize()
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -256,7 +244,7 @@ struct PaywallView: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(.white.opacity(0.55))
 
-            Text("Cartoon portraits. Not affiliated with anyone shown.")
+            Text("Not affiliated with anyone shown.")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.38))
                 .multilineTextAlignment(.center)
@@ -324,40 +312,6 @@ struct PaywallView: View {
 }
 
 // MARK: - Pieces
-
-/// What they're paying for, drawn like the alarm itself: the time, whose
-/// morning, tomorrow.
-private struct AlarmMock: View {
-    let person: Person
-    let accent: AccentSignature
-
-    var body: some View {
-        HStack(spacing: 12) {
-            PersonAvatar(person: person, accent: accent, size: 38)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(person.name)
-                    .font(.system(.subheadline, design: .serif).italic())
-                    .foregroundStyle(.white.opacity(0.85))
-                Text(person.source.map { "Every day · \($0)" } ?? "Every day")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Text(person.wakeTime)
-                .font(.system(size: 34, weight: .light, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white)
-            Image(systemName: "alarm.fill")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(accent.glow)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 5)
-        .glassSurface(cornerRadius: 20, materialOpacity: 0.55, borderOpacity: 0.1)
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(accent.glow.opacity(0.35), lineWidth: 1))
-        .accessibilityElement(children: .combine)
-    }
-}
 
 private struct BenefitRow: View {
     let symbol: String
