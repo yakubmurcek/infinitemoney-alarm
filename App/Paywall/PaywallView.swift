@@ -56,19 +56,24 @@ struct PaywallView: View {
     var body: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 18) {
-                        header
-                        benefits
-                        PlanTimeline(plan: selected, accent: accent)
-                        planPicker
+                // Centred in the space above the footer, so a tall phone
+                // doesn't leave an empty band over the button.
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            header
+                            benefits
+                            PlanTimeline(plan: selected, accent: accent)
+                            planPicker
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.top, 52)
+                        .padding(.bottom, 14)
+                        .frame(minHeight: geo.size.height)
                     }
-                    .padding(.horizontal, 22)
-                    .padding(.top, 52)
-                    .padding(.bottom, 14)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
 
                 footer
             }
@@ -357,7 +362,7 @@ private struct PlanTimeline: View {
             ]
         }
         return [
-            Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "Everything unlocked"),
+            Step(id: 0, symbol: "lock.open.fill", title: "Today", detail: "All unlocked"),
             Step(id: 1, symbol: "arrow.clockwise", title: "Every month", detail: "\(plan.price), renews"),
             Step(id: 2, symbol: "xmark", title: "Anytime", detail: "Cancel in Settings"),
         ]

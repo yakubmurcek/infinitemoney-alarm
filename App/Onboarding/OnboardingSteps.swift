@@ -301,13 +301,16 @@ struct PlanStep: View {
     var body: some View {
         VStack(spacing: 0) {
             if ready {
-                ScrollView {
-                    result
-                        .padding(.horizontal, 24)
-                        .padding(.top, 18)
-                        .padding(.bottom, 24)
+                GeometryReader { geo in
+                    ScrollView {
+                        result
+                            .padding(.horizontal, 24)
+                            .padding(.top, 18)
+                            .padding(.bottom, 24)
+                            .frame(minHeight: geo.size.height)
+                    }
+                    .scrollIndicators(.hidden)
                 }
-                .scrollIndicators(.hidden)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
 
                 VStack(spacing: 8) {
