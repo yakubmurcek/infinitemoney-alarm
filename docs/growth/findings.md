@@ -160,3 +160,43 @@ counted. Raw posts were not saved (export limit); URLs below.
     -> 36 installs, 12 trials, 4 paid at $39.99/yr ([post](https://x.com/kedytcom/status/2058523098974969970)); same
     dev saw organic ranks drop after pausing ads (anecdote, [post](https://x.com/kedytcom/status/2059937988180652503)).
     Known trap: campaigns that never spend at the suggested bid ([post](https://x.com/justddev/status/2071253653172715930)).
+
+## TikTok slideshow end slide and caption (2026-11-23)
+
+Sources: corpus (348 Reddit posts name TikTok slideshows or carousels; the ones about the CTA read in full, comments
+via Arctic Shift), 3 X searches in his Chrome, slideshow-tool pages. Every point below rests on **under 10 reports:
+anecdotes**. Tool-maker posts tagged promo.
+
+27. **Viewers find the app by searching its name, not through the bio link.** Parceladinho: 87% of revenue from App
+    Store search by name; the app is "mentioned briefly at the last slide" plus a "what's the app?" comment
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1vw950q/)). 300k views: TikTok viewers "search the app name",
+    one TikTok drove ~80% of downloads ([post](https://www.reddit.com/r/AppBusiness/comments/1rttezp/)). Bio link:
+    third-party guides say a clickable link needs 1,000 followers or a business account
+    ([Buffer](https://buffer.com/library/how-to-put-a-link-in-tiktok-bio/)); TikTok's own help page didn't load, so
+    unverified. A business account only gets the Commercial Music Library, no trending sounds
+    ([Soundstripe](https://www.soundstripe.com/blogs/why-can-i-only-use-commercial-sounds-on-tiktok)). Two devs say App
+    Store links in the bio fail even past 1k ([post](https://www.reddit.com/r/AppBusiness/comments/1t6qbld/),
+    [post](https://www.reddit.com/r/TikTokMarketing/comments/1siot7h/)).
+    **Our name check (iTunes Search API, US, 2026-11-23):** "sleep like ceo" and "sleeplikeceo" give us #1;
+    **"sleep like a ceo" (how people say it) is not in the top 47.** The API matches real search only roughly; check
+    on a phone.
+    *For us:* personal account, no "link in bio". Every end slide, caption and a pinned comment from the real account
+    spell the exact name "Sleep Like CEO". Search installs won't show under `ct=tiktok-1`: read results from App
+    Store search page views and exact first downloads per post day, plus the "sleep like ceo" rank.
+28. **Hard CTA vs soft mention: split.** For a plain end slide: a make-up app, ~1,000 installs at ~1 install per
+    2,000 views, "Hard CTA at the last slide is a must"
+    ([post](https://x.com/carlmonkft/status/2069392817789473089)); a dev at 100 downloads/day says CTAs cut views but
+    convert better ([post](https://www.reddit.com/r/AppBusiness/comments/1wrltky/)). Against: views fell from ~250k
+    to under 1k once a last-slide CTA was added ([post](https://www.reddit.com/r/TikTokMarketing/comments/1w2ga2v/));
+    "don't write 'download app in bio' on slides, put the app on slide 2-3"
+    ([post](https://www.reddit.com/r/AppBusiness/comments/1t6qbld/)); one commenter saw views drop with "link in bio"
+    in the caption ([post](https://www.reddit.com/r/AppBusiness/comments/1x4yqnb/)). Promo examples: Larry's skill
+    rotates "Search [App] on the App Store" and "I used [App] for this" on slide 6
+    ([ClawHub](https://clawhub.ai/OllieWazza/larry)); Kaja ends on a one-line pitch plus App Store badge
+    ([post](https://x.com/nolantoken/status/2117627364091838784)). Faked "friend account" comments (Parceladinho,
+    Kaizer) are out under our rules.
+    *For us:* keep the app last (show 1 is a ranked list, an inserted app breaks it), make it one plain line in the
+    show's own words, no "download", no "link in bio".
+29. **Caption: no evidence on TikTok search keywords found.** Photo posts take a 90-char title and a 4,000-char
+    description via the API; in-app limits disagree across sources. Larry: storytelling captions, max 5 hashtags
+    (promo). *For us:* short caption, one question to invite comments, the exact app name, 4 hashtags.

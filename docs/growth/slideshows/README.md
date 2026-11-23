@@ -16,17 +16,20 @@ Apple shows a campaign only once 5 Apple Accounts have installed through it.
 
 ## Captions
 
+No "link in bio": a new TikTok account's bio link isn't clickable, and viewers search the name anyway (findings #27-29).
+Pin this comment from the account on every post: `App on the last slide: Sleep Like CEO, iPhone only. No "a" in the name.`
+
 **1. Wake times** (`1-wake-times/`)
-> What time 6 famous CEOs say they wake up, earliest first. Iger is up at 4:15, Zuckerberg at 8. Which one would you copy? iPhone app, link in bio.
-> #morningroutine #ceo #productivity
+> What time 6 famous CEOs say they wake up, earliest first. Iger 4:15, Zuckerberg 8. Which one could you keep for a week? The alarm app on the last slide is Sleep Like CEO (iPhone).
+> #ceomorningroutine #morningroutine #wakeup #productivity
 
 **2. Sleep hours** (`2-sleep-hours/`)
-> Bezos sleeps 8 hours, Gates 7, Musk about 6, and Musk says less than that gave him "brain pain". Pick a wake time, count back 8 hours, and that's your bedtime. iPhone app, link in bio.
-> #sleep #productivity #billionaire #morningroutine
+> Bezos sleeps 8 hours, Gates 7, Musk about 6, and Musk says sleeping less hurt his work. How many do you really get? The last slide is Sleep Like CEO, an iPhone alarm app that rings at a CEO's wake time.
+> #sleep #sleepschedule #billionaire #productivity
 
 **3. First hour** (`3-first-hour/`)
-> Four CEOs who are up before 6, and all four start with exercise, not email. Which morning would you try tomorrow? iPhone app, link in bio.
-> #morningroutine #ceo #discipline #productivity
+> Four CEOs up before 6, and all four start by moving: a workout, a dog walk, tennis. Which first hour would you try tomorrow? The alarm app on the last slide is Sleep Like CEO (iPhone).
+> #ceomorningroutine #morningroutine #discipline #productivity
 
 ## Sources (checked 2026-11-23)
 
