@@ -45,11 +45,12 @@ h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-s
 .phone:after{right:-8px;top:250px;height:150px}
 .screen{width:100%;height:100%;border-radius:59px;overflow:hidden;position:relative;background:#06050f}
 .screen img{width:100%;height:100%;display:block}
-.island{position:absolute;top:15px;left:50%;transform:translateX(-50%);width:122px;height:36px;border-radius:18px;background:#000}
-.status{position:absolute;top:19px;left:0;right:0;display:flex;justify-content:space-between;padding:0 44px 0 52px;
- font:600 21px Inter,sans-serif;color:#fff}
-.status i{display:inline-block;width:34px;height:16px;border:2px solid #ffffffaa;border-radius:5px;position:relative;vertical-align:-2px}
-.status i:after{content:'';position:absolute;inset:2px 6px 2px 2px;background:#fff;border-radius:2px}
+/* iOS status bar at real scale: 393pt screen -> 426px here (x1.084), bar 54pt, island 126x37pt at 11pt */
+.island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:137px;height:40px;border-radius:20px;background:#000}
+.status{position:absolute;top:12px;left:0;right:0;height:40px;display:flex;align-items:center;justify-content:space-between;
+ padding:0 34px 0 0;color:#fff}
+.status .clock{width:144px;text-align:center;font:600 18.5px -apple-system,'SF Pro Text',Inter,sans-serif;letter-spacing:-.01em}
+.status .icons{display:flex;align-items:center;gap:6px}
 .cta{display:flex;align-items:center;gap:30px;margin-top:48px;text-align:left}
 .icon{width:128px;height:128px;border-radius:30px;box-shadow:0 8px 30px #0008}
 .cta-name{font-size:50px;font-weight:800}
@@ -72,7 +73,7 @@ function slideHtml(s) {
     body = `<div class="app">
       <h1>${esc(s.title)}</h1>
       <div class="phone"><div class="screen"><img src="${img('app-list.png')}">
-        <div class="status"><span>9:41</span><span>5G <i></i></span></div><div class="island"></div></div></div>
+        <div class="status"><span class="clock">9:41</span><span class="icons"><svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3.2" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3.2" height="12" rx="1" fill="#fff"/></svg><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.6 8.6 0 0 1 6-2.4z M8.5 6.1c1.3 0 2.5.5 3.5 1.4l1.2-1.2a6.6 6.6 0 0 0-9.4 0L5 7.5c1-.9 2.2-1.4 3.5-1.4z M8.5 9.4c.5 0 1 .2 1.3.5L8.5 11.4 7.2 9.9c.3-.3.8-.5 1.3-.5z" fill="#fff"/></svg><svg width="28" height="13" viewBox="0 0 28 13"><rect x=".5" y=".5" width="24" height="12" rx="3.8" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="2.5" y="2.5" width="20" height="8" rx="2.2" fill="#fff"/><path d="M26 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="#fff" fill-opacity=".45"/></svg></span></div><div class="island"></div></div></div>
       <div class="cta"><img class="icon" src="${img('icon.png')}">
         <div><div class="cta-name">${esc(s.cta)}</div><div class="cta-sub">${esc(s.ctaSub || '')}</div></div></div></div>`;
   }
