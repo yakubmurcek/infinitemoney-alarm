@@ -45,6 +45,8 @@ final class Store {
     private(set) var products: [Product] = []
     private(set) var loadState: LoadState = .idle
     private(set) var isSubscribed = false
+    /// The last purchase verified in this run, until it expires or is revoked.
+    private var lastVerifiedPurchase: Transaction?
     private(set) var isGrandfathered = UserDefaults.standard.bool(forKey: DefaultsKey.grandfathered)
     /// Product ids eligible for their introductory offer (the free trial).
     private(set) var trialEligible: Set<String> = []
@@ -230,10 +232,14 @@ final class Store {
 
     /// `keepingVerifiedPurchase`: a purchase that just verified stays
     /// unlocked even if the entitlement list hasn't caught up yet.
-    func refreshEntitlements(keepingVerifiedPurchase justBought: Transaction? = nil) async {
+    func refreshEntitlements(keepingVerifiedPurchase newPurchase: Transaction? = nil) async {
         #if DEBUG
         if Self.isStandIn { return }
         #endif
+        // Kept across refreshes: a foreground refresh that started before the
+        // purchase landed must not lock the app again when it finishes last.
+        if let newPurchase { lastVerifiedPurchase = newPurchase }
+        let justBought = lastVerifiedPurchase
         var subscribed = false
         var trialID: String?
         var groupID: String?
@@ -245,6 +251,9 @@ final class Store {
                   transaction.revocationDate == nil else { continue }
             subscribed = true
             groupID = transaction.subscriptionGroupID
+            // The list has caught up: from here on it alone decides, so a
+            // later refund still locks.
+            if transaction.id == lastVerifiedPurchase?.id { lastVerifiedPurchase = nil }
             if transaction.offer?.paymentMode == .freeTrial {
                 trialID = transaction.productID
             }
@@ -271,7 +280,7 @@ final class Store {
         let wasSubscribed = isSubscribed
         isSubscribed = subscribed
         activeTrialProductID = trialID
-        if subscribed, !wasSubscribed, justBought == nil, started {
+        if subscribed, !wasSubscribed, newPurchase == nil, justBought == nil, started {
             // Access arrived on its own: Ask to Buy approved, a purchase on
             // another device, or a renewal after a lapse.
             Analytics.track(.purchaseCompleted, ["source": "transaction_updates", "trial": trialID != nil])
