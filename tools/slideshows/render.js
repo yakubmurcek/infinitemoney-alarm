@@ -25,7 +25,8 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;col
  radial-gradient(2px 2px at 8% 70%,#fff5,transparent),radial-gradient(1.5px 1.5px at 52% 82%,#fff4,transparent)}
 .safe{position:absolute;left:90px;right:150px;top:220px;bottom:430px;display:flex;flex-direction:column;justify-content:center}
 .kicker{font-weight:600;letter-spacing:.28em;text-transform:uppercase;font-size:30px;color:#c9c2e8;margin-bottom:36px}
-h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:124px;line-height:1.02}
+/* Headlines in bold sans: the thin italic serif was hard to read on a phone (Jakub, 2026-11-24) */
+h1{font-weight:800;font-size:104px;line-height:1.08;letter-spacing:-.02em}
 .sub{font-size:44px;line-height:1.35;color:#d8d2ee;margin-top:44px}
 .avatar{width:330px;height:330px;border-radius:50%;background:#fff;border:6px solid #ffffff22;overflow:hidden}
 .avatar img{width:100%;height:100%}
@@ -36,7 +37,7 @@ h1{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-s
 .num{position:absolute;top:120px;left:90px;font-size:34px;font-weight:600;color:#c9c2e8}
 .src{position:absolute;left:90px;right:150px;bottom:360px;font-size:24px;color:#8f88b5}
 .app{position:absolute;left:90px;right:90px;top:150px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.app h1{font-size:84px;max-width:880px;text-wrap:balance}
+.app h1{font-size:68px;line-height:1.15;max-width:900px;text-wrap:balance}
 /* iPhone 15-style frame; the screen keeps the screenshot's real 1284x2778 ratio */
 .phone{width:452px;height:956px;margin-top:44px;padding:13px;border-radius:72px;background:#050409;position:relative;
  box-shadow:0 0 0 3px #3b3850,0 0 0 5px #15131f,0 30px 120px #7b5cff55}
