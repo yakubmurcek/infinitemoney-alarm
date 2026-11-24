@@ -17,7 +17,7 @@
     "time": "4:00",
     "name": "Tim Cook",
     "role": "Apple CEO for 15 years",
-    "habit": "Up before 4 to read customer emails. Gym after.",
+    "habit": "Up around 4 to read customer emails. Gym after.",
     "source": "TIME 2012, Axios 2018",
     "photo": "7690454.jpg"
    },
@@ -79,11 +79,11 @@
    },
    {
     "type": "app",
-    "title": "Pichai's 6:30 or Zuckerberg's *8:00?*",
+    "title": "Up with Pichai, Bezos or *Zuckerberg?*",
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Pick one. It becomes your alarm.",
-    "card": "06:30",
+    "card": "",
     "photo": "13009039.jpg"
    }
   ]
@@ -209,10 +209,10 @@
    },
    {
     "type": "app",
-    "title": "Steal one of their *mornings.*",
+    "title": "Pick a CEO. *Their morning,* your alarm.",
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
-    "sub": "Pick a CEO. It becomes your alarm.",
+    "sub": "Their wake time, set as a real alarm.",
     "card": "",
     "photo": "13009039.jpg"
    }

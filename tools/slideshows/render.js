@@ -136,7 +136,7 @@ h1 i{font-weight:600;color:var(--amber)}
 .cta{position:absolute;z-index:12;left:84px;right:84px;top:1300px;display:flex;align-items:center;gap:28px;padding:26px 34px;border-radius:44px}
 .icon{width:112px;height:112px;border-radius:26px;box-shadow:0 8px 30px #0008}
 .cta-name{font:800 46px Inter}
-.cta-sub{font:600 30px Inter;color:var(--sub);margin-top:4px}`,
+.cta-sub{font:600 30px Inter;color:#fff;margin-top:4px;text-shadow:0 1px 3px rgba(60,20,40,.5)}`,
   slide(s, p) {
     let body;
     if (s.type === 'cover' || s.type === 'text') {
