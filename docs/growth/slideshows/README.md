@@ -48,6 +48,6 @@ Pin this comment from the account on every post: `App on the last slide: Sleep L
 Left out on purpose: Nadella (5:30 vs 7am in different interviews), Gates/Musk/Bezos clock times (no first-hand source).
 Iger and Wintour aren't billionaires, so the "billionaires" slideshow uses only Bezos, Gates and Musk.
 
-Headlines name people viewers know (Wintour, Zuckerberg); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Look follows the App Store sunrise frames.
+Headlines name people viewers know (Wintour, Zuckerberg); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Look copies native TikTok photo posts, not the App Store frames (Jakub, 2026-11-24): a full-bleed moody Pexels photo (free license, no credit needed; `assets/photos`, picked per slide in `slides.json`), centered white TikTok Sans, a plain app screenshot on the last slide.
 
 Slides and captions make no price claim: 1.1 adds a paywall, so "free" would not stay true (Jakub, 2026-11-23).
