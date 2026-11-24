@@ -6,18 +6,18 @@
     "type": "cover",
     "kicker": "In their own words",
     "title": "What time 6 famous CEOs *wake up*",
-    "sub": "Earliest first. #1 is up before most people go to bed. #6 sleeps in.",
+    "sub": "Earliest first. #1 is up before most people's alarm. #6 sleeps in.",
     "photo": "8163933.jpg"
    },
    {
     "type": "person",
     "num": "1/6",
-    "avatar": "bob_iger",
-    "time": "4:15",
-    "name": "Bob Iger",
-    "role": "CEO, Disney",
-    "habit": "Up at 4:15 to work out. Lately he says it's closer to 4.",
-    "source": "Bloomberg 2019, Fortune 2024",
+    "avatar": "tim_cook",
+    "time": "4:00",
+    "name": "Tim Cook",
+    "role": "Apple CEO for 15 years",
+    "habit": "Up before 4 to read customer emails. Gym after.",
+    "source": "TIME 2012, Axios 2018",
     "photo": "7690454.jpg"
    },
    {
@@ -34,17 +34,6 @@
    {
     "type": "person",
     "num": "3/6",
-    "avatar": "anna_wintour",
-    "time": "4–5",
-    "name": "Anna Wintour",
-    "role": "Editor-in-chief, Vogue",
-    "habit": "\"Between 4 and 5am.\" Then tennis.",
-    "source": "CNBC 2019",
-    "photo": "35300321.jpg"
-   },
-   {
-    "type": "person",
-    "num": "4/6",
     "avatar": "richard_branson",
     "time": "5:00",
     "name": "Richard Branson",
@@ -52,6 +41,17 @@
     "habit": "Tennis, a run or kitesurfing, then breakfast with family.",
     "source": "Virgin.com, his own blog",
     "photo": "13449139.jpg"
+   },
+   {
+    "type": "person",
+    "num": "4/6",
+    "avatar": "jensen_huang",
+    "time": "6:00",
+    "name": "Jensen Huang",
+    "role": "CEO, Nvidia",
+    "habit": "Awake at 5, but reads in bed till 6 so he won't wake his dogs. Then work, 7 days a week.",
+    "source": "Stripe Sessions talk with Patrick Collison, 2024",
+    "photo": "35300321.jpg"
    },
    {
     "type": "person",
@@ -77,11 +77,11 @@
    },
    {
     "type": "app",
-    "title": "Wintour's 5:00 or Zuckerberg's *8:00?*",
+    "title": "Pichai's 6:30 or Zuckerberg's *8:00?*",
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Pick one. It becomes your alarm.",
-    "card": "05:00",
+    "card": "06:30",
     "photo": "13009039.jpg"
    }
   ]
@@ -153,17 +153,17 @@
     "type": "cover",
     "kicker": "Before 6am",
     "title": "What early CEOs do in their *first hour*",
-    "sub": "All four start the same way.",
+    "sub": "All four are moving before 7.",
     "photo": "38674717.jpg"
    },
    {
     "type": "person",
-    "avatar": "bob_iger",
-    "time": "4:15",
-    "name": "Bob Iger",
-    "role": "CEO, Disney",
-    "habit": "A workout before the house wakes up.",
-    "source": "Bloomberg 2019, Fortune 2024",
+    "avatar": "tim_cook",
+    "time": "4:00",
+    "name": "Tim Cook",
+    "role": "Apple CEO for 15 years",
+    "habit": "Customer emails first, then the gym.",
+    "source": "TIME 2012, Axios 2018",
     "photo": "5549509.jpg"
    },
    {
@@ -178,12 +178,12 @@
    },
    {
     "type": "person",
-    "avatar": "anna_wintour",
-    "time": "4–5",
-    "name": "Anna Wintour",
-    "role": "Editor-in-chief, Vogue",
-    "habit": "Tennis, before most of New York is up.",
-    "source": "CNBC 2019",
+    "avatar": "jack_dorsey",
+    "time": "5:00",
+    "name": "Jack Dorsey",
+    "role": "Co-founder, Twitter",
+    "habit": "Meditates, then walked 5 miles to the office.",
+    "source": "Product Hunt Q&A 2015, CNBC 2020",
     "photo": "38381015.jpg"
    },
    {
@@ -198,17 +198,17 @@
    },
    {
     "type": "text",
-    "title": "Move first. *Everything else after.*",
+    "title": "Moving before 7. *Everything else after.*",
     "sub": "Four CEOs, one pattern.",
     "photo": "19138965.jpg"
    },
    {
     "type": "app",
-    "title": "Want Wintour's *5am* tomorrow?",
+    "title": "Want Schultz's *4:30* tomorrow?",
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Make it your alarm.",
-    "card": "05:00",
+    "card": "04:30",
     "photo": "13009039.jpg"
    }
   ]

@@ -34,7 +34,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'TikTok Sans',sans-s
 .app .txt{top:170px;transform:none}
 .shot{position:absolute;left:50%;top:470px;transform:translateX(-50%);width:460px;height:760px;border-radius:52px;overflow:hidden;
  box-shadow:0 30px 90px rgba(0,0,0,.7);border:2px solid rgba(255,255,255,.18)}
-.shot img{display:block;width:100%}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 .search{position:absolute;left:90px;right:90px;top:1280px;text-align:center;text-wrap:balance;font-weight:700;font-size:54px;line-height:1.25;
  text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 24px rgba(0,0,0,.45)}
 `;
@@ -53,7 +53,7 @@ function slideHtml(s) {
       ${s.source ? `<div class="src">Source: ${esc(s.source)}</div>` : ''}`;
   } else if (s.type === 'app') {
     body = `<div class="app"><div class="txt"><div class="t">${plain(s.title)}</div>${s.sub ? `<div class="s" style="margin-top:20px">${esc(s.sub)}</div>` : ''}</div>
-      <div class="shot"><img src="${img('app-list.png')}"></div>
+      <div class="shot"><img src="${img('app-list-tech.png')}"></div>
       <div class="search">${esc(s.ctaSub || '')}</div></div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><img class="bg" src="${photo(s.photo)}">${body}</body></html>`;
