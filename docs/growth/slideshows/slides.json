@@ -5,7 +5,7 @@
    {
     "type": "cover",
     "kicker": "In their own words",
-    "title": "What time 6 famous CEOs wake up",
+    "title": "What time 6 famous CEOs *wake up*",
     "sub": "Earliest first. #1 is up before most people go to bed. #6 sleeps in."
    },
    {
@@ -70,9 +70,11 @@
    },
    {
     "type": "app",
-    "title": "Iger's 4:15 or Zuckerberg's 8:00? Make it your alarm.",
+    "title": "Wintour's 5:00 or Zuckerberg's *8:00?*",
     "cta": "Sleep Like CEO",
-    "ctaSub": "Search “Sleep Like CEO” on the App Store"
+    "ctaSub": "Search “Sleep Like CEO” on the App Store",
+    "sub": "Pick one. It becomes your alarm.",
+    "card": "05:00"
    }
   ]
  },
@@ -82,7 +84,7 @@
    {
     "type": "cover",
     "kicker": "Not the 5am club",
-    "title": "How much 3 billionaires actually sleep",
+    "title": "How much 3 billionaires *actually sleep*",
     "sub": "One of them tried sleeping less. It went badly."
    },
    {
@@ -117,14 +119,16 @@
    },
    {
     "type": "text",
-    "title": "The wake time isn't the secret. The bedtime is.",
+    "title": "The wake time isn't the secret. The *bedtime* is.",
     "sub": "Pick a wake time, count back 7-8 hours, and that's your bedtime."
    },
    {
     "type": "app",
-    "title": "Pick a CEO. Wake up at their time.",
+    "title": "Pick a CEO. Wake up at their *time.*",
     "cta": "Sleep Like CEO",
-    "ctaSub": "Search “Sleep Like CEO” on the App Store"
+    "ctaSub": "Search “Sleep Like CEO” on the App Store",
+    "sub": "Bezos, Gates, Musk and 7 more.",
+    "card": ""
    }
   ]
  },
@@ -134,7 +138,7 @@
    {
     "type": "cover",
     "kicker": "Before 6am",
-    "title": "What early CEOs do in their first hour",
+    "title": "What early CEOs do in their *first hour*",
     "sub": "All four start the same way."
    },
    {
@@ -175,14 +179,16 @@
    },
    {
     "type": "text",
-    "title": "Move first. Everything else after.",
+    "title": "Move first. *Everything else after.*",
     "sub": "Four CEOs, one pattern."
    },
    {
     "type": "app",
-    "title": "Want Iger's 4:15 tomorrow? Make it your alarm.",
+    "title": "Want Wintour's *5am* tomorrow?",
     "cta": "Sleep Like CEO",
-    "ctaSub": "Search “Sleep Like CEO” on the App Store"
+    "ctaSub": "Search “Sleep Like CEO” on the App Store",
+    "sub": "Make it your alarm.",
+    "card": "05:00"
    }
   ]
  }
