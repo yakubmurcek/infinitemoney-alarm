@@ -20,7 +20,7 @@ No "link in bio": a new TikTok account's bio link isn't clickable, and viewers s
 Pin this comment from the account on every post: `App on the last slide: Sleep Like CEO, iPhone only. No "a" in the name.`
 
 **1. Wake times** (`1-wake-times/`)
-> What time 6 famous CEOs say they wake up, earliest first. Iger 4:15, Zuckerberg 8. Which one could you keep for a week? The alarm app on the last slide is Sleep Like CEO (iPhone).
+> What time 6 famous CEOs say they wake up, earliest first. Disney's CEO at 4:15, Zuckerberg at 8. Which one could you keep for a week? The alarm app on the last slide is Sleep Like CEO (iPhone).
 > #ceomorningroutine #morningroutine #wakeup #productivity
 
 **2. Sleep hours** (`2-sleep-hours/`)
@@ -47,5 +47,7 @@ Pin this comment from the account on every post: `App on the last slide: Sleep L
 
 Left out on purpose: Nadella (5:30 vs 7am in different interviews), Gates/Musk/Bezos clock times (no first-hand source).
 Iger and Wintour aren't billionaires, so the "billionaires" slideshow uses only Bezos, Gates and Musk.
+
+Headlines name people viewers know (Wintour, Zuckerberg); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Look follows the App Store sunrise frames.
 
 Slides and captions make no price claim: 1.1 adds a paywall, so "free" would not stay true (Jakub, 2026-11-23).
