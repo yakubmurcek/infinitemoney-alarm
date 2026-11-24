@@ -31,11 +31,11 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'TikTok Sans',sans-s
 .role{font-weight:600;font-size:40px;margin-top:6px;opacity:.9}
 .src{position:absolute;left:0;right:0;bottom:430px;text-align:center;font-weight:600;font-size:32px;color:rgba(255,255,255,.88);
  text-shadow:0 1px 4px rgba(0,0,0,.8)}
-.app .txt{top:200px;transform:none}
-.shot{position:absolute;left:50%;top:540px;transform:translateX(-50%);width:520px;height:860px;border-radius:52px;overflow:hidden;
+.app .txt{top:170px;transform:none}
+.shot{position:absolute;left:50%;top:470px;transform:translateX(-50%);width:460px;height:760px;border-radius:52px;overflow:hidden;
  box-shadow:0 30px 90px rgba(0,0,0,.7);border:2px solid rgba(255,255,255,.18)}
 .shot img{display:block;width:100%}
-.search{position:absolute;left:90px;right:90px;top:1460px;text-align:center;text-wrap:balance;font-weight:700;font-size:54px;line-height:1.25;
+.search{position:absolute;left:90px;right:90px;top:1280px;text-align:center;text-wrap:balance;font-weight:700;font-size:54px;line-height:1.25;
  text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 24px rgba(0,0,0,.45)}
 `;
 
