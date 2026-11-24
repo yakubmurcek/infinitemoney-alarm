@@ -6,7 +6,8 @@
     "type": "cover",
     "kicker": "In their own words",
     "title": "What time 6 famous CEOs *wake up*",
-    "sub": "Earliest first. #1 is up before most people go to bed. #6 sleeps in."
+    "sub": "Earliest first. #1 is up before most people go to bed. #6 sleeps in.",
+    "photo": "8163933.jpg"
    },
    {
     "type": "person",
@@ -16,7 +17,8 @@
     "name": "Bob Iger",
     "role": "CEO, Disney",
     "habit": "Up at 4:15 to work out. Lately he says it's closer to 4.",
-    "source": "Bloomberg 2019, Fortune 2024"
+    "source": "Bloomberg 2019, Fortune 2024",
+    "photo": "11041241.jpg"
    },
    {
     "type": "person",
@@ -26,7 +28,8 @@
     "name": "Howard Schultz",
     "role": "Former CEO, Starbucks",
     "habit": "Walks his three dogs and makes French press coffee.",
-    "source": "Businessweek 2012 via CNBC"
+    "source": "Businessweek 2012 via CNBC",
+    "photo": "2748538.jpg"
    },
    {
     "type": "person",
@@ -36,7 +39,8 @@
     "name": "Anna Wintour",
     "role": "Editor-in-chief, Vogue",
     "habit": "\"Between 4 and 5am.\" Then tennis.",
-    "source": "CNBC 2019"
+    "source": "CNBC 2019",
+    "photo": "35300321.jpg"
    },
    {
     "type": "person",
@@ -46,7 +50,8 @@
     "name": "Richard Branson",
     "role": "Founder, Virgin",
     "habit": "Tennis, a run or kitesurfing, then breakfast with family.",
-    "source": "Virgin.com, his own blog"
+    "source": "Virgin.com, his own blog",
+    "photo": "13449139.jpg"
    },
    {
     "type": "person",
@@ -56,7 +61,8 @@
     "name": "Sundar Pichai",
     "role": "CEO, Google",
     "habit": "Tea, an omelette and a paper Wall Street Journal.",
-    "source": "CNBC 2018"
+    "source": "CNBC 2018",
+    "photo": "9866323.jpg"
    },
    {
     "type": "person",
@@ -66,7 +72,8 @@
     "name": "Mark Zuckerberg",
     "role": "CEO, Meta",
     "habit": "The late one. Checks Facebook, Messenger and WhatsApp before anything else.",
-    "source": "His Facebook Live Q&A"
+    "source": "His Facebook Live Q&A",
+    "photo": "6943446.jpg"
    },
    {
     "type": "app",
@@ -74,7 +81,8 @@
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Pick one. It becomes your alarm.",
-    "card": "05:00"
+    "card": "05:00",
+    "photo": "13009039.jpg"
    }
   ]
  },
@@ -85,7 +93,8 @@
     "type": "cover",
     "kicker": "Not the 5am club",
     "title": "How much 3 billionaires *actually sleep*",
-    "sub": "One of them tried sleeping less. It went badly."
+    "sub": "One of them tried sleeping less. It went badly.",
+    "photo": "6541081.jpg"
    },
    {
     "type": "person",
@@ -95,7 +104,8 @@
     "name": "Jeff Bezos",
     "role": "Founder, Amazon",
     "habit": "Up early, to bed early. No meetings before 10, hard ones before lunch.",
-    "source": "Bezos, 2018 Economic Club interview, via CNBC"
+    "source": "Bezos, 2018 Economic Club interview, via CNBC",
+    "photo": "29623051.jpg"
    },
    {
     "type": "person",
@@ -105,7 +115,8 @@
     "name": "Bill Gates",
     "role": "Co-founder, Microsoft",
     "habit": "Used to think sleeping a lot was lazy. Now reads an hour before bed, every night.",
-    "source": "CNBC 2019"
+    "source": "CNBC 2019",
+    "photo": "8921700.jpg"
    },
    {
     "type": "person",
@@ -115,12 +126,14 @@
     "name": "Elon Musk",
     "role": "CEO, Tesla & SpaceX",
     "habit": "Tried less. Said it gave him \"brain pain\" and hurt his work.",
-    "source": "CNBC 2023"
+    "source": "CNBC 2023",
+    "photo": "36713440.jpg"
    },
    {
     "type": "text",
     "title": "The wake time isn't the secret. The *bedtime* is.",
-    "sub": "Pick a wake time, count back 7-8 hours, and that's your bedtime."
+    "sub": "Pick a wake time, count back 7-8 hours, and that's your bedtime.",
+    "photo": "6943425.jpg"
    },
    {
     "type": "app",
@@ -128,7 +141,8 @@
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Bezos, Gates, Musk and 7 more.",
-    "card": ""
+    "card": "",
+    "photo": "13009039.jpg"
    }
   ]
  },
@@ -139,7 +153,8 @@
     "type": "cover",
     "kicker": "Before 6am",
     "title": "What early CEOs do in their *first hour*",
-    "sub": "All four start the same way."
+    "sub": "All four start the same way.",
+    "photo": "38674717.jpg"
    },
    {
     "type": "person",
@@ -148,7 +163,8 @@
     "name": "Bob Iger",
     "role": "CEO, Disney",
     "habit": "A workout before the house wakes up.",
-    "source": "Bloomberg 2019, Fortune 2024"
+    "source": "Bloomberg 2019, Fortune 2024",
+    "photo": "16996376.jpg"
    },
    {
     "type": "person",
@@ -157,7 +173,8 @@
     "name": "Howard Schultz",
     "role": "Former CEO, Starbucks",
     "habit": "Walks the dogs, French press coffee, then a bike ride.",
-    "source": "Businessweek 2012 via CNBC"
+    "source": "Businessweek 2012 via CNBC",
+    "photo": "20860180.jpg"
    },
    {
     "type": "person",
@@ -166,7 +183,8 @@
     "name": "Anna Wintour",
     "role": "Editor-in-chief, Vogue",
     "habit": "Tennis, before most of New York is up.",
-    "source": "CNBC 2019"
+    "source": "CNBC 2019",
+    "photo": "38381015.jpg"
    },
    {
     "type": "person",
@@ -175,12 +193,14 @@
     "name": "Richard Branson",
     "role": "Founder, Virgin",
     "habit": "Tennis, a walk, a run or kitesurfing. Breakfast after.",
-    "source": "Virgin.com, his own blog"
+    "source": "Virgin.com, his own blog",
+    "photo": "14306535.jpg"
    },
    {
     "type": "text",
     "title": "Move first. *Everything else after.*",
-    "sub": "Four CEOs, one pattern."
+    "sub": "Four CEOs, one pattern.",
+    "photo": "19138965.jpg"
    },
    {
     "type": "app",
@@ -188,7 +208,8 @@
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
     "sub": "Make it your alarm.",
-    "card": "05:00"
+    "card": "05:00",
+    "photo": "13009039.jpg"
    }
   ]
  }
