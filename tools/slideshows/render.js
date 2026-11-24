@@ -20,7 +20,7 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=TikTok+Sans:wght@500;600;700;800&display=block');
 *{margin:0;box-sizing:border-box}
 body{width:1080px;height:1920px;overflow:hidden;font-family:'TikTok Sans',sans-serif;color:#fff;background:#000;position:relative}
-.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72) saturate(.9)}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.62) saturate(.9)}
 .shade{position:absolute;inset:0;background:radial-gradient(ellipse 90% 45% at 50% 50%,rgba(0,0,0,.38),rgba(0,0,0,0) 70%)}
 .txt{position:absolute;left:90px;right:90px;top:50%;transform:translateY(-50%);text-align:center;
  text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 24px rgba(0,0,0,.45)}
@@ -29,7 +29,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'TikTok Sans',sans-s
 .time{font-weight:800;font-size:150px;line-height:1;letter-spacing:-.02em}
 .who{font-weight:700;font-size:58px;margin-top:22px}
 .role{font-weight:600;font-size:40px;margin-top:6px;opacity:.9}
-.src{position:absolute;left:0;right:0;bottom:250px;text-align:center;font-weight:500;font-size:28px;color:rgba(255,255,255,.7);
+.src{position:absolute;left:0;right:0;bottom:430px;text-align:center;font-weight:600;font-size:32px;color:rgba(255,255,255,.88);
  text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .app .txt{top:200px;transform:none}
 .shot{position:absolute;left:50%;top:540px;transform:translateX(-50%);width:520px;height:860px;border-radius:52px;overflow:hidden;
