@@ -1,6 +1,7 @@
 [
  {
   "id": "1-wake-times",
+  "look": "photo",
   "slides": [
    {
     "type": "cover",
@@ -89,6 +90,7 @@
  },
  {
   "id": "2-sleep-hours",
+  "look": "sunrise",
   "slides": [
    {
     "type": "cover",
@@ -149,6 +151,7 @@
  },
  {
   "id": "3-first-hour",
+  "look": "paper",
   "slides": [
    {
     "type": "cover",
@@ -206,11 +209,11 @@
    },
    {
     "type": "app",
-    "title": "Want Schultz's *4:30* tomorrow?",
+    "title": "Steal one of their *mornings.*",
     "cta": "Sleep Like CEO",
     "ctaSub": "Search “Sleep Like CEO” on the App Store",
-    "sub": "Make it your alarm.",
-    "card": "04:30",
+    "sub": "Pick a CEO. It becomes your alarm.",
+    "card": "",
     "photo": "13009039.jpg"
    }
   ]

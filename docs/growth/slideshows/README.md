@@ -47,8 +47,12 @@ Pin this comment from the account on every post: `App on the last slide: Sleep L
 | Elon Musk | ~6 h, "brain pain" | [CNBC 2023](https://www.cnbc.com/2023/05/18/elon-musk-sacrificing-sleep-for-productivity-gave-me-brain-pain.html) |
 
 Left out on purpose: Nadella (5:30 vs 7am in different interviews), Gates/Musk/Bezos clock times (no first-hand source).
-No Iger or Wintour on any slide: viewers don't know them; famous tech CEOs instead (Jakub, 2026-11-24). The last slide's app screenshot (`assets/app-list-tech.png`) is the real list with the Iger, Wintour and Branson rows cut out (Branson shows 5:45 in the app, his blog says about 5). Cook, Huang and Dorsey aren't in the app, so closing headlines only name people who are.
+No Iger or Wintour on any slide: viewers don't know them; famous tech CEOs instead (Jakub, 2026-11-24). The last slide's phone shows the live app's Jeff Bezos screen (`assets/app-detail-bezos.png`, full height, 8h sleep as on show 2); the list screenshot can't be used, its rows show Iger, Wintour and Branson at 5:45 (his blog says about 5). Cook, Huang and Dorsey aren't in the app, so closing headlines only name people who are.
 
-Headlines name people viewers know (Pichai, Zuckerberg, Schultz); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Look copies native TikTok photo posts, not the App Store frames (Jakub, 2026-11-24): a full-bleed moody Pexels photo (free license, no credit needed; `assets/photos`, picked per slide in `slides.json`), centered white TikTok Sans, a plain app screenshot on the last slide.
+Headlines name people viewers know (Pichai, Zuckerberg, Schultz); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Each show has its own look so the series doesn't repeat itself (Jakub, 2026-11-24, `look` in `slides.json`):
+show 1 `photo` copies native TikTok photo posts (full-bleed moody Pexels photo, free license, centered white TikTok Sans);
+show 2 `sunrise` is the App Store frames' look (sky warms to sunrise, serif headline, glass cards, tilted phone);
+show 3 `paper` is a light text post (warm paper, black type, big orange times).
+Every last slide shows the app in the same real iPhone: true screen ratio, Dynamic Island, side buttons, iOS status bar with Wi-Fi (Jakub asked for it 2026-11-23, PRs #38-#41; #45 had dropped it by mistake).
 
 Slides and captions make no price claim: 1.1 adds a paywall, so "free" would not stay true (Jakub, 2026-11-23).
