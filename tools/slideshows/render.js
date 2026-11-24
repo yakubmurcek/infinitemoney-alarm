@@ -56,7 +56,7 @@ function slideHtml(s) {
       <div class="shot"><img src="${img('app-list-tech.png')}"></div>
       <div class="search">${esc(s.ctaSub || '')}</div></div>`;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><img class="bg" src="${photo(s.photo)}">${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><img class="bg" src="${photo(s.photo)}"${s.dim ? ` style="filter:brightness(${s.dim}) saturate(.9)"` : ''}>${body}</body></html>`;
 }
 
 (async () => {

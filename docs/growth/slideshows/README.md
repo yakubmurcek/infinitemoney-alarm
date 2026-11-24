@@ -20,7 +20,7 @@ No "link in bio": a new TikTok account's bio link isn't clickable, and viewers s
 Pin this comment from the account on every post: `App on the last slide: Sleep Like CEO, iPhone only. No "a" in the name.`
 
 **1. Wake times** (`1-wake-times/`)
-> What time 6 famous CEOs say they wake up, earliest first. Tim Cook at 4, Jensen Huang at 6, Zuckerberg at 8. Which one could you keep for a week? The alarm app on the last slide is Sleep Like CEO (iPhone).
+> What time 6 famous CEOs say they wake up, earliest first. Tim Cook at 4, Jensen Huang at 5, Zuckerberg at 8. Which one could you keep for a week? The alarm app on the last slide is Sleep Like CEO (iPhone).
 > #ceomorningroutine #morningroutine #wakeup #productivity
 
 **2. Sleep hours** (`2-sleep-hours/`)
@@ -38,7 +38,7 @@ Pin this comment from the account on every post: `App on the last slide: Sleep L
 | Tim Cook | before 4, an hour of customer email, then the gym | [TIME 2012 via TIME](https://time.com/3548342/tim-cook-apple/), [CNBC/Axios 2018](https://www.cnbc.com/2018/11/27/tim-cook-reveals-the-morning-routine-that-sets-him-up-for-success.html), [Fortune 2026](https://fortune.com/2026/09/02/apple-gets-new-ceo-john-ternus-tim-cook-shares-4am-morning-ritual-stuck-by-15-years/) |
 | Jensen Huang | awake at 5, reads in bed till 6 for his dogs, works 7 days | Stripe Sessions 2024 talk with Patrick Collison, via [Startuppedia](https://startuppedia.in/trending/trending/i-work-from-the-moment-i-wake-up-7-days-a-week-nvidias-huang-4753666), [Fortune 2025](https://fortune.com/2025/07/21/billionaire-nvidia-ceo-jensen-huang-always-working-7-days-a-week-trillion-dollar-company-no-work-life-balance/) |
 | Jack Dorsey | 5am, meditation, 5-mile walk to work | [Business Insider 2015 (Product Hunt Q&A)](https://www.businessinsider.in/jack-dorsey-wakes-up-at-5-in-the-morning-every-day-to-meditate/articleshow/50289374.cms), [CNBC 2020](https://www.cnbc.com/2020/08/26/twitter-ceo-jack-dorsey-shares-habits-for-focus-and-work-life-balance.html) |
-| Howard Schultz | 4:30, dogs, French press, bike ride | [CNBC 2017](https://www.cnbc.com/2017/06/06/8-things-ridiculously-successful-people-do-before-8-am.html) |
+| Howard Schultz | 4:30, dog walk, French press coffee | [CNBC 2017](https://www.cnbc.com/2017/06/06/8-things-ridiculously-successful-people-do-before-8-am.html) |
 | Richard Branson | ~5am, exercise, then breakfast | [Virgin.com](https://www.virgin.com/branson-family/richard-branson-blog/my-usual-daily-routine) |
 | Sundar Pichai | 6:30, tea, omelette, print WSJ | [CNBC 2018](https://www.cnbc.com/2018/08/09/the-morning-routine-of-google-ceo-sundar-pichai-might-surprise-you.html) |
 | Mark Zuckerberg | ~8am, checks his apps first | [SCMP](https://www.scmp.com/magazines/style/news-trends/article/3048449/what-does-facebook-ceo-mark-zuckerberg-do-every-day) |
@@ -47,7 +47,7 @@ Pin this comment from the account on every post: `App on the last slide: Sleep L
 | Elon Musk | ~6 h, "brain pain" | [CNBC 2023](https://www.cnbc.com/2023/05/18/elon-musk-sacrificing-sleep-for-productivity-gave-me-brain-pain.html) |
 
 Left out on purpose: Nadella (5:30 vs 7am in different interviews), Gates/Musk/Bezos clock times (no first-hand source).
-No Iger or Wintour on any slide: viewers don't know them; famous tech CEOs instead (Jakub, 2026-11-24). The last slide's app screenshot (`assets/app-list-tech.png`) is the real list with those two rows cut out. Cook, Huang and Dorsey aren't in the app, so closing headlines only name people who are.
+No Iger or Wintour on any slide: viewers don't know them; famous tech CEOs instead (Jakub, 2026-11-24). The last slide's app screenshot (`assets/app-list-tech.png`) is the real list with the Iger, Wintour and Branson rows cut out (Branson shows 5:45 in the app, his blog says about 5). Cook, Huang and Dorsey aren't in the app, so closing headlines only name people who are.
 
 Headlines name people viewers know (Pichai, Zuckerberg, Schultz); slides lead with the role so lesser-known names still read (Jakub, 2026-11-24). Look copies native TikTok photo posts, not the App Store frames (Jakub, 2026-11-24): a full-bleed moody Pexels photo (free license, no credit needed; `assets/photos`, picked per slide in `slides.json`), centered white TikTok Sans, a plain app screenshot on the last slide.
 
