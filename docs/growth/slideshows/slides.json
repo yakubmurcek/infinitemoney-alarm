@@ -27,8 +27,8 @@
     "time": "4:30",
     "name": "Howard Schultz",
     "role": "Former CEO, Starbucks",
-    "habit": "Walks his three dogs and makes French press coffee.",
-    "source": "Businessweek 2012 via CNBC",
+    "habit": "Walks his dogs and makes French press coffee.",
+    "source": "CNBC 2017",
     "photo": "2748538.jpg"
    },
    {
@@ -46,10 +46,10 @@
     "type": "person",
     "num": "4/6",
     "avatar": "jensen_huang",
-    "time": "6:00",
+    "time": "5:00",
     "name": "Jensen Huang",
     "role": "CEO, Nvidia",
-    "habit": "Awake at 5, but reads in bed till 6 so he won't wake his dogs. Then work, 7 days a week.",
+    "habit": "Awake at 5. Reads in bed till 6 so he won't wake his dogs. Works 7 days a week.",
     "source": "Stripe Sessions talk with Patrick Collison, 2024",
     "photo": "35300321.jpg"
    },
@@ -73,7 +73,8 @@
     "role": "CEO, Meta",
     "habit": "The late one. Checks Facebook, Messenger and WhatsApp before anything else.",
     "source": "His Facebook Live Q&A",
-    "photo": "5849367.jpg"
+    "photo": "5849367.jpg",
+    "dim": 0.35
    },
    {
     "type": "app",
@@ -132,7 +133,7 @@
    {
     "type": "text",
     "title": "The wake time isn't the secret. The *bedtime* is.",
-    "sub": "Pick a wake time, count back 7-8 hours, and that's your bedtime.",
+    "sub": "Pick a wake time, count back 7 to 8 hours, and that's your bedtime.",
     "photo": "6943425.jpg"
    },
    {
@@ -172,8 +173,8 @@
     "time": "4:30",
     "name": "Howard Schultz",
     "role": "Former CEO, Starbucks",
-    "habit": "Walks the dogs, French press coffee, then a bike ride.",
-    "source": "Businessweek 2012 via CNBC",
+    "habit": "Walks the dogs first, then French press coffee.",
+    "source": "CNBC 2017",
     "photo": "20860180.jpg"
    },
    {
@@ -182,7 +183,7 @@
     "time": "5:00",
     "name": "Jack Dorsey",
     "role": "Co-founder, Twitter",
-    "habit": "Meditates, then walked 5 miles to the office.",
+    "habit": "Meditated, then walked 5 miles to the office.",
     "source": "Product Hunt Q&A 2015, CNBC 2020",
     "photo": "38381015.jpg"
    },
@@ -194,7 +195,8 @@
     "role": "Founder, Virgin",
     "habit": "Tennis, a walk, a run or kitesurfing. Breakfast after.",
     "source": "Virgin.com, his own blog",
-    "photo": "14306535.jpg"
+    "photo": "14306535.jpg",
+    "dim": 0.35
    },
    {
     "type": "text",
