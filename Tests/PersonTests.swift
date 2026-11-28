@@ -4,25 +4,6 @@ import Testing
 
 struct PersonTests {
 
-    // MARK: - Shipped roster
-
-    /// Every shipped person rings at a real clock time and names where that
-    /// time comes from (docs/growth/slideshows/README.md lists the URLs).
-    @Test func shippedRosterIsWellFormed() throws {
-        let url = try #require(Bundle.main.url(forResource: "people", withExtension: "json"))
-        let people = try JSONDecoder().decode([Person].self, from: Data(contentsOf: url))
-        let roster = people.filter { $0.dynamicOffsetMinutes == nil }
-        #expect(!roster.isEmpty)
-        #expect(Set(people.map(\.id)).count == people.count)
-        for person in roster {
-            #expect(Person.components(from: person.wakeTime) != nil, "\(person.id) wake time")
-            #expect(Person.components(from: person.sleepTime) != nil, "\(person.id) bedtime")
-            #expect(!person.notes.isEmpty, "\(person.id) habit")
-            #expect(person.source?.isEmpty == false, "\(person.id) source")
-        }
-        #expect(Person.inWakeOrder(people).map(\.id) == people.map(\.id), "people.json is kept in wake order")
-    }
-
     // MARK: - JSON decoding
 
     @Test func decodesStaticEntry() throws {
@@ -193,6 +174,10 @@ struct PersonTests {
         for p in people where p.dynamicOffsetMinutes == nil {
             #expect(Person.components(from: p.wakeTime) != nil, "\(p.id): wakeTime \(p.wakeTime)")
             #expect(Person.components(from: p.sleepTime) != nil, "\(p.id): sleepTime \(p.sleepTime)")
+            // Each card names where its time and habit come from; the URLs
+            // are in docs/growth/slideshows/README.md, "App roster".
+            #expect(!p.notes.isEmpty, "\(p.id): no habit")
+            #expect(p.source?.isEmpty == false, "\(p.id): no source")
         }
     }
 
