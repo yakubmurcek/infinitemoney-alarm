@@ -14,16 +14,22 @@ approves the app); the App Store link 404s until then.
 
 | Person | Wakes | Bed | Night | Source |
 |---|---|---|---|---|
-| Bob Iger | 04:15 | 22:00 | 6h 15m | Vogue, Fast Company |
-| Howard Schultz | 04:30 | 22:00 | 6h 30m | CNBC Make It |
-| Anna Wintour | 05:00 | 22:15 | 6h 45m | 60 Minutes, NYT |
-| Satya Nadella | 05:30 | 22:00 | 7h 30m | Stanford GSB interview |
-| Richard Branson | 05:45 | 22:45 | 7h | Virgin.com |
-| Sundar Pichai | 06:30 | 23:00 | 7h 30m | WSJ, Fortune |
-| Bill Gates | 07:00 | 00:00 | 7h | GatesNotes |
-| Jeff Bezos | 07:00 | 23:00 | 8h | WSJ interview |
-| Elon Musk | 07:00 | 01:00 | 6h | Walter Isaacson biography |
-| Mark Zuckerberg | 08:00 | 00:00 | 8h | Town hall Q&A, Meta posts |
+| Bob Iger | 04:15 | 22:30 | 5h 45m | Vogue, 2018; In Good Company podcast, 2024 |
+| Howard Schultz | 04:30 | 22:00 | 6h 30m | Bloomberg Businessweek, 2012 |
+| Anna Wintour | 05:00 | 22:15 | 6h 45m | The New Yorker Radio Hour, 2025 |
+| Richard Branson | 05:00 | 23:00 | 6h | Virgin.com, 2017 |
+| Jeff Bezos | 06:00 | 21:30 | 8h 30m | New York Times, 2026; Vogue, 2023; Economic Club of Washington, 2018 |
+| Satya Nadella | 07:00 | 23:00 | 8h | ABC News, 2015; Men's Journal, 2021 |
+| Sundar Pichai | 07:00 | 00:00 | 7h | WSJ. Magazine, 2022 |
+| Mark Zuckerberg | 07:00 | 23:00 | 8h | This Past Weekend, 2025; Forbes, 2023 |
+| Bill Gates | 07:00 | 00:00 | 7h | Seattle Times, 1990 (habit only, no clock time on record) |
+| Elon Musk | 09:00 | 03:00 | 6h | Full Send Podcast, 2022 |
+
+**Fact-check 2026-11-28:** the table above matches `App/people.json` after the source check (URLs and open
+points: `docs/growth/slideshows/README.md`, "App roster"). The findings and every draft below were written from
+the old table (Iger to Zuckerberg 04:15 to 08:00, Nadella 05:30, Branson 05:45, Wintour's 5:45 tennis, Gates /
+Bezos / Musk at 07:00, "Bezos doesn't set an alarm", "nobody under 6 hours", "in bed by 22:00") and are wrong
+until rewritten. Do not post them as they are.
 
 - Findings you can lead with (all from the table above, computed 2026-09-30):
   - Earliest to latest riser: Iger 04:15, Zuckerberg 08:00. 3 hours 45 minutes apart.

@@ -16,7 +16,7 @@ Live 1.0 listing untouched. Promotional text untouched (it edits the live page).
 
 What time do the people who run the world's biggest companies get up? Pick one, and Sleep Like CEO sets a real alarm for their hour.
 
-Bob Iger is up at 4:15. Satya Nadella at 5:30. Jeff Bezos at 7:00. Each wake time and bedtime comes from a public interview, with the source on the card.
+Bob Iger is up at 4:15. Richard Branson at 5:00. Jeff Bezos at 6:00. Each wake time and bedtime comes from a public interview, with the source on the card.
 
 HOW IT WORKS
 • Answer four quick questions about your mornings
