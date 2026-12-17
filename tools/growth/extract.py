@@ -4,7 +4,7 @@
   extract.py CANDIDATES.jsonl OUT.jsonl [--batch 10] [--model sonnet] [--limit N]
 
 Resumes: posts whose id is already in OUT are skipped. Runs where the `claude` CLI is logged in
-(atlas: /root/.local/bin/claude). A batch that fails or returns bad JSON is logged and skipped;
+(the research box, `$GROWTH_HOST`). A batch that fails or returns bad JSON is logged and skipped;
 rerun to retry it.
 """
 import argparse

@@ -19,7 +19,7 @@
 
 ## 2. Visual Aesthetic, Design Language & Vibe
 
-The app is built around a nocturnal, contemplative, and premium aesthetic (implemented in [`App/NightTheme.swift`](file:///Users/yakub/Projects/infinitemoney-alarm/App/NightTheme.swift)):
+The app is built around a nocturnal, contemplative, and premium aesthetic (implemented in [`App/NightTheme.swift`](../../App/NightTheme.swift)):
 
 - **Atmosphere & Depth:**
   - Dynamic multi-stop mesh gradients mimicking deep space (`nebulaVoid`, `nebulaDeep`, `nebulaPlum`, `nebulaMagenta`).
@@ -39,7 +39,7 @@ The app is built around a nocturnal, contemplative, and premium aesthetic (imple
 
 ## 3. Screen-by-Screen User Journey & Routing
 
-Root routing is governed by a single boolean in [`App/SleepLikeCEOApp.swift`](file:///Users/yakub/Projects/infinitemoney-alarm/App/SleepLikeCEOApp.swift):
+Root routing is governed by a single boolean in [`App/SleepLikeCEOApp.swift`](../../App/SleepLikeCEOApp.swift):
 `@AppStorage("sleeplikeceo.onboarding.completed")`.
 
 ```
@@ -129,7 +129,7 @@ The app runs on a bundled, read-only JSON dataset. There is no user-generated co
   12. **Mark Zuckerberg** (CEO, Meta) — Wake: `08:00` | Sleep: `00:00` (8h 00m) — *Checks Facebook/WhatsApp first thing; gray T-shirt.*
 
 - **Debug Entry:**
-  - `test_two_minutes`: Sets wake time to `current_time + 2 minutes` for testing. Filtered out in release builds via `#if DEBUG` in [`Person.swift`](file:///Users/yakub/Projects/infinitemoney-alarm/App/Person.swift).
+  - `test_two_minutes`: Sets wake time to `current_time + 2 minutes` for testing. Filtered out in release builds via `#if DEBUG` in [`Person.swift`](../../App/Person.swift).
 
 ---
 
