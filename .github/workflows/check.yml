@@ -30,19 +30,3 @@ jobs:
           python-version: "3.12"
       - name: The repo's one check
         run: scripts/check
-      - name: DIAG runtimes and snapshot actuals
-        if: always()
-        run: |
-          xcrun simctl list runtimes
-          xcrun simctl list devices available | head -40
-          ls /Applications | grep -i xcode
-          mkdir -p diag
-          find ~/Library/Developer/CoreSimulator/Devices -path '*tmp/SnapshotTests/*' -name '*.png' -exec cp {} diag/ \; || true
-          ls diag | head -40
-          xcrun simctl spawn booted log show --last 40m --style compact --predicate 'process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "storekit" OR process == "amsondevicestoraged"' > diag/storekit.log 2>&1 || true
-          wc -l diag/storekit.log; grep -i -E 'error|fail|config' diag/storekit.log | tail -80 || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: diag
-          path: diag
