@@ -7,4 +7,4 @@ xcodegen generate --quiet
 device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*[^ (]' || true)
 [ -n "$device" ] || { echo "no iPhone simulator available" >&2; exit 1; }
 xcodebuild test -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO \
-  -destination "platform=iOS Simulator,name=$device" CODE_SIGNING_ALLOWED=NO -quiet
+  -destination "platform=iOS Simulator,name=$device" CODE_SIGNING_ALLOWED=NO
