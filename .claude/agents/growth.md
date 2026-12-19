@@ -15,7 +15,7 @@ format (first line = result, then 3-5 short lines, no jargon), one question at a
 1. `docs/growth/findings.md`: what the evidence says so far, with counts and sources. Build on it, don't redo it.
 2. `docs/growth/experiments.md`: what was tried, when, and what the numbers did.
 3. `docs/analytics.md`: where every number comes from. Then the current numbers:
-   `ssh atlas app-store-metrics summary --days 28`.
+   `ssh "$GROWTH_HOST" app-store-metrics summary --days 28` (hosts: `.env`, see `.env.example`).
 4. `docs/growth-teardown-context.md` (what the app is, screen by screen) and `docs/execute-this.md` (launch runbook,
    campaign link names).
 5. Before anything goes public (a post, a listing change, an ad): `~/Projects/ai-brain/knowledge/reference/launching.md`.
@@ -45,11 +45,11 @@ The question behind every claim: **what got small indie apps downloads or money 
 cost, and what failed?**
 
 - **Corpus first.** `tools/growth/corpus.py` keeps ~215k Reddit posts (11 app and indie subs pulled so far, via the Arctic
-  Shift archive; the other subs in `SUBS` were never fetched) and ~1.7k Hacker News stories in one SQLite file on atlas (`~/projects/infinitemoney-alarm/research/`,
-  gitignored). Reading it runs there: `ssh atlas 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
-  **Fetching never runs from home** (the Mac and atlas share one home IP, and he never wants home blocked): run
-  `corpus.py reddit` / `hn` on hetzner (`ssh hetzner`, clone at `~/projects/infinitemoney-alarm`, `GROWTH_DB` set to a
-  copy of the atlas file), then copy the sqlite file back to atlas. Apify only if hetzner gets refused
+  Shift archive; the other subs in `SUBS` were never fetched) and ~1.7k Hacker News stories in one SQLite file on the research box `$GROWTH_HOST` (`~/projects/infinitemoney-alarm/research/`,
+  gitignored). Reading it runs there: `ssh "$GROWTH_HOST" 'cd ~/projects/infinitemoney-alarm && python3 tools/growth/corpus.py stats'`.
+  **Fetching never runs from home** (the Mac and the research box share one home IP, and he never wants home blocked): run
+  `corpus.py reddit` / `hn` on the rented box outside home (`ssh "$FETCH_HOST"`, clone at `~/projects/infinitemoney-alarm`, `GROWTH_DB` set to a
+  copy of the research box's file), then copy the sqlite file back. Apify only if that box gets refused
   (`~/Projects/ai-brain/knowledge/reference/scraping.md`). Only X searches in his Chrome stay on the Mac.
   `candidates` lists posts that report a channel and a result number; `mentions appmagic "sensor tower"` counts names.
 - **Arctic Shift is one community dev's free server and our only free Reddit source.** One pull process at a time,
@@ -57,7 +57,7 @@ cost, and what failed?**
   tell Jakub, don't loop. To read a thread's comments use `https://arctic-shift.photon-reddit.com/api/comments/search?link_id=<post id>`
   (or the `reddit <url>` command, which reads Arctic Shift too): one request at a time, 3 s apart, stop on a second 422/429.
 - **Extract with one schema** (`tools/growth/schema.md`). `tools/growth/extract.py CANDIDATES OUT` runs headless
-  Claude (Sonnet) in batches of 10 on atlas (`export PATH=/root/.local/bin:$PATH`); it resumes by id, so split big
+  Claude (Sonnet) in batches of 10 on the research box (where the `claude` CLI is logged in); it resumes by id, so split big
   runs into 3 shards with `setsid nohup`. Then `tools/growth/aggregate.py docs/growth/data/extracted.jsonl --ios-only`.
   Copy new records into `docs/growth/data/extracted.jsonl`. The aggregate drops same-day crossposts and counts a
   channel once per post, but the extraction credits an app's total downloads to every channel a post mentions
@@ -80,7 +80,7 @@ cost, and what failed?**
 - `docs/growth/findings.md`: evidence-ranked playbook. Each finding: claim, N reports / median / range or the
   primary source, date, and what it means for this app. Update in place; date every change.
 - `docs/growth/experiments.md`: one row per experiment: hypothesis, channel, campaign link (`ct=`), cost, start,
-  end, result from atlas (impressions, page views, downloads by campaign). An experiment without a measured
+  end, result from `app-store-metrics` (impressions, page views, downloads by campaign). An experiment without a measured
   result is not finished.
 - Anything left for Jakub (a yes on spend, a post to send, an account to create) is a task in `tasks` the same run,
   with the exact text he needs inside it.
@@ -91,5 +91,5 @@ cost, and what failed?**
   a campaign once 5 Apple Accounts installed through it.
 - Name, subtitle and keywords change only with a new app version; promotional text (170 chars) changes any time
   and does not affect search.
-- Keyword ranks in the atlas summary come from the iTunes Search API: 7-9 of its top 10 match the real App Store
+- Keyword ranks in the `app-store-metrics` summary come from the iTunes Search API: 7-9 of its top 10 match the real App Store
   search (checked 2026-11-03), so trends are reliable, single positions roughly.
