@@ -1,0 +1,44 @@
+name: diag-storekit
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  storekit:
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ["iOS 27.2"]
+        sign: ["CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_ALLOWED=YES", "CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM="]
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: store tests only
+        run: |
+          set -x
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --quiet
+          udid=$(xcrun simctl list devices available | awk -v rt="-- ${{ matrix.runtime }} --" '$0==rt{f=1;next} /^--/{f=0} f && /iPhone 1[78] Pro \(/{match($0,/[0-9A-F-]{36}/); print substr($0,RSTART,RLENGTH); exit}')
+          echo "udid=$udid"
+          lim 300 xcrun simctl boot "$udid" || true
+          mkdir -p diag
+          xcrun simctl spawn "$udid" log stream --style compact --level debug \
+            --predicate 'process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "storekit" OR eventMessage CONTAINS[c] "storekit" OR eventMessage CONTAINS[c] "SKTest"' > diag/storekit.log 2>&1 &
+          lim 1200 xcodebuild test -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO \
+            -destination "id=$udid" ${{ matrix.sign }} \
+            -only-testing:SleepLikeCEOTests/StoreTests > diag/xcodebuild.log 2>&1 || true
+          grep -i -E "entitle|codesign" diag/xcodebuild.log | cut -c1-250 | head -20 || true
+          grep -E "Test Case|error:|\[store\]|Executed|SKTest" diag/xcodebuild.log | cut -c1-250 || true
+          kill %1 || true
+          wc -l diag/storekit.log
+          grep -i -E 'error|fail|config|octane|not found|denied' diag/storekit.log | cut -c1-300 | head -150 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: storekit-${{ matrix.runtime }}-${{ strategy.job-index }}
+          path: diag
