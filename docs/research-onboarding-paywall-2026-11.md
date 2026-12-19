@@ -1389,7 +1389,7 @@ the evidence-backed default below and use PostHog funnels (drop-off per screen) 
 | Superwall | web search "Superwall paywall benchmarks 2026"; superwall.com | no annual report; data only in talks (V4, V5, V17, V27) | a "multi-page onboarding paywalls +37%" figure appears in search snippets, original page not found; not used |
 | Apphud, Purchasely, Business of Apps | one web search each | no 2025-2026 benchmark report found | Business of Apps is a summarizer of the above; not used |
 | Apple | App Review Guidelines (2026-10-16), Auto-renewable subscriptions page, Schedule 2 v127 PDF (2026-10-13), RequestReviewAction + Requesting reviews docs, HIG Ratings and reviews | section 3 + 3b | Schedule 2 "20251008" URL returned HTML; UK PDF read instead (same clause) |
-| Reddit corpus (atlas, read-only SQL) | posts containing "3.1.2" (39), "hard paywall" + "reject" (15), "requestReview" / "rating prompt" / "review prompt" (20) | ~25 posts read | 3 key posts removed by mods ([removed] bodies): 1uo5bwa, 1wsit17, 1qvkfmg; titles only |
+| Reddit corpus (metrics host, read-only SQL) | posts containing "3.1.2" (39), "hard paywall" + "reject" (15), "requestReview" / "rating prompt" / "review prompt" (20) | ~25 posts read | 3 key posts removed by mods ([removed] bodies): 1uo5bwa, 1wsit17, 1qvkfmg; titles only |
 | Videos without YouTube captions | 9ypqs_2fAl8 (Mobbin) had a .vtt that watch.sh failed to convert: converted by hand. hs_hZS__hvA, MSnsEAasFSM, vZXn_BSi5AE: local faster-whisper (small) | see V rows | whisper needs ~10 min per video on the Mac |
 
 Video count: 36 watched. YouTube 24 (Sub Club / RevenueCat 6, Superwall 2 + 1 Superwall co-founder interview,
