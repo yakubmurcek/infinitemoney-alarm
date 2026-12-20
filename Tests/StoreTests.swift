@@ -51,7 +51,7 @@ final class StoreTests: XCTestCase {
         await store.refreshEntitlements()
         XCTAssertFalse(store.hasAccess)
         try await session.buyProduct(identifier: Store.ProductID.annual)
-        await store.refreshEntitlements()
+        await waitForAccess(store)
         XCTAssertTrue(store.hasAccess)
         XCTAssertEqual(store.activeTrialProductID, Store.ProductID.annual)
     }
@@ -59,7 +59,7 @@ final class StoreTests: XCTestCase {
     func testMonthlyPurchaseUnlocksWithoutTrial() async throws {
         let store = Store(sync: {})
         try await session.buyProduct(identifier: Store.ProductID.monthly)
-        await store.refreshEntitlements()
+        await waitForAccess(store)
         XCTAssertTrue(store.hasAccess)
         XCTAssertNil(store.activeTrialProductID)
     }
@@ -91,7 +91,7 @@ final class StoreTests: XCTestCase {
     func testExpiredSubscriptionLocksAgain() async throws {
         let store = Store(sync: {})
         try await session.buyProduct(identifier: Store.ProductID.monthly)
-        await store.refreshEntitlements()
+        await waitForAccess(store)
         XCTAssertTrue(store.hasAccess)
         // With auto-renew on, the test store renews the moment it expires.
         let transaction = try XCTUnwrap(session.allTransactions().first)
@@ -108,6 +108,16 @@ final class StoreTests: XCTestCase {
         try session.refundTransaction(identifier: UInt(transaction.identifier))
         await waitForLock(store)
         XCTAssertFalse(store.hasAccess)
+    }
+
+    /// A test purchase shows in `Transaction.currentEntitlements` a moment after `buyProduct` returns (seen on the
+    /// CI simulator: the first refresh right after the purchase still found nothing).
+    private func waitForAccess(_ store: Store) async {
+        for _ in 0..<30 {
+            await store.refreshEntitlements()
+            if store.hasAccess { return }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 
     /// StoreKit applies an expiry or refund a moment after the call returns.
