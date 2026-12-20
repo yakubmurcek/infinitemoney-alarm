@@ -17,10 +17,14 @@ concurrency:
 jobs:
   check:
     name: check
-    runs-on: xcode-27  # GitHub's image with Xcode 27, the Xcode the app is built with
+    # iOS 26.2 on purpose: on later simulators `xcodebuild test` does not hand the .storekit file to storekitd, so
+    # StoreKit asks the real App Store and the StoreTests get no products (Apple bug; forums thread 826971 and
+    # 826364: "use the 26.2 simulator"). The app supports iOS 26.0 and up, so 26.2 is a real target.
+    runs-on: macos-26
     timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      TEST_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
       RESULT_BUNDLE: ${{ github.workspace }}/out/Tests.xcresult
       TEST_RUNNER_SNAPSHOT_TESTING_RECORD: failed  # TEMPORARY: re-record the stale references once
     steps:
