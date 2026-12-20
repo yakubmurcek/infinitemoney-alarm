@@ -20,3 +20,4 @@ research/
 # Python bytecode
 __pycache__/
 *.pyc
+out/

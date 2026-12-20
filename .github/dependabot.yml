@@ -1,0 +1,17 @@
+# Written by Beacon's `repo-standard apply`. Patch updates merge through the merge gate; minors and
+# majors wait for the owner. A new release waits 7 days first (most hijacked releases are pulled sooner).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    cooldown:
+      default-days: 7
+    labels: [dependencies, github-actions]
+    groups:
+      actions:
+        update-types: [patch, minor]

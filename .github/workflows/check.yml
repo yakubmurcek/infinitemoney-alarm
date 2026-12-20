@@ -1,0 +1,51 @@
+# The repo's one check on every pull request, on every push to main, and nightly on main, so a main that turned red
+# with nothing merged (a clock, an outside service, an expired key) is caught the next morning. Written by
+# Beacon's `repo-standard apply`; the ruleset on main requires the job named "check".
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: check
+    # iOS 26.2 on purpose: on later simulators `xcodebuild test` does not hand the .storekit file to storekitd, so
+    # StoreKit asks the real App Store and the StoreTests get no products (Apple bug; forums thread 826971 and
+    # 826364: "use the 26.2 simulator"). The app supports iOS 26.0 and up, so 26.2 is a real target.
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      TEST_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
+      RESULT_BUNDLE: ${{ github.workspace }}/out/Tests.xcresult
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The repo's one check
+        run: scripts/check
+      - name: StoreKit log from the test device
+        if: failure()
+        run: |
+          udid=$(xcrun xcresulttool get test-results summary --path out/Tests.xcresult | python3 -c 'import json,sys; print(json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]["deviceId"])')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl spawn "$udid" log show --last 40m --style compact --info --debug --predicate 'subsystem CONTAINS[c] "storekit" OR process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "sleeplikeceo" OR eventMessage CONTAINS[c] "product"' > out/storekit.log 2>&1 || true
+          cp -R Tests/__Snapshots__ out/snapshots
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: test-results
+          path: out/
+          retention-days: 7
