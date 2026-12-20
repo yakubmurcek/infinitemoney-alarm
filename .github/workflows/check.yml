@@ -17,20 +17,12 @@ concurrency:
 jobs:
   check:
     name: check
-    strategy:
-      fail-fast: false
-      matrix:  # TEMPORARY diagnosis: which Xcode the snapshot references match
-        include:
-          - image: macos-26
-            xcode: "26.6"
-          - image: xcode-27
-            xcode: "27.2"
-    runs-on: ${{ matrix.image }}
+    runs-on: xcode-27  # GitHub's image with Xcode 27, the Xcode the app is built with
     timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       RESULT_BUNDLE: ${{ github.workspace }}/out/Tests.xcresult
-      SNAPSHOT_ARTIFACTS: ${{ github.workspace }}/out/snapshots
+      TEST_RUNNER_SNAPSHOT_TESTING_RECORD: failed  # TEMPORARY: re-record the stale references once
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -40,13 +32,17 @@ jobs:
           python-version: "3.12"
       - name: The repo's one check
         run: scripts/check
-      - name: StoreKit log from the simulator
+      - name: StoreKit log from the test device
         if: failure()
-        run: xcrun simctl spawn booted log show --last 20m --style compact --predicate 'subsystem CONTAINS[c] "storekit" OR process CONTAINS[c] "storekit" OR category == "store"' > out/storekit.log 2>&1 || true
+        run: |
+          udid=$(xcrun xcresulttool get test-results summary --path out/Tests.xcresult | python3 -c 'import json,sys; print(json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]["deviceId"])')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl spawn "$udid" log show --last 40m --style compact --info --debug --predicate 'subsystem CONTAINS[c] "storekit" OR process CONTAINS[c] "storekit" OR subsystem CONTAINS[c] "sleeplikeceo" OR eventMessage CONTAINS[c] "product"' > out/storekit.log 2>&1 || true
+          cp -R Tests/__Snapshots__ out/snapshots
       - name: Keep the test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: test-results-${{ matrix.xcode }}
+          name: test-results
           path: out/
           retention-days: 7

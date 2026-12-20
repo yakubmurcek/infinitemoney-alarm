@@ -7,8 +7,8 @@ xcodegen generate --quiet
 device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*[^ (]' || true)
 [ -n "$device" ] || { echo "no iPhone simulator available" >&2; exit 1; }
 echo "testing on: $device ($(xcodebuild -version | head -1))"
-# RESULT_BUNDLE (CI sets it) keeps the .xcresult; SNAPSHOT_ARTIFACTS keeps the failed snapshots next to their reference.
+# RESULT_BUNDLE (CI sets it) keeps the .xcresult. Environment variables named TEST_RUNNER_<NAME> reach the tests as
+# <NAME> (Xcode's rule): TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed re-records the snapshots that differ.
 xcodebuild test -project SleepLikeCEO.xcodeproj -scheme SleepLikeCEO \
   -destination "platform=iOS Simulator,name=$device" CODE_SIGNING_ALLOWED=NO \
-  ${RESULT_BUNDLE:+-resultBundlePath "$RESULT_BUNDLE"} \
-  ${SNAPSHOT_ARTIFACTS:+TEST_RUNNER_SNAPSHOT_ARTIFACTS="$SNAPSHOT_ARTIFACTS"}
+  ${RESULT_BUNDLE:+-resultBundlePath "$RESULT_BUNDLE"}
