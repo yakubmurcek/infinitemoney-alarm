@@ -5,7 +5,6 @@ struct ChallengeView: View {
     let people: [Person]
     /// From the welcome screen: only the code entry.
     var joinOnly = false
-    var onJoined: () -> Void = {}
 
     @State private var store = ChallengeStore.shared
     @Environment(\.dismiss) private var dismiss
@@ -16,7 +15,7 @@ struct ChallengeView: View {
             if store.challenge != nil, !joinOnly {
                 ChallengeBoard(store: store, people: people)
             } else {
-                ChallengeStart(store: store, people: people.filter { $0.dynamicOffsetMinutes == nil }, joinOnly: joinOnly, onJoined: onJoined)
+                ChallengeStart(store: store, people: people.filter { $0.dynamicOffsetMinutes == nil }, joinOnly: joinOnly)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -40,7 +39,6 @@ struct ChallengeStart: View {
     let store: ChallengeStore
     let people: [Person]
     let joinOnly: Bool
-    let onJoined: () -> Void
 
     @AppStorage(DefaultsKey.matchedPersonID) private var matchedID = ""
     @State private var isJoining = false
@@ -105,6 +103,7 @@ struct ChallengeStart: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .interactiveDismissDisabled(isBusy)
         .onAppear {
             isJoining = joinOnly
             if pickedID.isEmpty { pickedID = people.contains { $0.id == matchedID } ? matchedID : people.first?.id ?? "" }
@@ -171,7 +170,6 @@ struct ChallengeStart: View {
                 run {
                     try await store.join(found.challenge, name: name)
                     Analytics.track(.challengeJoined, ["person": found.challenge.personID])
-                    onJoined()
                 }
             }
             .accessibilityIdentifier("challengeJoin")
@@ -265,7 +263,7 @@ private struct ChallengeBoard: View {
     let store: ChallengeStore
     let people: [Person]
     @State private var confirmLeave = false
-    @State private var leaveFailed = false
+    @State private var leaveNote: String?
 
     var body: some View {
         // Windows open and close by the clock, not by an event.
@@ -284,16 +282,16 @@ private struct ChallengeBoard: View {
                     do {
                         try await store.leave()
                         Analytics.track(.challengeLeft)
-                    } catch { leaveFailed = true }
+                    } catch { leaveNote = "An alarm couldn't be turned off. Try again in a moment." }
                 }
             }
         } message: {
-            Text("Your name and wake-ups disappear for everyone, and the challenge alarms stop.")
+            Text("The alarms stop now. Your name and wake-ups are deleted for everyone, as soon as you're online.")
         }
-        .alert("Couldn't leave", isPresented: $leaveFailed) {
+        .alert("Couldn't leave", isPresented: Binding(get: { leaveNote != nil }, set: { if !$0 { leaveNote = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Your name is still in the group. Check your connection and try again.")
+            Text(leaveNote ?? "")
         }
     }
 }
@@ -365,8 +363,8 @@ struct ChallengeBoardContent: View {
                 .padding(.horizontal, 16)
                 .glassSurface(cornerRadius: 24)
 
-                if store.refreshFailed {
-                    Text(store.needsSync ? "You're offline. Your tap is saved and goes out when you're back." : "Can't reach your friends right now. This may be out of date.")
+                if let error = store.refreshError {
+                    Text(ChallengeText.outOfDate(error, needsSync: store.needsSync))
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -388,7 +386,9 @@ struct ChallengeBoardContent: View {
                     .accessibilityIdentifier("challengeInvite")
                 }
 
-                Button(result == nil ? "Leave the challenge" : "Finish and delete my mornings", action: onLeave)
+                Button(result == nil ? "Leave the challenge" : "Done, start a new one") {
+                    if result == nil { onLeave() } else { Task { await store.finish() } }
+                }
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.55))
                     .frame(maxWidth: .infinity)
@@ -469,13 +469,13 @@ struct MemberRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text(ChallengeText.badge(latest))
+            Text(ChallengeText.badge(latest, in: member.timeZone))
                 .font(.system(.subheadline, design: .rounded).weight(.bold))
                 .foregroundStyle(latest == .ngmi ? Color.accentRose : .white.opacity(latest == .ahead ? 0.5 : 0.95))
         }
         .padding(.vertical, 14)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(member.name), \(ChallengeText.spokenBadge(latest)), \(member.made(of: challenge)) mornings made, \(member.missed(of: challenge, at: now)) missed")
+        .accessibilityLabel("\(member.name), \(ChallengeText.spokenBadge(latest, in: member.timeZone)), \(member.made(of: challenge)) mornings made, \(member.missed(of: challenge, at: now)) missed")
     }
 
     @ViewBuilder private func dot(_ morning: ChallengeMember.Morning) -> some View {
@@ -500,17 +500,25 @@ enum ChallengeText {
         return "I bet you can't wake up at \(Clock.spoken(challenge.timeText)) for 7 mornings.\(stake) Get Sleep Like CEO and enter code \(challenge.code): \(appLink)"
     }
 
-    static func badge(_ morning: ChallengeMember.Morning) -> String {
+    static func outOfDate(_ error: ChallengeError, needsSync: Bool) -> String {
+        if error == .noICloud || error == .otherAccount { return error.errorDescription ?? "" }
+        return needsSync
+            ? "Your tap is saved and goes out when you're back online."
+            : "Can't reach your friends right now. This may be out of date."
+    }
+
+    /// In the friend's own zone: up at 5:31 in New York is 5:31, wherever you read it.
+    static func badge(_ morning: ChallengeMember.Morning, in zone: TimeZone) -> String {
         switch morning {
-        case .up(let at): "Up \(at.formatted(date: .omitted, time: .shortened))"
+        case .up(let at): "Up \(at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: zone)))"
         case .ngmi: "NGMI"
         case .waiting: "Not up yet"
         case .ahead, .notIn: "Ready"
         }
     }
 
-    static func spokenBadge(_ morning: ChallengeMember.Morning) -> String {
-        morning == .ngmi ? "not gonna make it" : badge(morning)
+    static func spokenBadge(_ morning: ChallengeMember.Morning, in zone: TimeZone) -> String {
+        morning == .ngmi ? "not gonna make it" : badge(morning, in: zone)
     }
 
     static func dayLabel(_ challenge: WakeChallenge, me: ChallengeMember, now: Date) -> String {
@@ -521,12 +529,17 @@ enum ChallengeText {
     }
 
     static func status(_ challenge: WakeChallenge, me: ChallengeMember, now: Date) -> String {
-        let next = challenge.days.contains { me.morning($0, of: challenge, at: now) == .ahead }
-        switch me.latest(of: challenge, at: now) {
-        case .up: return next ? "You made it. Same time tomorrow." : "You made it. That was the last morning."
-        case .ngmi: return next ? "NGMI today. Everyone can see it. Tomorrow counts again." : "NGMI on the last morning."
-        default: return "Your alarm is set. Tap in from 30 minutes before \(Clock.spoken(challenge.timeText))."
+        let today = ChallengeDay(now, in: me.timeZone)
+        let wake = Clock.spoken(challenge.timeText)
+        let next = challenge.days.first { me.morning($0, of: challenge, at: now) == .ahead }
+        // Past midnight, or before the first morning: only the next alarm matters.
+        if let next, next == today || me.latest(of: challenge, at: now) == .ahead {
+            return "Next: \(wake) \(next == today ? "today" : "tomorrow"). You can tap in from 30 minutes before."
         }
+        if case .up = me.latest(of: challenge, at: now) {
+            return next == nil ? "You made it. That was the last morning." : "You made it. Same time tomorrow."
+        }
+        return next == nil ? "NGMI on the last morning." : "NGMI today. Everyone can see it. Tomorrow counts again."
     }
 
     static func result(_ result: ChallengeResult, stake: String) -> String {

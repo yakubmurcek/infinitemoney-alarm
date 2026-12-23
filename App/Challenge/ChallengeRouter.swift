@@ -7,6 +7,9 @@ import Observation
 final class ChallengeRouter {
     static let shared = ChallengeRouter()
     var wantsChallenge = false
+    /// A paywall somewhere is up. SwiftUI shows one sheet at a time, so the
+    /// board has to wait for it to close.
+    var paywallIsUp = false
 }
 
 /// The "Check in" button on a ringing challenge alarm. It only opens the

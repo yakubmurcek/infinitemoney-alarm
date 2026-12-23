@@ -128,7 +128,7 @@ struct ChallengeStoreTests {
         let code = store.challenge!.code
         await backend.setOffline(true)
         #expect(await store.tapUp(now: morning(31)))
-        #expect(store.needsSync && store.refreshFailed)
+        #expect(store.needsSync && store.refreshError == .offline)
 
         // The app is killed and opened again online.
         await backend.setOffline(false)
@@ -139,19 +139,59 @@ struct ChallengeStoreTests {
         #expect(try await backend.members(code: code).first?.taps.count == 1)
     }
 
-    @Test func leavingDeletesTheRecordOrSaysItFailed() async throws {
+    @Test func leavingOfflineStopsTheAlarmsAndDeletesLater() async throws {
         let backend = StubChallengeBackend(withFriends: false)
         let alarms = Alarms()
         let store = make(backend, alarms: alarms)
         try await store.create(person: person, stake: "", name: "Jakub", now: early)
         let code = store.challenge!.code
         await backend.setOffline(true)
-        await #expect(throws: ChallengeError.offline) { try await store.leave() }
-        #expect(store.challenge != nil)
-        await backend.setOffline(false)
-        try await store.leave()
+        #expect(try await store.leave() == false)
         #expect(store.challenge == nil && alarms.keep.isEmpty)
+        await backend.setOffline(false)
+        #expect(try await backend.members(code: code).count == 1)
+        await store.refresh()
         #expect(try await backend.members(code: code).isEmpty)
+        #expect(store.pendingDeletes.isEmpty)
+    }
+
+    @Test func anAlarmThatWontCancelKeepsTheChallenge() async throws {
+        let alarms = Alarms()
+        let store = make(StubChallengeBackend(withFriends: false), alarms: alarms)
+        try await store.create(person: person, stake: "", name: "Jakub", now: early)
+        alarms.fails = true
+        await #expect(throws: AlarmServiceError.notAuthorized) { try await store.leave() }
+        #expect(store.challenge != nil)
+    }
+
+    @Test func leavingDuringATapDoesNotBringTheRecordBack() async throws {
+        let backend = StubChallengeBackend(withFriends: false)
+        let store = make(backend)
+        try await store.create(person: person, stake: "", name: "Jakub", now: early)
+        let code = store.challenge!.code
+        async let tap = store.tapUp(now: morning(20))
+        async let left = store.leave()
+        _ = await tap
+        _ = try await left
+        #expect(try await backend.members(code: code).isEmpty)
+    }
+
+    @Test func theLoserCantWipeAFinishedResult() async throws {
+        let backend = StubChallengeBackend()
+        let store = make(backend)
+        try await store.create(person: person, stake: "", name: "Jakub", now: early)
+        let code = store.challenge!.code
+        let after = early.addingTimeInterval(9 * 86400)
+        try await backend.remove(memberID: "tom", code: code)
+        await store.refresh(now: after)
+        #expect(store.members.contains { $0.id == "tom" })
+
+        await store.finish(now: after)
+        #expect(store.challenge == nil)
+        await store.refresh(now: after.addingTimeInterval(13 * 86400))
+        #expect(try await backend.members(code: code).contains { $0.id == "me" })
+        await store.refresh(now: after.addingTimeInterval(15 * 86400))
+        #expect(try await !backend.members(code: code).contains { $0.id == "me" })
     }
 
     @Test func deniedAlarmsAreSaidOutLoud() async throws {

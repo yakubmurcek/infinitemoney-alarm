@@ -18,7 +18,7 @@ struct ChallengeSnapshotTests {
     @Test func startForm() {
         let store = ChallengeStore(backend: StubChallengeBackend(), defaults: UserDefaults(suiteName: UUID().uuidString)!)
         let people = Person.loadAll().filter { $0.dynamicOffsetMinutes == nil }
-        assertScreen(ChallengeStart(store: store, people: people, joinOnly: false, onJoined: {}))
+        assertScreen(ChallengeStart(store: store, people: people, joinOnly: false))
     }
 
     @Test func listCards() {

@@ -36,8 +36,12 @@ name you type, your time zone, the days and times you tapped "I'm up", an ID
 Apple makes for this app from your Apple Account, and the challenge itself (whose wake
 time, the start day and what you wrote for the loser). It is kept in Apple's
 iCloud. Anyone who has the challenge code can see it, so share the code only with
-friends. It is not used for ads or analytics. "Leave the challenge" deletes your
-name and wake-ups. The challenge itself, which holds no name unless you wrote one,
+friends. It is not used for ads. Analytics counts that a challenge was started,
+joined, tapped or left and whose wake time it was, never your name, the code or
+what you wrote. "Leave the challenge" deletes your name and wake-ups, right away
+or as soon as you are online. After a finished challenge they stay for 14 days so
+friends can see the result, and are deleted the next time you open the app after
+that. The challenge itself, which holds no name unless you wrote one,
 stays; write to us with the code and we delete it. Deleting the app does not
 delete your entry, so leave first.
 

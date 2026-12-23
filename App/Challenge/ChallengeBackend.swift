@@ -2,11 +2,12 @@ import CloudKit
 import Foundation
 
 enum ChallengeError: LocalizedError, Equatable {
-    case noICloud, notFound, over, offline, codeTaken, failed
+    case noICloud, otherAccount, notFound, over, offline, codeTaken, failed
 
     var errorDescription: String? {
         switch self {
         case .noICloud: "Sign in to iCloud in Settings to play with friends."
+        case .otherAccount: "You joined with a different Apple Account. Sign back in to it in Settings."
         case .notFound: "No challenge with that code. Check it with your friend."
         case .over: "That challenge has already finished."
         case .offline: "You're offline. Try again in a moment."
@@ -141,6 +142,7 @@ struct CloudKitChallengeBackend: ChallengeBackend {
         } catch let error as CKError {
             switch error.code {
             case .notAuthenticated, .accountTemporarilyUnavailable: throw ChallengeError.noICloud
+            case .permissionFailure: throw ChallengeError.otherAccount
             case .unknownItem: throw ChallengeError.notFound
             case .networkUnavailable, .networkFailure: throw ChallengeError.offline
             case .serverRecordChanged: throw ChallengeError.codeTaken

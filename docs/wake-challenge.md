@@ -28,6 +28,7 @@ What would prove it wrong: `challenge_created` happens, but `challenge_joined` s
 | Offline tap | Kept, sent when back online; friends see NGMI until then | Honest: they can't know yet |
 | The stake | Free text ("Buys breakfast"). The app never touches money | Real-money bets are gambling: App Review 5.3 and the law |
 | The loser | Whoever missed the most, once the last window has shut in every zone; ties share it | |
+| Own alarm at the same minute | The challenge adds no second one that morning | Two alarms at once ring twice |
 | How many | One challenge at a time | Two alarms and two boards is a different app |
 | Price | Starting needs Pro, joining is free with its 7 alarms, and skips the quiz and paywall | A price in front of an invite kills the invite |
 
@@ -41,7 +42,10 @@ CloudKit public database, container `iCloud.com.infinitemoney.sleeplikeceo`, sch
 - `ChallengeMember` (one per friend): first name, time zone, first day, taps.
 - Only `challengeCode` is queryable, so nothing can be listed without a code. Only a record's creator can write it, so
   nobody can tap for a friend or delete them.
-- Leaving deletes the member record; if that fails, the app says so and stays in the challenge.
+- Leaving stops the alarms at once and deletes the member record, now or on the next open with a connection.
+- A finished challenge keeps the record 14 days, so the loser can't wipe the result by tapping Done.
+- Leaving mid-challenge, then rejoining, does wipe earlier misses. Accepted: the deletion promise is worth more, and
+  friends notice.
 
 Rejected: Supabase (a server and sign-in to own, for the same result); CKShare (private, but an invite opens only as an
 iCloud link, no code to read out, and anyone with write access can edit everyone).
@@ -51,7 +55,7 @@ iCloud link, no code to read out, and anyone with write access can edit everyone
 1. Create the container on the Apple Developer account (Xcode does it on the first signed build). It can't be deleted later.
 2. Import the schema and deploy it to Production (CloudKit Console, or `xcrun cktool import-schema`).
 3. Two iPhones on two Apple Accounts: create, join, tap, miss one morning, leave.
-4. One real ring: "Check in" on the alarm opens the board.
+4. One real ring: "Check in" on the alarm opens the board, also from a cold start, and "I'm up" silences it.
 5. App Privacy answers in App Store Connect (`docs/app-privacy-labels-1.1.md`).
 
 Tests and screenshots without iCloud: `-StubChallenges`, plus `-ChallengeDemo open|missed|done` for a running one.

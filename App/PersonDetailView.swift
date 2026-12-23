@@ -159,6 +159,10 @@ struct PersonDetailView: View {
             )
             .interactiveDismissDisabled(false)
         }
+        .onChange(of: showPaywall) { _, isUp in ChallengeRouter.shared.paywallIsUp = isUp }
+        .onChange(of: ChallengeRouter.shared.wantsChallenge) { _, wanted in
+            if wanted { showPaywall = false }
+        }
         .onAppear {
             Analytics.track(.personViewed, ["person": person.id])
             repeatsDaily = prefersDaily

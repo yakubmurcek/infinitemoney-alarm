@@ -51,6 +51,9 @@ struct AlarmOperations {
     /// because `AlarmKit.Alarm` cannot be constructed in tests.
     var fetchAll: () throws -> [AlarmSnapshot]
 
+    /// Silences an alarm that is ringing right now.
+    var stop: (UUID) throws -> Void = { try AlarmManager.shared.stop(id: $0) }
+
     #if DEBUG
     /// `-StubAlarms` (device screenshot runs): alarms live in memory only, so
     /// a run that dies mid-test can never leave a real alarm on the phone.
@@ -58,7 +61,8 @@ struct AlarmOperations {
     static let stub = AlarmOperations(
         cancel: { stubStore[$0] = nil },
         schedule: { _, _ in },
-        fetchAll: { Array(stubStore.values) }
+        fetchAll: { Array(stubStore.values) },
+        stop: { _ in }
     )
     static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains("-StubAlarms") }
     #endif
@@ -102,6 +106,14 @@ struct AlarmSnapshot: Equatable, Sendable {
     var wake: ResolvedWake? {
         guard let hour, let minute else { return nil }
         return ResolvedWake(hour: hour, minute: minute, display: String(format: "%02d:%02d", hour, minute))
+    }
+
+    /// Whether this wall-clock alarm rings at exactly `date`. The challenge's
+    /// own dated alarms have no wall-clock time, so they never match.
+    func rings(on date: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        guard hour == parts.hour, minute == parts.minute, hour != nil else { return false }
+        return repeats || nextRing(after: now, calendar: calendar) == date
     }
 
     /// Whether this alarm rings at `wake`.
@@ -274,6 +286,13 @@ actor AlarmService {
             // instead of leaving the user with silent false confidence.
             throw failure
         }
+        refreshChallengeAlarms()
+    }
+
+    /// A personal alarm came or went: the challenge may now need its own, or
+    /// need it no longer.
+    private func refreshChallengeAlarms() {
+        Task { @MainActor in await ChallengeStore.shared.scheduleAlarms() }
     }
 
     /// Whether this person currently has an alarm scheduled.
@@ -317,6 +336,7 @@ actor AlarmService {
         if state.isSet {
             alarmLog.fault("remove FAILED — alarm \(id.uuidString, privacy: .public) still scheduled")
         }
+        refreshChallengeAlarms()
         return state
     }
 
@@ -325,13 +345,25 @@ actor AlarmService {
     /// cancelled, missing ones are scheduled, ones already there are left alone
     /// (also the one ringing right now). One-shot dates rather than a weekly
     /// repeat, so they end by themselves even if the app is never opened again.
+    ///
+    /// A personal alarm at the same minute already does the waking: two at once
+    /// ring twice. That morning gets no second alarm.
     func setChallengeAlarms(for challenge: WakeChallenge, all: [Date], keep: Set<Date>, now: Date = Date()) async throws {
-        let existing = Set(try ops.fetchAll().map(\.id))
-        for date in all where !keep.contains(date) {
+        let alarms = try ops.fetchAll()
+        let wanted = keep.filter { date in date <= now || !alarms.contains { $0.rings(on: date, now: now) } }
+        let existing = Set(alarms.map(\.id))
+        // Every cancel is tried: one failure must not leave the rest ringing.
+        var failure: Error?
+        for date in all where !wanted.contains(date) {
             let id = Self.challengeAlarmID(code: challenge.code, date: date)
-            if existing.contains(id) { try ops.cancel(id) }
+            guard existing.contains(id) else { continue }
+            if date <= now { try? ops.stop(id) }
+            do { try ops.cancel(id) } catch { failure = error }
         }
-        let missing = keep.filter { $0 > now && !existing.contains(Self.challengeAlarmID(code: challenge.code, date: $0)) }
+        if let failure, try ops.fetchAll().contains(where: { alarm in
+            all.contains { !wanted.contains($0) && Self.challengeAlarmID(code: challenge.code, date: $0) == alarm.id }
+        }) { throw failure }
+        let missing = wanted.filter { $0 > now && !existing.contains(Self.challengeAlarmID(code: challenge.code, date: $0)) }
         guard !missing.isEmpty else { return }
         switch await requestAuthorization() {
         case .authorized: break

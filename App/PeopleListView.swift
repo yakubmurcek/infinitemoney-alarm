@@ -149,8 +149,12 @@ struct PeopleListView: View {
             .onChange(of: router.wantsChallenge, initial: true) { _, wanted in
                 guard wanted else { return }
                 router.wantsChallenge = false
+                guard showPaywall || router.paywallIsUp else { showChallenge = true; return }
                 showPaywall = false
-                showChallenge = true
+                Task {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    showChallenge = true
+                }
             }
             .navigationBarHidden(true)
             .navigationDestination(for: Person.self) { person in

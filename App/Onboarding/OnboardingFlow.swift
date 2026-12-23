@@ -27,7 +27,6 @@ struct OnboardingFlow: View {
     @State private var answers = QuizAnswers()
     @State private var goingBack = false
     @State private var showJoin = false
-    @State private var joined = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let people = Person.loadAll()
@@ -61,15 +60,14 @@ struct OnboardingFlow: View {
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.9), value: step)
         // A friend's code skips the quiz and the price: the invite is why they
         // are here, and joining is free. The board opens on the list screen.
-        .sheet(isPresented: $showJoin, onDismiss: {
-            guard joined else { return }
-            ChallengeRouter.shared.wantsChallenge = true
-            finish()
-        }) {
-            ChallengeView(people: people, joinOnly: true) {
-                joined = true
-                showJoin = false
-            }
+        // Watches the challenge itself, not the sheet: closing the sheet or
+        // killing the app halfway must not leave someone with alarms and no board.
+        .sheet(isPresented: $showJoin, onDismiss: finishIfJoined) {
+            ChallengeView(people: people, joinOnly: true)
+        }
+        .onChange(of: ChallengeStore.shared.challenge != nil, initial: true) { _, isIn in
+            guard isIn else { return }
+            if showJoin { showJoin = false } else { finishIfJoined() }
         }
         .onChange(of: step, initial: true) { _, new in
             // Forward moves only, so going back doesn't count a screen twice.
@@ -216,6 +214,12 @@ struct OnboardingFlow: View {
     private var gainMinutes: Int? {
         guard let match else { return nil }
         return Quiz.minutesEarlier(target: match, currentWake: answers.currentWake)
+    }
+
+    private func finishIfJoined() {
+        guard ChallengeStore.shared.challenge != nil else { return }
+        ChallengeRouter.shared.wantsChallenge = true
+        finish()
     }
 
     private func finish() {

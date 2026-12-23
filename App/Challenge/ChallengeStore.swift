@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 import os
+#if canImport(UIKit)
+import UIKit
+#endif
 
 private let challengeLog = Logger(subsystem: "com.infinitemoney.sleeplikeceo", category: "challenge")
 
@@ -33,7 +36,8 @@ final class ChallengeStore {
     private var saved: Saved?
     /// Set when the alarms couldn't be scheduled: the bet is on, but nothing rings.
     private(set) var alarmProblem: String?
-    private(set) var refreshFailed = false
+    /// Why the board may be out of date; `nil` when the last refresh worked.
+    private(set) var refreshError: ChallengeError?
 
     private let backend: ChallengeBackend
     private let defaults: UserDefaults
@@ -88,7 +92,7 @@ final class ChallengeStore {
             } catch ChallengeError.codeTaken where attempt < 3 {
                 continue
             }
-            try await enter(challenge, userID: userID, name: name, now: now)
+            try await serialized { try await self.enter(challenge, userID: userID, name: name, now: now) }
             return
         }
     }
@@ -101,7 +105,8 @@ final class ChallengeStore {
     }
 
     func join(_ challenge: WakeChallenge, name: String, now: Date = Date()) async throws {
-        try await enter(challenge, userID: try await backend.userID(), name: name, now: now)
+        let userID = try await backend.userID()
+        try await serialized { try await self.enter(challenge, userID: userID, name: name, now: now) }
     }
 
     private func enter(_ challenge: WakeChallenge, userID: String, name: String, now: Date) async throws {
@@ -109,12 +114,14 @@ final class ChallengeStore {
         guard let firstDay = challenge.firstDay(joiningAt: now, in: zone) else { throw ChallengeError.over }
         let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(WakeChallenge.maxName))
         let member = ChallengeMember(id: userID, name: name, timeZoneID: zone.identifier, firstDay: firstDay)
+        // Coming back to a challenge whose delete is still queued cancels it.
+        pendingDeletes.removeAll { $0.code == challenge.code }
         let stored = try await backend.save(member, code: challenge.code)
         defaults.set(name, forKey: Self.nameKey)
         saved = Saved(challenge: challenge, me: stored, others: [], needsSync: false)
         persist()
-        await scheduleAlarms(now: now)
-        await refresh(now: now)
+        await updateAlarms(now: now)
+        await sync(now: now)
     }
 
     // MARK: Mornings
@@ -127,41 +134,61 @@ final class ChallengeStore {
         saved?.me.taps[day.key] = now
         saved?.needsSync = true
         persist()
-        // Up before the alarm: today's shouldn't ring any more.
-        await scheduleAlarms(now: now)
-        await refresh(now: now)
+        // People tap, lock the phone and put it down: without this iOS can
+        // suspend the app before friends hear about it.
+        await withBackgroundTime {
+            await self.serialized {
+                // Up before the alarm: today's shouldn't ring any more.
+                await self.updateAlarms(now: now)
+                await self.sync(now: now)
+            }
+        }
         return true
     }
 
     func refresh(now: Date = Date()) async {
-        guard let before = saved else { return }
-        let code = before.challenge.code
-        do {
-            if before.needsSync {
-                let stored = try await backend.save(before.me, code: code)
-                // Another tap or a leave may have happened during the upload.
-                guard let current = saved, current.challenge.code == code else { return }
-                saved?.needsSync = current.me.taps != before.me.taps
-                saved?.me = current.me.merging(stored)
-                persist()
-            }
-            let all = try await backend.members(code: code)
-            guard let current = saved, current.challenge.code == code else { return }
-            // The query index can trail a save by a few seconds, so my own row
-            // is always the local one with the server's taps added.
-            if let mine = all.first(where: { $0.id == current.me.id }) { saved?.me = current.me.merging(mine) }
-            saved?.others = all.filter { $0.id != current.me.id }
-            persist()
-            refreshFailed = false
-        } catch {
-            refreshFailed = true
-            challengeLog.warning("refresh failed: \(String(describing: error), privacy: .public)")
-        }
+        await serialized { await self.sync(now: now) }
     }
 
     /// The bet's alarms: every morning of mine still ahead. Also run when the
     /// app opens, which repairs them after the permission was switched on.
     func scheduleAlarms(now: Date = Date()) async {
+        await serialized { await self.updateAlarms(now: now) }
+    }
+
+    private func sync(now: Date) async {
+        await sendPendingDeletes(now: now)
+        guard let before = saved else { return }
+        let code = before.challenge.code
+        do {
+            if before.needsSync {
+                let stored = try await backend.save(before.me, code: code)
+                // Another tap may have happened during the upload.
+                guard let current = saved else { return }
+                saved?.needsSync = current.me.taps != before.me.taps
+                saved?.me = current.me.merging(stored)
+                persist()
+            }
+            let all = try await backend.members(code: code)
+            guard let current = saved else { return }
+            // The query index can trail a save by a few seconds, so my own row
+            // is always the local one with the server's taps added.
+            if let mine = all.first(where: { $0.id == current.me.id }) { saved?.me = current.me.merging(mine) }
+            var others = all.filter { $0.id != current.me.id }
+            // Once it's over, someone deleting themselves must not change who owes.
+            if ChallengeResult.of(current.challenge, members: [current.me] + current.others, at: now) != nil {
+                others += current.others.filter { known in !others.contains { $0.id == known.id } }
+            }
+            saved?.others = others
+            persist()
+            refreshError = nil
+        } catch {
+            refreshError = error as? ChallengeError ?? .failed
+            challengeLog.warning("refresh failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func updateAlarms(now: Date) async {
         guard let saved else { return }
         let zone = saved.me.timeZone
         // A window still open keeps its alarm: opening the app must not
@@ -184,19 +211,101 @@ final class ChallengeStore {
 
     // MARK: Leaving
 
-    /// Deletes my name and taps from the group. Fails loudly: "left" must mean
-    /// the data is gone.
-    func leave() async throws {
-        guard let saved else { return }
-        try await backend.remove(memberID: saved.me.id, code: saved.challenge.code)
-        do {
-            try await setAlarms(saved.challenge, mornings(saved), [])
-        } catch {
-            challengeLog.error("challenge alarms not cancelled: \(String(describing: error), privacy: .public)")
+    /// Leaves a running challenge: alarms off first, then my name and taps are
+    /// deleted from the group. If that can't happen now (offline, signed out)
+    /// it is queued and retried; returns whether it is already gone.
+    /// Throws, and stays in, only when an alarm couldn't be cancelled: without
+    /// the challenge nothing would know how to stop it.
+    @discardableResult
+    func leave() async throws -> Bool {
+        try await serialized {
+            guard let saved = self.saved else { return true }
+            try await self.setAlarms(saved.challenge, self.mornings(saved), [])
+            self.queueDelete(saved, notBefore: .distantPast)
+            self.forget()
+            await self.sendPendingDeletes(now: Date())
+            return !self.pendingDeletes.contains { $0.code == saved.challenge.code }
         }
-        self.saved = nil
+    }
+
+    /// Clears a finished challenge from this phone. My row stays online for two
+    /// weeks so friends still see how it ended, then it deletes itself.
+    func finish(now: Date = Date()) async {
+        await serialized {
+            guard let saved = self.saved else { return }
+            try? await self.setAlarms(saved.challenge, self.mornings(saved), [])
+            self.queueDelete(saved, notBefore: now.addingTimeInterval(Self.keepAfterEnd))
+            self.forget()
+        }
+    }
+
+    static let keepAfterEnd: TimeInterval = 14 * 86400
+    static let deletesKey = "sleeplikeceo.challenge.deletes"
+
+    struct PendingDelete: Codable, Equatable {
+        let code: String
+        let memberID: String
+        let notBefore: Date
+    }
+
+    private(set) var pendingDeletes: [PendingDelete] {
+        get { defaults.data(forKey: Self.deletesKey).flatMap { try? JSONDecoder().decode([PendingDelete].self, from: $0) } ?? [] }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.deletesKey) }
+    }
+
+    private func queueDelete(_ saved: Saved, notBefore: Date) {
+        pendingDeletes.append(PendingDelete(code: saved.challenge.code, memberID: saved.me.id, notBefore: notBefore))
+    }
+
+    private func sendPendingDeletes(now: Date) async {
+        for item in pendingDeletes where item.notBefore <= now {
+            do {
+                try await backend.remove(memberID: item.memberID, code: item.code)
+                pendingDeletes.removeAll { $0 == item }
+            } catch {
+                challengeLog.warning("delete still pending: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    private func forget() {
+        saved = nil
         alarmProblem = nil
+        refreshError = nil
         persist()
+    }
+
+    // MARK: Plumbing
+
+    /// One operation at a time. Interleaved, a refresh could re-create a record
+    /// that leaving had just deleted, or set alarms it had just cancelled.
+    private var lastOperation: Task<Void, Never>?
+
+    private func serialized<T: Sendable>(_ work: @escaping @MainActor () async throws -> T) async rethrows -> T {
+        let previous = lastOperation
+        let mine = Task { @MainActor () -> Result<T, Error> in
+            await previous?.value
+            do { return .success(try await work()) } catch { return .failure(error) }
+        }
+        lastOperation = Task { _ = await mine.value }
+        switch await mine.value {
+        case .success(let value): return value
+        case .failure(let error): return try { throw error }()
+        }
+    }
+
+    private func withBackgroundTime(_ work: () async -> Void) async {
+        #if canImport(UIKit)
+        var id = UIBackgroundTaskIdentifier.invalid
+        id = UIApplication.shared.beginBackgroundTask {
+            UIApplication.shared.endBackgroundTask(id)
+            id = .invalid
+        }
+        await work()
+        if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+        #else
+        await work()
+        #endif
     }
 
     private func persist() {
