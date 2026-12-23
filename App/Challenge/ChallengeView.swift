@@ -127,13 +127,13 @@ struct ChallengeStart: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
-        ChallengeField(title: "THE LOSER", prompt: "Buys breakfast", text: $stake, limit: WakeChallenge.maxStake)
+        ChallengeField(title: "AT STAKE", prompt: "Loser buys breakfast", text: $stake, limit: WakeChallenge.maxStake)
             .accessibilityIdentifier("challengeStake")
         nameField
         PrimaryButton(
             title: isBusy ? "Starting…" : Store.shared.hasAccess ? "Start the challenge" : "Unlock to start",
             accent: picked.map { personAccent(for: $0) } ?? .dawnBand,
-            enabled: !isBusy && !trimmedName.isEmpty
+            enabled: !isBusy && (!trimmedName.isEmpty || !Store.shared.hasAccess)
         ) {
             guard Store.shared.hasAccess else { showPaywall = true; return }
             guard let picked else { return }
@@ -155,7 +155,7 @@ struct ChallengeStart: View {
                     .scaledFont(22, relativeTo: .title2, design: .serif)
                     .foregroundStyle(.white)
                 if !found.challenge.stake.isEmpty {
-                    Text("The loser: \(found.challenge.stake)").font(.callout).foregroundStyle(.white.opacity(0.75))
+                    Text("At stake: \(found.challenge.stake)").font(.callout).foregroundStyle(.white.opacity(0.75))
                 }
                 if !found.members.isEmpty {
                     Text("In so far: \(found.members.map(\.name).sorted().formatted(.list(type: .and)))")
@@ -329,7 +329,7 @@ struct ChallengeBoardContent: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, 30)
                     if !challenge.stake.isEmpty {
-                        Text("The loser: \(challenge.stake)")
+                        Text("At stake: \(challenge.stake)")
                             .font(.callout)
                             .foregroundStyle(.white.opacity(0.7))
                     }
@@ -356,7 +356,7 @@ struct ChallengeBoardContent: View {
 
                 VStack(spacing: 0) {
                     ForEach(store.members) { member in
-                        MemberRow(member: member, challenge: challenge, isMe: member.id == me.id, accent: accent, now: now)
+                        MemberRow(member: member, challenge: challenge, isMe: member.id == me.id, accent: accent, now: now, isFinished: result != nil)
                         if member.id != store.members.last?.id { Divider().overlay(.white.opacity(0.08)) }
                     }
                 }
@@ -424,7 +424,7 @@ private struct TapPanel: View {
                         Text("I'm up")
                             .font(.system(.title, design: .rounded).weight(.bold))
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 34)
+                            .padding(.vertical, 26)
                             .litCapsule(accent)
                     }
                     .buttonStyle(PressStyle(scale: 0.96))
@@ -453,6 +453,13 @@ struct MemberRow: View {
     let isMe: Bool
     let accent: AccentSignature
     let now: Date
+    /// The score instead of the last morning's time.
+    var isFinished = false
+
+    private var score: String {
+        let joined = challenge.days.filter { $0 >= member.firstDay }.count
+        return "\(member.made(of: challenge)) of \(joined)"
+    }
 
     var body: some View {
         let latest = member.latest(of: challenge, at: now)
@@ -469,9 +476,9 @@ struct MemberRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text(ChallengeText.badge(latest, in: member.timeZone))
+            Text(isFinished ? score : ChallengeText.badge(latest, in: member.timeZone))
                 .font(.system(.subheadline, design: .rounded).weight(.bold))
-                .foregroundStyle(latest == .ngmi ? Color.accentRose : .white.opacity(latest == .ahead ? 0.5 : 0.95))
+                .foregroundStyle(latest == .ngmi && !isFinished ? Color.accentRose : .white.opacity(latest == .ahead ? 0.5 : 0.95))
         }
         .padding(.vertical, 14)
         .accessibilityElement(children: .ignore)
@@ -496,7 +503,7 @@ enum ChallengeText {
     static let appLink = "https://apps.apple.com/app/id6817108927"
 
     static func invite(_ challenge: WakeChallenge) -> String {
-        let stake = challenge.stake.isEmpty ? "" : " The loser: \(challenge.stake)."
+        let stake = challenge.stake.isEmpty ? "" : " At stake: \(challenge.stake)."
         return "I bet you can't wake up at \(Clock.spoken(challenge.timeText)) for 7 mornings.\(stake) Get Sleep Like CEO and enter code \(challenge.code): \(appLink)"
     }
 
@@ -547,7 +554,7 @@ enum ChallengeText {
         case .everyoneMadeIt: return "Everyone made all 7. Nobody owes anything."
         case .owes(let names):
             let who = names.formatted(.list(type: .and))
-            return stake.isEmpty ? "\(who) missed the most mornings." : "\(who) missed the most mornings. Pay up: \(stake)."
+            return stake.isEmpty ? "\(who) missed the most mornings." : "\(who) missed the most mornings. At stake: \(stake)."
         }
     }
 }
