@@ -50,11 +50,13 @@ struct RootView: View {
             Analytics.trackOpen()
             Store.shared.start()
             AlarmLedger.reconcileAtLaunch()
+            await refreshChallenge()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 AlarmLedger.reconcileAtLaunch()
                 Task { await Store.shared.refreshOnForeground() }
+                Task { await refreshChallenge() }
             }
         }
         .preferredColorScheme(.dark)
@@ -63,5 +65,11 @@ struct RootView: View {
         // whatever the time and battery happen to be. The screenshot UI test
         // passes this flag to leave it out.
         .statusBarHidden(Self.isCapturingScreenshots)
+    }
+
+    /// Sends a tap made offline and repairs the challenge's alarms.
+    private func refreshChallenge() async {
+        await ChallengeStore.shared.scheduleAlarms()
+        await ChallengeStore.shared.refresh()
     }
 }

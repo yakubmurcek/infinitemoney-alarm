@@ -37,6 +37,8 @@ App Store Connect app ID `6817108927`, bundle `com.infinitemoney.sleeplikeceo`, 
 | `woke_on_time` | `person`, `count` | app opened within an hour after a ring |
 | `rating_prompt_shown` | | after the 2nd on-time morning |
 | `bedtime_nudge` | `on` | the optional nightly bedtime reminder switched on or off |
+| `challenge_created` / `challenge_joined` | `person` | a wake-up challenge started / joined with a code (`docs/wake-challenge.md`) |
+| `challenge_tapped` / `challenge_left` | | "I'm up" counted / left the challenge. Never the name, stake or code |
 
 **The funnel to watch:** `onboarding_step_viewed` by `index` (drop per screen) → `paywall_shown` →
 `purchase_completed` → `alarm_set` → `woke_on_time` → `returned` day 2 / 7. Trial to paid comes from App Store

@@ -26,6 +26,8 @@ struct OnboardingFlow: View {
     @State private var step: Step = .welcome
     @State private var answers = QuizAnswers()
     @State private var goingBack = false
+    @State private var showJoin = false
+    @State private var joined = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let people = Person.loadAll()
@@ -57,6 +59,18 @@ struct OnboardingFlow: View {
             }
         }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.9), value: step)
+        // A friend's code skips the quiz and the price: the invite is why they
+        // are here, and joining is free. The board opens on the list screen.
+        .sheet(isPresented: $showJoin, onDismiss: {
+            guard joined else { return }
+            ChallengeRouter.shared.wantsChallenge = true
+            finish()
+        }) {
+            ChallengeView(people: people, joinOnly: true) {
+                joined = true
+                showJoin = false
+            }
+        }
         .onChange(of: step, initial: true) { _, new in
             // Forward moves only, so going back doesn't count a screen twice.
             guard !goingBack else { return }
@@ -114,7 +128,7 @@ struct OnboardingFlow: View {
     private var content: some View {
         switch step {
         case .welcome:
-            WelcomeStep(people: people) { advance(to: .goals) }
+            WelcomeStep(people: people, onStart: { advance(to: .goals) }, onJoin: { showJoin = true })
         case .goals:
             MultiChoiceStep(
                 eyebrow: "YOUR MORNING",
