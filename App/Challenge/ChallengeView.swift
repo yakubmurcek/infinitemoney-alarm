@@ -39,6 +39,9 @@ struct ChallengeStart: View {
     let store: ChallengeStore
     let people: [Person]
     let joinOnly: Bool
+    /// Fixed by snapshot tests; the real purchase state otherwise.
+    var accessOverride: Bool?
+    private var hasAccess: Bool { accessOverride ?? Store.shared.hasAccess }
 
     @AppStorage(DefaultsKey.matchedPersonID) private var matchedID = ""
     @State private var isJoining = false
@@ -131,11 +134,11 @@ struct ChallengeStart: View {
             .accessibilityIdentifier("challengeStake")
         nameField
         PrimaryButton(
-            title: isBusy ? "Starting…" : Store.shared.hasAccess ? "Start the challenge" : "Unlock to start",
+            title: isBusy ? "Starting…" : hasAccess ? "Start the challenge" : "Unlock to start",
             accent: picked.map { personAccent(for: $0) } ?? .dawnBand,
-            enabled: !isBusy && (!trimmedName.isEmpty || !Store.shared.hasAccess)
+            enabled: !isBusy && (!trimmedName.isEmpty || !hasAccess)
         ) {
-            guard Store.shared.hasAccess else { showPaywall = true; return }
+            guard hasAccess else { showPaywall = true; return }
             guard let picked else { return }
             run {
                 try await store.create(person: picked, stake: stake, name: name)
