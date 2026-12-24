@@ -120,6 +120,17 @@ struct ChallengeStoreTests {
         #expect(alarms.keep.contains(morning(30)))
     }
 
+    @Test func theBoardOpensOnlyWhileARungAlarmWaitsForItsTap() async throws {
+        let store = make(StubChallengeBackend(withFriends: false))
+        #expect(!store.isTapDue(at: morning(31)))
+        try await store.create(person: person, stake: "", name: "Jakub", now: early)
+        #expect(!store.isTapDue(at: morning(20)), "the window is open, but nothing rang yet")
+        #expect(store.isTapDue(at: morning(31)))
+        #expect(!store.isTapDue(at: morning(45)), "too late to tap")
+        #expect(await store.tapUp(now: morning(32)))
+        #expect(!store.isTapDue(at: morning(33)))
+    }
+
     @Test func anOfflineTapIsKeptAndSentLater() async throws {
         let backend = StubChallengeBackend(withFriends: false)
         let defaults = UserDefaults(suiteName: UUID().uuidString)!

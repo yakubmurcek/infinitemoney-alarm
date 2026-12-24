@@ -68,7 +68,10 @@ struct RootView: View {
     }
 
     /// Sends a tap made offline and repairs the challenge's alarms.
+    /// With the tap still due it also opens the board: "Check in" on a locked
+    /// phone is lost when the passcode screen times out, and Stop opens nothing.
     private func refreshChallenge() async {
+        if hasOnboarded, ChallengeStore.shared.isTapDue() { ChallengeRouter.shared.wantsChallenge = true }
         await ChallengeStore.shared.scheduleAlarms()
         await ChallengeStore.shared.refresh()
     }

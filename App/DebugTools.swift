@@ -51,6 +51,8 @@ enum DebugTools {
     private static func ringChallenge(inMinutes minutes: Int) async {
         let bet = challenge(wakingInMinutes: minutes, now: Date())
         do {
+            // Its alarms would keep ringing with nothing left to stop them.
+            _ = try await ChallengeStore.shared.leave()
             try await CloudKitChallengeBackend().create(bet)
             try await ChallengeStore.shared.join(bet, name: "Test")
             print("RING \(bet.code) at \(bet.timeText), alarm problem: \(ChallengeStore.shared.alarmProblem ?? "none")")

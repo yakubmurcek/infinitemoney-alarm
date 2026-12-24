@@ -72,6 +72,13 @@ final class ChallengeStore {
         return day
     }
 
+    /// The alarm has rung and the tap is still missing: opening the app, by any
+    /// way, should land on the board. Before the alarm it would only nag.
+    func isTapDue(at now: Date = Date()) -> Bool {
+        guard let saved, let day = dayToTap(at: now) else { return false }
+        return saved.challenge.wake(on: day, in: saved.me.timeZone) <= now
+    }
+
     // MARK: Starting and joining
 
     func create(person: Person, stake: String, name: String, now: Date = Date()) async throws {
