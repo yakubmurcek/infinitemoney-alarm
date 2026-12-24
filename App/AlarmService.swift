@@ -51,6 +51,9 @@ struct AlarmOperations {
     /// because `AlarmKit.Alarm` cannot be constructed in tests.
     var fetchAll: () throws -> [AlarmSnapshot]
 
+    /// Silences an alarm that is ringing right now.
+    var stop: (UUID) throws -> Void = { try AlarmManager.shared.stop(id: $0) }
+
     #if DEBUG
     /// `-StubAlarms` (device screenshot runs): alarms live in memory only, so
     /// a run that dies mid-test can never leave a real alarm on the phone.
@@ -58,7 +61,8 @@ struct AlarmOperations {
     static let stub = AlarmOperations(
         cancel: { stubStore[$0] = nil },
         schedule: { _, _ in },
-        fetchAll: { Array(stubStore.values) }
+        fetchAll: { Array(stubStore.values) },
+        stop: { _ in }
     )
     static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains("-StubAlarms") }
     #endif
@@ -102,6 +106,14 @@ struct AlarmSnapshot: Equatable, Sendable {
     var wake: ResolvedWake? {
         guard let hour, let minute else { return nil }
         return ResolvedWake(hour: hour, minute: minute, display: String(format: "%02d:%02d", hour, minute))
+    }
+
+    /// Whether this wall-clock alarm rings at exactly `date`. The challenge's
+    /// own dated alarms have no wall-clock time, so they never match.
+    func rings(on date: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        guard hour == parts.hour, minute == parts.minute, hour != nil else { return false }
+        return repeats || nextRing(after: now, calendar: calendar) == date
     }
 
     /// Whether this alarm rings at `wake`.
@@ -320,6 +332,71 @@ actor AlarmService {
         return state
     }
 
+    /// The wake-up challenge's alarms (docs/wake-challenge.md). `all` is every
+    /// morning of the challenge, `keep` the ones that should ring: the rest are
+    /// cancelled, missing ones are scheduled, ones already there are left alone
+    /// (also the one ringing right now). One-shot dates rather than a weekly
+    /// repeat, so they end by themselves even if the app is never opened again.
+    ///
+    /// A personal alarm at the same minute already does the waking: two at once
+    /// ring twice. That morning gets no second alarm.
+    func setChallengeAlarms(for challenge: WakeChallenge, all: [Date], keep: Set<Date>, now: Date = Date()) async throws {
+        let alarms = try ops.fetchAll()
+        let wanted = keep.filter { date in date <= now || !alarms.contains { $0.rings(on: date, now: now) } }
+        let existing = Set(alarms.map(\.id))
+        // Every cancel is tried: one failure must not leave the rest ringing.
+        var failure: Error?
+        for date in all where !wanted.contains(date) {
+            let id = Self.challengeAlarmID(code: challenge.code, date: date)
+            guard existing.contains(id) else { continue }
+            if date <= now { try? ops.stop(id) }
+            do { try ops.cancel(id) } catch { failure = error }
+        }
+        if let failure, try ops.fetchAll().contains(where: { alarm in
+            all.contains { !wanted.contains($0) && Self.challengeAlarmID(code: challenge.code, date: $0) == alarm.id }
+        }) { throw failure }
+        let missing = wanted.filter { $0 > now && !existing.contains(Self.challengeAlarmID(code: challenge.code, date: $0)) }
+        guard !missing.isEmpty else { return }
+        switch await requestAuthorization() {
+        case .authorized: break
+        case .denied: throw AlarmServiceError.notAuthorized
+        case .unknown: throw AlarmServiceError.unavailable
+        }
+        for date in missing.sorted() {
+            let id = Self.challengeAlarmID(code: challenge.code, date: date)
+            #if DEBUG
+            if AlarmOperations.isStubbed {
+                AlarmOperations.stubStore[id] = AlarmSnapshot(id: id)
+                continue
+            }
+            #endif
+            try await ops.schedule(id, Self.makeChallengeConfiguration(for: challenge, at: date))
+        }
+    }
+
+    static func challengeAlarmID(code: String, date: Date) -> UUID {
+        stableID("challenge|\(code)|\(Int(date.timeIntervalSince1970))")
+    }
+
+    /// Stop silences it; "Check in" also opens the challenge, where the tap is.
+    private static func makeChallengeConfiguration(
+        for challenge: WakeChallenge,
+        at date: Date
+    ) -> AlarmManager.AlarmConfiguration<CEOMetadata> {
+        let closes = date.addingTimeInterval(WakeChallenge.closesAfter)
+        let alert = makeAlert(
+            title: "Check in by \(closes.formatted(date: .omitted, time: .shortened)) or NGMI",
+            secondaryButton: AlarmButton(text: "Check in", textColor: .white, systemImageName: "hand.tap.fill"),
+            secondaryButtonBehavior: .custom
+        )
+        let attributes = AlarmAttributes(
+            presentation: AlarmPresentation(alert: alert),
+            metadata: CEOMetadata(personId: challenge.personID, personName: "", personRole: ""),
+            tintColor: AccentSignature.dawnBand.primary
+        )
+        return .alarm(schedule: .fixed(date), attributes: attributes, secondaryIntent: OpenChallengeIntent())
+    }
+
     /// Runs cancel→schedule as an uncancelled unit. Returns `nil` on success,
     /// otherwise the error that survived the single retry.
     private func performReplace(
@@ -421,8 +498,10 @@ actor AlarmService {
 
     /// Deterministic UUID derived from `person.id` so re-scheduling the same
     /// person targets the same alarm slot instead of stacking duplicates.
-    static func alarmID(for person: Person) -> UUID {
-        let digest = SHA256.hash(data: Data(person.id.utf8))
+    static func alarmID(for person: Person) -> UUID { stableID(person.id) }
+
+    private static func stableID(_ key: String) -> UUID {
+        let digest = SHA256.hash(data: Data(key.utf8))
         var bytes = [UInt8](digest.prefix(16))
         // RFC 4122 v5-ish: stamp version (5) and variant bits.
         bytes[6] = (bytes[6] & 0x0F) | 0x50

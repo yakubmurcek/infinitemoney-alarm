@@ -1,0 +1,27 @@
+DEFINE SCHEMA
+
+    RECORD TYPE WakeChallenge (
+        "___recordID" REFERENCE,
+        personID      STRING,
+        hour          INT64,
+        minute        INT64,
+        stake         STRING,
+        firstDay      STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_icloud"
+    );
+
+    RECORD TYPE ChallengeMember (
+        "___recordID" REFERENCE,
+        challengeCode STRING QUERYABLE,
+        memberID      STRING,
+        name          STRING,
+        timeZone      STRING,
+        firstDay      STRING,
+        tapDays       LIST<STRING>,
+        tapTimes      LIST<TIMESTAMP>,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_icloud"
+    );

@@ -520,3 +520,47 @@ final class AlarmServiceTests: XCTestCase {
         XCTAssertEqual(tracer.ops, [.cancel])
     }
 }
+
+// MARK: - Wake-up challenge alarms
+
+final class ChallengeAlarmTests: XCTestCase {
+    private let zone = TimeZone.current
+    private let challenge = WakeChallenge(
+        code: "ABC234", personID: "satya_nadella", hour: 5, minute: 30, stake: "",
+        firstDay: ChallengeDay(Date(), in: .current).adding(1)
+    )
+    private var mornings: [Date] { challenge.days.map { challenge.wake(on: $0, in: zone) } }
+
+    /// Runs one update against `alarms`; returns what was scheduled and cancelled.
+    private func update(alarms: [AlarmSnapshot], keep: Set<Date>) async throws -> (scheduled: Set<UUID>, cancelled: Set<UUID>) {
+        let log = IDLog()
+        let service = AlarmService(
+            ops: AlarmOperations(cancel: { log.cancelled.insert($0) }, schedule: { id, _ in log.scheduled.insert(id) }, fetchAll: { alarms }, stop: { _ in }),
+            provideAuthState: { .authorized }, readAuthState: { .authorized }
+        )
+        try await service.setChallengeAlarms(for: challenge, all: mornings, keep: keep)
+        return (log.scheduled, log.cancelled)
+    }
+
+    private final class IDLog: @unchecked Sendable { var scheduled: Set<UUID> = []; var cancelled: Set<UUID> = [] }
+    private func id(_ date: Date) -> UUID { AlarmService.challengeAlarmID(code: "ABC234", date: date) }
+
+    func testSchedulesEveryMissingMorning() async throws {
+        let result = try await update(alarms: [AlarmSnapshot(id: id(mornings[0]))], keep: Set(mornings))
+        XCTAssertEqual(result.scheduled, Set(mornings.dropFirst().map(id)))
+        XCTAssertTrue(result.cancelled.isEmpty)
+    }
+
+    func testAPersonalDailyAlarmAtTheSameMinuteReplacesAll() async throws {
+        let own = AlarmSnapshot(id: UUID(), hour: 5, minute: 30, repeats: true)
+        let result = try await update(alarms: [own, AlarmSnapshot(id: id(mornings[0]))], keep: Set(mornings))
+        XCTAssertTrue(result.scheduled.isEmpty)
+        XCTAssertEqual(result.cancelled, [id(mornings[0])])
+    }
+
+    func testAPersonalAlarmAtAnotherTimeChangesNothing() async throws {
+        let own = AlarmSnapshot(id: UUID(), hour: 6, minute: 0, repeats: true)
+        let result = try await update(alarms: [own], keep: Set(mornings))
+        XCTAssertEqual(result.scheduled.count, 7)
+    }
+}
