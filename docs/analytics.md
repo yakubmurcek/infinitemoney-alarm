@@ -63,15 +63,14 @@ Keep these four in step whenever an event or SDK changes: this file, `App/Privac
 
 ## How agents read them
 
-**History and the funnel: atlas.** `app-store-metrics` runs daily at 18:30 on atlas (linux-setup
-`hosts/atlas/files/app-store-metrics.py`). Apple deletes each Analytics Reports file 35 days after making it and stops
+**History and the funnel: the metrics host (`$GROWTH_HOST`, see `.env.example`).** `app-store-metrics` runs daily at 18:30 there (owner's machine setup repo). Apple deletes each Analytics Reports file 35 days after making it and stops
 a report request nobody downloads, so this job is what keeps the history. It downloads every new daily file of Apple's App Store engagement, commerce and usage reports, the daily
 sales summary, ratings and keyword ranks into `/var/lib/app-store-metrics/` and rebuilds one SQLite file from them.
 
 ```bash
-ssh atlas app-store-metrics summary --days 28     # funnel per week, page views by source, downloads by campaign, ratings, ranks
-ssh atlas 'sqlite3 -header "$(app-store-metrics db)" ".tables"'
-ssh atlas 'sqlite3 -header "$(app-store-metrics db)" "SELECT keyword, position FROM ranks WHERE date = (SELECT MAX(date) FROM ranks)"'
+ssh "$GROWTH_HOST" app-store-metrics summary --days 28     # funnel per week, page views by source, downloads by campaign, ratings, ranks
+ssh "$GROWTH_HOST" 'sqlite3 -header "$(app-store-metrics db)" ".tables"'
+ssh "$GROWTH_HOST" 'sqlite3 -header "$(app-store-metrics db)" "SELECT keyword, position FROM ranks WHERE date = (SELECT MAX(date) FROM ranks)"'
 ```
 
 Tables: one per Apple report (`app_store_discovery_and_engagement_standard`, `..._detailed`, `app_downloads_...`,

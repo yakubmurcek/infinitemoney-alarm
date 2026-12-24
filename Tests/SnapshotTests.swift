@@ -9,7 +9,9 @@ import SnapshotTesting
 ///
 /// Animated views (Aurora, PulsingStar, MeshGradient backgrounds, parallax)
 /// are intentionally excluded — they render a different frame each run.
-/// To re-record baselines, add `record: .all` to the `assertSnapshot` calls and
+/// The baselines are recorded on CI's simulator (iPhone 17, iOS 26.2, `.github/workflows/check.yml`): to re-record,
+/// push with `TEST_RUNNER_SNAPSHOT_TESTING_RECORD: failed` in that job's env and commit the PNGs the failed run keeps
+/// as its artifact. By hand: add `record: .all` to the `assertSnapshot` calls and
 /// run the suite once, then remove it and run again to confirm green. Do NOT
 /// delete the PNGs first: XcodeGen declares everything under `Tests/` as bundle
 /// resources, so a missing file fails the build before any test runs.

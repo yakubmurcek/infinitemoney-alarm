@@ -1,7 +1,7 @@
 # Growth experiments
 
-One row per experiment. An experiment without a measured result is not finished. Numbers come from atlas
-(`ssh atlas app-store-metrics summary`; downloads by campaign need 5+ installs through one `ct=` link before Apple
+One row per experiment. An experiment without a measured result is not finished. Numbers come from the metrics host
+(`ssh "$GROWTH_HOST" app-store-metrics summary`; downloads by campaign need 5+ installs through one `ct=` link before Apple
 shows them). Before anything goes public, read `~/Projects/ai-brain/knowledge/reference/launching.md`.
 
 | # | hypothesis | channel | campaign link `ct=` | cost | start | end | result (impressions / page views / downloads) | verdict |
