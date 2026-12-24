@@ -92,7 +92,7 @@ None of these are in 1.0. Sources: the June roadmap in this doc and `docs/featur
 | Share card | Image of your wake to post | On the stale June branch | Would be the main sharing mechanic if built |
 | More people | Athletes, artists, scientists | n/a | Possible future people only. Tim Cook and Indra Nooyi are the planned 1.0.1 additions |
 
-**June "skip for now" list, still valid:** friend pact (needs accounts), user-submitted routines (fact-check cost), custom person (breaks the curated idea), group chat (moderation cost).
+**June "skip for now" list, still valid:** friend pact (needs accounts; revisited 2026-12-23, iCloud removes that, see `wake-challenge.md`), user-submitted routines (fact-check cost), custom person (breaks the curated idea), group chat (moderation cost).
 
 ---
 
