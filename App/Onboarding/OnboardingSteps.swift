@@ -5,6 +5,7 @@ import SwiftUI
 struct WelcomeStep: View {
     let people: [Person]
     let onStart: () -> Void
+    let onJoin: () -> Void
     @State private var visible = false
 
     private var mornings: [Double] {
@@ -71,6 +72,11 @@ struct WelcomeStep: View {
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.55))
                 .padding(.top, 10)
+            Button("A friend sent you a code?", action: onJoin)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.accentPeach)
+                .padding(.vertical, 10)
+                .accessibilityIdentifier("joinWithCode")
             Text("Not affiliated with or endorsed by anyone shown.")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.35))

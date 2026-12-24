@@ -53,6 +53,7 @@ targets:
         excludes:
           - "Info.plist"
           - "PrivacyInfo.xcprivacy"
+          - "*.entitlements"
           - "StoreKit/**"
       - path: App/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -89,6 +90,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: $(APP_ICON_NAME)
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+        # iCloud (CloudKit) for the wake-up challenge, docs/wake-challenge.md.
+        CODE_SIGN_ENTITLEMENTS: App/SleepLikeCEO.entitlements
         DEVELOPMENT_TEAM: NRWTN5E936
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         POSTHOG_API_KEY: ""

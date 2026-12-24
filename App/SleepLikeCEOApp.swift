@@ -50,11 +50,13 @@ struct RootView: View {
             Analytics.trackOpen()
             Store.shared.start()
             AlarmLedger.reconcileAtLaunch()
+            await refreshChallenge()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 AlarmLedger.reconcileAtLaunch()
                 Task { await Store.shared.refreshOnForeground() }
+                Task { await refreshChallenge() }
             }
         }
         .preferredColorScheme(.dark)
@@ -63,5 +65,14 @@ struct RootView: View {
         // whatever the time and battery happen to be. The screenshot UI test
         // passes this flag to leave it out.
         .statusBarHidden(Self.isCapturingScreenshots)
+    }
+
+    /// Sends a tap made offline and repairs the challenge's alarms.
+    /// With the tap still due it also opens the board: "Check in" on a locked
+    /// phone is lost when the passcode screen times out, and Stop opens nothing.
+    private func refreshChallenge() async {
+        if hasOnboarded, ChallengeStore.shared.isTapDue() { ChallengeRouter.shared.wantsChallenge = true }
+        await ChallengeStore.shared.scheduleAlarms()
+        await ChallengeStore.shared.refresh()
     }
 }
