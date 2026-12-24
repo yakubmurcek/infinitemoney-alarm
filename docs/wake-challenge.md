@@ -52,8 +52,8 @@ iCloud link, no code to read out, and anyone with write access can edit everyone
 
 ## Before it can ship
 
-1. Create the container on the Apple Developer account (Xcode does it on the first signed build). It can't be deleted later.
-2. Import the schema and deploy it to Production (CloudKit Console, or `xcrun cktool import-schema`).
+1. ~~Create the container~~ Done 2026-12-24: `iCloud.com.infinitemoney.sleeplikeceo` exists (permanent). The dev App ID (`.dev`) uses it, with the profile "CEO Dev iPhone". The store App ID does not have iCloud yet: turn it on, assign the container, then regenerate the "Sleep Like CEO App Store" profile, because the change invalidates it.
+2. Deploy the schema to Production in the CloudKit Console. `cloudkit/schema.ckdb` is imported into Development (2026-12-24).
 3. Two iPhones on two Apple Accounts: create, join, tap, miss one morning, leave.
 4. One real ring: "Check in" on the alarm opens the board, also from a cold start, and "I'm up" silences it.
 5. App Privacy answers in App Store Connect (`docs/app-privacy-labels-1.1.md`).
