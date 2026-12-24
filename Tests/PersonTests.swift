@@ -174,6 +174,10 @@ struct PersonTests {
         for p in people where p.dynamicOffsetMinutes == nil {
             #expect(Person.components(from: p.wakeTime) != nil, "\(p.id): wakeTime \(p.wakeTime)")
             #expect(Person.components(from: p.sleepTime) != nil, "\(p.id): sleepTime \(p.sleepTime)")
+            // Each card names where its time and habit come from; the URLs
+            // are in docs/growth/slideshows/README.md, "App roster".
+            #expect(!p.notes.isEmpty, "\(p.id): no habit")
+            #expect(p.source?.isEmpty == false, "\(p.id): no source")
         }
     }
 

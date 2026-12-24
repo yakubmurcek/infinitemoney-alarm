@@ -14,9 +14,9 @@
     "name": "Bob Iger",
     "role": "CEO, Disney",
     "wakeTime": "04:15",
-    "sleepTime": "22:00",
-    "notes": "Workout, music, news, and a quiet hour to think before the calls start.",
-    "source": "Vogue, Fast Company"
+    "sleepTime": "22:30",
+    "notes": "Coffee first, then about an hour of exercise at home, alone with his thoughts.",
+    "source": "Vogue, 2018; In Good Company podcast, 2024"
   },
   {
     "id": "howard_schultz",
@@ -24,8 +24,8 @@
     "role": "Former CEO, Starbucks",
     "wakeTime": "04:30",
     "sleepTime": "22:00",
-    "notes": "Walks the dogs, brews coffee, then reads the news before a 6am workout.",
-    "source": "CNBC Make It"
+    "notes": "Walks his three dogs and works out, then makes French press coffee for himself and his wife around 5:45.",
+    "source": "Bloomberg Businessweek, 2012"
   },
   {
     "id": "anna_wintour",
@@ -33,35 +33,53 @@
     "role": "Editor-in-chief, Vogue",
     "wakeTime": "05:00",
     "sleepTime": "22:15",
-    "notes": "Tennis at 5:45am with a coach, then hair-and-makeup before heading to the office.",
-    "source": "60 Minutes, The New York Times"
-  },
-  {
-    "id": "satya_nadella",
-    "name": "Satya Nadella",
-    "role": "CEO, Microsoft",
-    "wakeTime": "05:30",
-    "sleepTime": "22:00",
-    "notes": "Runs on the treadmill, then dives into reading and reflection before the workday.",
-    "source": "Stanford GSB interview"
+    "notes": "Reads the English papers and The Times online, walks through Washington Square Park to the gym, then runs back before the office.",
+    "source": "The New Yorker Radio Hour, 2025"
   },
   {
     "id": "richard_branson",
     "name": "Richard Branson",
     "role": "Founder, Virgin Group",
-    "wakeTime": "05:45",
-    "sleepTime": "22:45",
-    "notes": "Tennis or a swim, then breakfast with family before any work meetings.",
-    "source": "Virgin.com blog posts"
+    "wakeTime": "05:00",
+    "sleepTime": "23:00",
+    "notes": "A game of tennis, a walk, a run or a bike ride, then breakfast and time with family before work.",
+    "source": "Virgin.com, 2017"
+  },
+  {
+    "id": "jeff_bezos",
+    "name": "Jeff Bezos",
+    "role": "Founder, Amazon",
+    "wakeTime": "06:00",
+    "sleepTime": "21:30",
+    "notes": "Prioritizes eight hours of sleep, putters in the morning and sets his first meeting for 10.",
+    "source": "New York Times, 2026; Vogue, 2023; Economic Club of Washington, 2018"
+  },
+  {
+    "id": "satya_nadella",
+    "name": "Satya Nadella",
+    "role": "CEO, Microsoft",
+    "wakeTime": "07:00",
+    "sleepTime": "23:00",
+    "notes": "Starts the day with 15 minutes of stretching and 30 minutes of cardio.",
+    "source": "ABC News, 2015; Men's Journal, 2021"
   },
   {
     "id": "sundar_pichai",
     "name": "Sundar Pichai",
     "role": "CEO, Alphabet",
-    "wakeTime": "06:30",
+    "wakeTime": "07:00",
+    "sleepTime": "00:00",
+    "notes": "Has eggs, toast and tea and reads the Wall Street Journal.",
+    "source": "WSJ. Magazine, 2022"
+  },
+  {
+    "id": "mark_zuckerberg",
+    "name": "Mark Zuckerberg",
+    "role": "CEO, Meta",
+    "wakeTime": "07:00",
     "sleepTime": "23:00",
-    "notes": "Reads physical newspapers with tea, then catches up on overnight emails.",
-    "source": "WSJ, Fortune"
+    "notes": "Looks at his phone first, then trains martial arts for about two hours.",
+    "source": "This Past Weekend, 2025; Forbes, 2023"
   },
   {
     "id": "bill_gates",
@@ -69,34 +87,16 @@
     "role": "Co-founder, Microsoft",
     "wakeTime": "07:00",
     "sleepTime": "00:00",
-    "notes": "Aims for 7 hours of sleep. Reads for an hour every night before bed.",
-    "source": "GatesNotes"
-  },
-  {
-    "id": "jeff_bezos",
-    "name": "Jeff Bezos",
-    "role": "Founder, Amazon",
-    "wakeTime": "07:00",
-    "sleepTime": "23:00",
-    "notes": "Prioritizes 8 hours of sleep. No important meetings before 10am; doesn't set an alarm.",
-    "source": "Wall Street Journal interview"
+    "notes": "Likes seven hours of sleep and reads for an hour almost every night.",
+    "source": "Seattle Times, 1990"
   },
   {
     "id": "elon_musk",
     "name": "Elon Musk",
     "role": "CEO, Tesla & SpaceX",
-    "wakeTime": "07:00",
-    "sleepTime": "01:00",
-    "notes": "Roughly six hours of sleep, mostly back-to-back meetings, eats while working.",
-    "source": "Walter Isaacson biography"
-  },
-  {
-    "id": "mark_zuckerberg",
-    "name": "Mark Zuckerberg",
-    "role": "CEO, Meta",
-    "wakeTime": "08:00",
-    "sleepTime": "00:00",
-    "notes": "Checks Facebook, Messenger, and WhatsApp first thing. Same gray T-shirt to cut decisions.",
-    "source": "Town hall Q&A, Meta posts"
+    "wakeTime": "09:00",
+    "sleepTime": "03:00",
+    "notes": "Sleeps about six hours and calls himself fairly nocturnal.",
+    "source": "Full Send Podcast, 2022"
   }
 ]
