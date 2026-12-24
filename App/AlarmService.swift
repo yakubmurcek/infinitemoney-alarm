@@ -286,6 +286,13 @@ actor AlarmService {
             // instead of leaving the user with silent false confidence.
             throw failure
         }
+        refreshChallengeAlarms()
+    }
+
+    /// A personal alarm came or went: the challenge may now need its own, or
+    /// need it no longer.
+    private func refreshChallengeAlarms() {
+        Task { @MainActor in await ChallengeStore.shared.scheduleAlarms() }
     }
 
     /// Whether this person currently has an alarm scheduled.
@@ -329,6 +336,7 @@ actor AlarmService {
         if state.isSet {
             alarmLog.fault("remove FAILED — alarm \(id.uuidString, privacy: .public) still scheduled")
         }
+        refreshChallengeAlarms()
         return state
     }
 

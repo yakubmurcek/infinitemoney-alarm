@@ -1,10 +1,12 @@
 # Sleep Like CEO: Privacy Policy and Support
 
-_Last updated: 21 November 2026_
+_Last updated: 23 December 2026_
 
 ## Privacy
 
-Short version: no account, no ads, no tracking, nothing sold. From version 1.1
+Short version: no account to make, no ads, no tracking, nothing sold. If you
+join a wake-up challenge, your friends see the name you type and when you tapped
+that you're up. From version 1.1
 the app counts, anonymously, how people use it, so we can see which screens
 help and which don't.
 
@@ -22,12 +24,26 @@ PostHog, our analytics provider, on its EU servers (Frankfurt):
   iOS version, device model, screen size, network type (Wi-Fi or cellular),
   language and time zone.
 
-**What is not collected.** No name, email, phone number, Apple Account, contacts,
+**What analytics does not collect.** No name, email, phone number, Apple Account, contacts,
 photos, precise or coarse location, health data or advertising identifier. The
 app turns off PostHog's location lookup, and our PostHog project discards IP
 addresses. The events are not linked to you, are not used for
 ads, and are never sold or shared with data brokers. The app does not track you
 across other companies' apps or websites.
+
+**Wake-up challenges (only if you start or join one).** The app stores the first
+name you type, your time zone, the days and times you tapped "I'm up", an ID
+Apple makes for this app from your Apple Account, and the challenge itself (whose wake
+time, the start day and what you wrote for the loser). It is kept in Apple's
+iCloud. Anyone who has the challenge code can see it, so share the code only with
+friends. It is not used for ads. Analytics counts that a challenge was started,
+joined, tapped or left and whose wake time it was, never your name, the code or
+what you wrote. "Leave the challenge" deletes your name and wake-ups, right away
+or as soon as you are online. After a finished challenge they stay for 14 days so
+friends can see the result, and are deleted the next time you open the app after
+that. The challenge itself, which holds no name unless you wrote one,
+stays; write to us with the code and we delete it. Deleting the app does not
+delete your entry, so leave first.
 
 **Payments.** Subscriptions are bought and managed by Apple. We never see your
 payment details. Apple tells the app only whether a subscription is active.

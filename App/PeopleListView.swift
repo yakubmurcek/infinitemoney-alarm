@@ -21,6 +21,9 @@ struct PeopleListView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = Store.shared
     @State private var showPaywall = false
+    @State private var challenges = ChallengeStore.shared
+    @State private var showChallenge = false
+    @State private var router = ChallengeRouter.shared
     @AppStorage(DefaultsKey.matchedPersonID) private var matchedID: String = ""
 
     private var match: Person? { people.first { $0.id == matchedID } }
@@ -83,6 +86,10 @@ struct PeopleListView: View {
                                 }
                             }
 
+                            if searchText.isEmpty {
+                                ChallengeCard(store: challenges, now: now) { showChallenge = true }
+                            }
+
                             SearchField(text: $searchText)
                                 .padding(.bottom, 4)
 
@@ -135,6 +142,19 @@ struct PeopleListView: View {
                     onUnlocked: { showPaywall = false },
                     onClose: { showPaywall = false }
                 )
+            }
+            .sheet(isPresented: $showChallenge) {
+                ChallengeView(people: people)
+            }
+            .onChange(of: router.wantsChallenge, initial: true) { _, wanted in
+                guard wanted else { return }
+                router.wantsChallenge = false
+                guard showPaywall || router.paywallIsUp else { showChallenge = true; return }
+                showPaywall = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    showChallenge = true
+                }
             }
             .navigationBarHidden(true)
             .navigationDestination(for: Person.self) { person in
