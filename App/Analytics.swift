@@ -31,6 +31,10 @@ enum Analytics {
         case wokeOnTime = "woke_on_time"
         case ratingPromptShown = "rating_prompt_shown"
         case bedtimeNudge = "bedtime_nudge"
+        case challengeCreated = "challenge_created"
+        case challengeJoined = "challenge_joined"
+        case challengeTapped = "challenge_tapped"
+        case challengeLeft = "challenge_left"
     }
 
     static let host = "https://eu.i.posthog.com"
