@@ -11,6 +11,9 @@ import UserNotifications
 ///   without reinstalling).
 /// - `-CancelAllAlarms`: cancels every alarm and pending notification of this
 ///   debug app at launch. The device runs end with it, so nothing can ring.
+/// - `-ChallengeCheck`: runs a wake-up bet against the real iCloud development
+///   database and prints each step (`devicectl … launch --console`). Sets no alarm.
+/// - `-ChallengeRing <minutes>`: a real bet, real alarm, waking that soon.
 enum DebugTools {
     static let arguments = ProcessInfo.processInfo.arguments
     static var isAudit: Bool { arguments.contains("-AlarmAudit") }
@@ -26,6 +29,83 @@ enum DebugTools {
         if arguments.contains("-CancelAllAlarms") {
             cancelEverything()
         }
+        if arguments.contains("-ChallengeCheck") {
+            Task { @MainActor in await checkChallenge() }
+        }
+        if let flag = arguments.firstIndex(of: "-ChallengeRing"), arguments.indices.contains(flag + 1),
+           let minutes = Int(arguments[flag + 1]) {
+            Task { @MainActor in await ringChallenge(inMinutes: minutes) }
+        }
+    }
+
+    private static func challenge(wakingInMinutes minutes: Int, now: Date) -> WakeChallenge {
+        let wake = now.addingTimeInterval(Double(minutes) * 60)
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: wake)
+        return WakeChallenge(
+            code: WakeChallenge.makeCode(), personID: "satya_nadella", hour: clock.hour!, minute: clock.minute!,
+            stake: "Loser buys breakfast", firstDay: ChallengeDay(wake, in: .current)
+        )
+    }
+
+    @MainActor
+    private static func ringChallenge(inMinutes minutes: Int) async {
+        let bet = challenge(wakingInMinutes: minutes, now: Date())
+        do {
+            try await CloudKitChallengeBackend().create(bet)
+            try await ChallengeStore.shared.join(bet, name: "Test")
+            print("RING \(bet.code) at \(bet.timeText), alarm problem: \(ChallengeStore.shared.alarmProblem ?? "none")")
+        } catch {
+            print("RING FAILED \(error)")
+        }
+    }
+
+    @MainActor
+    private static func checkChallenge() async {
+        let suite = "sleeplikeceo.challenge-check"
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+        let backend = CloudKitChallengeBackend()
+        let store = ChallengeStore(backend: backend, defaults: UserDefaults(suiteName: suite)!, setAlarms: { _, _, _ in })
+        let bet = challenge(wakingInMinutes: 10, now: Date())
+        var failed = false
+        func step(_ name: String, _ work: () async throws -> String) async {
+            do { print("CHECK \(name): \(try await work())") } catch {
+                failed = true
+                print("CHECK \(name) FAILED: \(error)")
+            }
+        }
+        await step("account") { try await backend.userID().isEmpty ? "empty id" : "signed in" }
+        await step("create") { try await backend.create(bet); return bet.code }
+        await step("same code twice") {
+            do { try await backend.create(bet); return "WRONG, accepted" } catch ChallengeError.codeTaken { return "refused" }
+        }
+        await step("unknown code") {
+            do { _ = try await backend.challenge(code: "ZZZZZZ"); return "WRONG, found" } catch { return "refused (\(error))" }
+        }
+        await step("join") { try await store.join(bet, name: "Test"); return "in" }
+        await step("friend") {
+            let friend = ChallengeMember(id: "check-friend", name: "Friend", timeZoneID: TimeZone.current.identifier, firstDay: bet.firstDay)
+            _ = try await backend.save(friend, code: bet.code)
+            return "saved"
+        }
+        await step("tap") { await store.tapUp() ? "counted, needs sync: \(store.needsSync)" : "WRONG, refused" }
+        await step("read back") {
+            for attempt in 1...10 {
+                let rows = try await backend.members(code: bet.code)
+                if rows.count == 2 {
+                    await store.refresh()
+                    return "2 people after \(attempt) tries, taps \(rows.map { "\($0.name) \($0.taps.count)" }.sorted()), board \(store.members.count)"
+                }
+                try await Task.sleep(for: .seconds(2))
+            }
+            return "WRONG, friend never appeared"
+        }
+        await step("leave") { "gone: \(try await store.leave())" }
+        await step("clean up") {
+            try await backend.remove(memberID: "check-friend", code: bet.code)
+            for _ in 1...10 where try await !backend.members(code: bet.code).isEmpty { try await Task.sleep(for: .seconds(2)) }
+            return "people left: \(try await backend.members(code: bet.code).count)"
+        }
+        print("CHECK END \(failed ? "with failures" : "ok")")
     }
 
     static func cancelEverything() {
